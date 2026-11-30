@@ -8,6 +8,14 @@ const path = require('path');
 // so proxied assets and routes resolve — the same pattern as the other
 // mounted apps (keep-your-pay-act etc.).
 const BASE_PATH = '/us/child-poverty-impact-dashboard';
+const PUBLIC_URL = `https://www.policyengine.org${BASE_PATH}`;
+const directVisit = [
+  {
+    type: 'header',
+    key: 'x-forwarded-host',
+    value: 'child-poverty-impact-dashboard-sigma\\.vercel\\.app',
+  },
+];
 
 const nextConfig = {
   reactStrictMode: true,
@@ -36,6 +44,26 @@ const nextConfig = {
           permanent: false,
         }),
       ),
+      {
+        source: '/',
+        basePath: false,
+        has: directVisit,
+        destination: PUBLIC_URL,
+        permanent: true,
+      },
+      // Match the bare base path without adding a trailing slash.
+      {
+        source: '/',
+        has: directVisit,
+        destination: PUBLIC_URL,
+        permanent: true,
+      },
+      {
+        source: '/:path*',
+        has: directVisit,
+        destination: `${PUBLIC_URL}/:path*`,
+        permanent: true,
+      },
     ];
   },
   async rewrites() {
