@@ -14,6 +14,7 @@ import type {
 import type { AnalysisResponse } from '@/lib/types';
 import { SHARE_PARAM, SHORT_PARAM, decodeReportConfig, encodeReportConfig, shareUrl, shortShareUrl } from '@/lib/share-link';
 import { createShareLink, fetchShareLink } from '@/lib/modalApi';
+import { reportEventParams, trackEvent } from '@/lib/analytics';
 import { US_STATES } from '@/lib/household-types';
 import DistrictImpacts from '@/components/DistrictImpacts';
 import {
@@ -371,6 +372,8 @@ export default function ReportResultsPage() {
       fetchShareLink<ReportConfig>(shortId).then((fromStore) => {
         if (fromStore && adopt(fromStore)) {
           sessionStorage.setItem('reportConfig', JSON.stringify(fromStore));
+          // A ?r= link opened: someone followed a shared link, or reloaded.
+          trackEvent('report_link_opened', reportEventParams(fromStore));
         } else {
           setConfigError(
             'This share link could not be read. Please ask for a fresh link.',
