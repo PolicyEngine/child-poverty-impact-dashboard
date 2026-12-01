@@ -2,9 +2,13 @@ import type { Metadata } from 'next';
 import Script from 'next/script';
 import './globals.css';
 import LayoutShell from './LayoutShell';
-
-const GA_ID = 'G-2YHG89FY0N';
-const TOOL_NAME = 'child-poverty-impact-dashboard';
+import {
+  GA_ID,
+  PAGE_LOCATION_PARAMS,
+  PAGE_PATH_PARAMS,
+  TOOL_NAME,
+  keptQuery,
+} from '@/lib/analytics';
 
 const SITE_URL = 'https://policyengine.org/us/child-poverty-impact-dashboard';
 const SITE_TITLE = 'Child Poverty Impact Dashboard | PolicyEngine';
@@ -136,15 +140,16 @@ export default function RootLayout({
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
             gtag('js', new Date());
-            // Report URLs can carry an encoded report config (?c=...);
-            // strip the query from collected page paths, keeping only the
-            // opaque short share slug (?r=) when present.
-            var cpidQuery = new URLSearchParams(window.location.search);
-            var cpidKept = cpidQuery.get('r') ? '?r=' + cpidQuery.get('r') : '';
+            // Report URLs can carry an encoded report config (?c=...), so
+            // the collected URLs keep only listed parameters: the opaque
+            // short share slug (?r=), and in page_location the campaign
+            // tags GA4 reads to attribute the session (utm_*, gclid).
+            var cpidKeptQuery = (${keptQuery.toString()});
+            var cpidSearch = window.location.search;
             gtag('config', '${GA_ID}', {
               tool_name: '${TOOL_NAME}',
-              page_path: window.location.pathname + cpidKept,
-              page_location: window.location.origin + window.location.pathname + cpidKept,
+              page_path: window.location.pathname + cpidKeptQuery(cpidSearch, ${JSON.stringify(PAGE_PATH_PARAMS)}),
+              page_location: window.location.origin + window.location.pathname + cpidKeptQuery(cpidSearch, ${JSON.stringify(PAGE_LOCATION_PARAMS)}),
             });
           `}
         </Script>

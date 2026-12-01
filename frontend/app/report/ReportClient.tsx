@@ -14,6 +14,7 @@ import type { ParameterValues } from '@/components/ReformOptionsSelector';
 import { selectionChangesPolicy } from '@/components/ReformOptionsSelector';
 import { US_STATES } from '@/lib/household-types';
 import { SHARE_PARAM, encodeReportConfig } from '@/lib/share-link';
+import { reportEventParams, trackEvent } from '@/lib/analytics';
 import {
   getStatePrograms,
   getReformOptions,
@@ -334,6 +335,7 @@ export default function ReportBuilderPage() {
       reformLabels,
     };
     sessionStorage.setItem('reportConfig', JSON.stringify(payload));
+    trackEvent('report_created', reportEventParams(payload));
     // The encoded config in the URL makes the results page shareable as a
     // deep link; sessionStorage stays as the same-tab fallback.
     router.push(`/report/results?${SHARE_PARAM}=${encodeReportConfig(payload)}`);
