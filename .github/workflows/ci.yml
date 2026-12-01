@@ -72,7 +72,7 @@ jobs:
       # the policyengine-us, policyengine-core and spm-calculator versions the
       # Modal image runs.
       - name: Install policyengine.py (pinned to match Modal)
-        run: pip install "policyengine[us]==6.11.1" pytest
+        run: pip install "policyengine[us]==6.11.1" pytest requests pyyaml
       # Fast gate: resolve every option's parameter paths against pinned PE-US
       # (all entries) + a representative end-to-end compute per dispatch branch
       # + one behavioral (net-income-moves) check per option category
@@ -83,8 +83,10 @@ jobs:
       # a poverty flag that moves with income).
       # The exhaustive per-entry compute and full behavioral matrix run in
       # reform-compute-full below.
-      - name: Validate reform paths + representative computes + behavior + anchors
-        run: pytest tests/calculations/test_reform_computes.py tests/calculations/test_household_behavior.py tests/calculations/test_default_anchors.py tests/calculations/test_household_poverty.py -q
+      # The scorecard script and "Reform scores" workflow tests answer every HTTP
+      # request with a fake, so they send nothing; they need requests and pyyaml.
+      - name: Validate reform paths + representative computes + behavior + anchors + scorecard scripts
+        run: pytest tests/calculations/test_reform_computes.py tests/calculations/test_household_behavior.py tests/calculations/test_default_anchors.py tests/calculations/test_household_poverty.py tests/analysis/test_score_reforms_public_api.py tests/analysis/test_reform_scores_workflow.py -q
 
   reform-compute-full:
     name: Reform compute (full, shard ${{ matrix.shard }})
