@@ -13,15 +13,17 @@
  * the unitedstates/congress-legislators dataset (119th Congress snapshot
  * in frontend/data/cd-representatives.json).
  *
- * Rendering is plain SVG via d3-geo (geoAlbersUsa handles the AK/HI
- * insets) — no map library, so no React-version peer constraints.
+ * Rendering is plain SVG via d3-geo, with a projection centered on the
+ * state so it is drawn upright (lib/state-projection.ts) — no map library,
+ * so no React-version peer constraints.
  */
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { geoAlbersUsa, geoPath } from 'd3-geo';
+import { geoPath } from 'd3-geo';
 import { scaleLinear } from 'd3-scale';
 import type { DistrictImpact } from '@/lib/modalApi';
 import { withBasePath } from '@/lib/base-path';
+import { stateProjection } from '@/lib/state-projection';
 import representatives from '@/data/cd-representatives.json';
 
 const REPS = representatives as Record<string, { name: string; party: string }>;
@@ -150,13 +152,10 @@ export default function DistrictImpacts({ state, districts, year }: Props) {
       type: 'FeatureCollection',
       features,
     } as GeoJSON.FeatureCollection;
-    const projection = geoAlbersUsa().fitExtent(
-      [
-        [12, 12],
-        [WIDTH - 12, HEIGHT - 12],
-      ],
-      collection,
-    );
+    const projection = stateProjection(collection, [
+      [12, 12],
+      [WIDTH - 12, HEIGHT - 12],
+    ]);
     const path = geoPath(projection);
     return features.map((f) => ({
       feature: f,
