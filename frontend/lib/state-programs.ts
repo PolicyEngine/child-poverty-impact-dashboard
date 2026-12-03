@@ -15,6 +15,7 @@ import dependentExemptionReforms from '@/data/dependent-exemption-reforms.json';
 import {
   currentLawDefault,
   emitAnchoredParams,
+  fillCurrentLawText,
 } from './current-law-defaults';
 
 export interface StateEITCRecord {
@@ -235,7 +236,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         unit: '%',
         divide_by: 100,
         description:
-          'Credit as a share of earned income during phase-in. Current: 4%.',
+          'Credit as a share of earned income during phase-in. {current}.',
       },
       {
         name: 'additional_1_child',
@@ -247,7 +248,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 50,
         unit: '$',
         description:
-          'Extra credit for one qualifying child over 18. Current: $1,000 (2025).',
+          'Extra credit for one qualifying child over 18. {current}.',
       },
       {
         name: 'additional_2_children',
@@ -259,7 +260,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 50,
         unit: '$',
         description:
-          'Extra credit for two qualifying children over 18. Current: $2,270 (2025).',
+          'Extra credit for two qualifying children over 18. {current}.',
       },
       {
         name: 'additional_3_children',
@@ -271,7 +272,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 50,
         unit: '$',
         description:
-          'Extra credit for three or more qualifying children over 18. Current: $2,710 (2025).',
+          'Extra credit for three or more qualifying children over 18. {current}.',
       },
       {
         name: 'phase_out_rate',
@@ -284,7 +285,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         unit: '%',
         divide_by: 100,
         description:
-          'Rate at which the credit phases out above the income threshold (shared with the MN Child Tax Credit). Current: 12%.',
+          'Rate at which the credit phases out above the income threshold (shared with the MN Child Tax Credit). {current}.',
       },
     ],
   },
@@ -305,7 +306,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 5,
         unit: '$',
         description:
-          'Maximum credit for a filer with no qualifying children. Current: $335 (2025).',
+          'Maximum credit for a filer with no qualifying children. {current}.',
       },
       {
         name: 'amount_1_child',
@@ -317,7 +318,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 5,
         unit: '$',
         description:
-          'Maximum credit with one qualifying child. Current: $660 (2025).',
+          'Maximum credit with one qualifying child. {current}.',
       },
       {
         name: 'amount_2_children',
@@ -329,7 +330,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 5,
         unit: '$',
         description:
-          'Maximum credit with two qualifying children. Current: $995 (2025).',
+          'Maximum credit with two qualifying children. {current}.',
       },
       {
         name: 'amount_3_children',
@@ -341,7 +342,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 5,
         unit: '$',
         description:
-          'Maximum credit with three or more qualifying children. Current: $1,330 (2025).',
+          'Maximum credit with three or more qualifying children. {current}.',
       },
       {
         name: 'min_amount',
@@ -353,7 +354,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 5,
         unit: '$',
         description:
-          'Minimum credit for an eligible filer with a nonzero benefit. Current: $50.',
+          'Minimum credit for an eligible filer with a nonzero benefit. {current}.',
       },
       {
         name: 'phaseout_start_below_none',
@@ -365,7 +366,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 500,
         unit: '$',
         description:
-          'The credit starts phasing out this far below the federal EITC income limit for filers with no qualifying children. Current: $2,500. A larger margin starts the phase-out at lower incomes.',
+          'The credit starts phasing out this far below the federal EITC income limit for filers with no qualifying children. {current}. A larger margin starts the phase-out at lower incomes.',
       },
       {
         name: 'phaseout_start_below_children',
@@ -377,7 +378,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 500,
         unit: '$',
         description:
-          'The credit starts phasing out this far below the federal EITC income limit for filers with qualifying children. Current: $5,000.',
+          'The credit starts phasing out this far below the federal EITC income limit for filers with qualifying children. {current}.',
       },
     ],
   },
@@ -398,7 +399,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 1,
         unit: '%',
         divide_by: 100,
-        description: 'Percentage of the federal EITC with one qualifying child. Current: 4%.',
+        description: 'Percentage of the federal EITC with one qualifying child. {current}.',
       },
       {
         name: 'match_2_children',
@@ -410,7 +411,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 1,
         unit: '%',
         divide_by: 100,
-        description: 'Percentage of the federal EITC with two qualifying children. Current: 11%.',
+        description: 'Percentage of the federal EITC with two qualifying children. {current}.',
       },
       {
         name: 'match_3_children',
@@ -422,7 +423,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 1,
         unit: '%',
         divide_by: 100,
-        description: 'Percentage of the federal EITC with three or more qualifying children. Current: 34%.',
+        description: 'Percentage of the federal EITC with three or more qualifying children. {current}.',
       },
     ],
   },
@@ -444,7 +445,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         unit: '%',
         divide_by: 100,
         description:
-          'Percentage of the federal EITC for filers with a child under 3. Current: 17% (raised from 12% by SB 1507 for tax year 2026).',
+          'Percentage of the federal EITC for filers with a child under 3. {current} (raised from 12% by SB 1507 for tax year 2026).',
       },
       {
         name: 'match_no_young_child',
@@ -457,7 +458,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         unit: '%',
         divide_by: 100,
         description:
-          'Percentage of the federal EITC for filers with no child under 3. Current: 14% (raised from 9% by SB 1507 for tax year 2026).',
+          'Percentage of the federal EITC for filers with no child under 3. {current} (raised from 9% by SB 1507 for tax year 2026).',
       },
     ],
   },
@@ -478,7 +479,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 1,
         unit: '%',
         divide_by: 100,
-        description: 'Percentage of the federal EITC. Current: 40%.',
+        description: 'Percentage of the federal EITC. {current}.',
       },
       {
         name: 'child_bonus',
@@ -490,14 +491,14 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         step: 25,
         unit: '$',
         description:
-          'Flat additional credit for filers with at least one qualifying child (stacks on the match). Current: $250 (2025).',
+          'Flat additional credit for filers with at least one qualifying child (stacks on the match). {current}.',
       },
     ],
   },
   DE: {
     name: 'Delaware EITC',
     description:
-      "Delaware offers two EITCs and filers claim whichever is larger: a refundable credit worth 4.5% of the federal EITC, or a nonrefundable one worth 20%. Set each rate.",
+      "Delaware offers two EITCs and filers claim whichever is larger: a refundable credit worth {param:refundable_match} of the federal EITC, or a nonrefundable one worth {param:nonrefundable_match}. Set each rate.",
     kind: 'match',
     requires_income_tax: true,
     params: [
@@ -512,7 +513,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         unit: '%',
         divide_by: 100,
         description:
-          'Refundable percentage of the federal EITC. Current: 4.5%. Filers claim the larger of the refundable or nonrefundable credit.',
+          'Refundable percentage of the federal EITC. {current}. Filers claim the larger of the refundable or nonrefundable credit.',
       },
       {
         name: 'nonrefundable_match',
@@ -525,14 +526,14 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         unit: '%',
         divide_by: 100,
         description:
-          'Nonrefundable percentage of the federal EITC. Current: 20%. Only offsets tax owed, so low-income filers usually do better with the refundable credit.',
+          'Nonrefundable percentage of the federal EITC. {current}. Only offsets tax owed, so low-income filers usually do better with the refundable credit.',
       },
     ],
   },
   MD: {
     name: 'Maryland EITC',
     description:
-      "Maryland lets filers who are married or have a qualifying child claim either a refundable EITC (45% of the federal credit) or a larger nonrefundable one (50%). Set each rate. (The separate 100% nonrefundable childless credit is unchanged.)",
+      "Maryland lets filers who are married or have a qualifying child claim either a refundable EITC ({param:refundable_match} of the federal credit) or a larger nonrefundable one ({param:nonrefundable_match}). Set each rate. (The separate nonrefundable credit for filers without children is unchanged.)",
     kind: 'match',
     requires_income_tax: true,
     params: [
@@ -547,7 +548,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         unit: '%',
         divide_by: 100,
         description:
-          'Refundable percentage of the federal EITC for filers married or with a qualifying child. Current: 45%.',
+          'Refundable percentage of the federal EITC for filers married or with a qualifying child. {current}.',
       },
       {
         name: 'nonrefundable_match',
@@ -560,7 +561,7 @@ const STRUCTURED_EITC: Record<string, StructuredEitcEntry> = {
         unit: '%',
         divide_by: 100,
         description:
-          'Nonrefundable percentage of the federal EITC for the same filers; the credit paid is whichever of the two is larger. Current: 50%.',
+          'Nonrefundable percentage of the federal EITC for the same filers; the credit paid is whichever of the two is larger. {current}.',
       },
     ],
   },
@@ -688,7 +689,7 @@ function describeEitcAction(programs: StateProgramRecord): {
     return {
       action: 'convert',
       current_rate,
-      description: `Convert ${programs.state_name}'s nonrefundable EITC to refundable and adjust the match rate. Current: ${current_rate}% (nonrefundable).`,
+      description: `Convert ${programs.state_name}'s nonrefundable EITC to refundable and adjust the match rate. Current law in {year}: {param:match_rate} (nonrefundable).`,
     };
   }
   if (has_existing && eitcIsAdjustmentFactor(programs.state_code)) {
@@ -696,18 +697,18 @@ function describeEitcAction(programs: StateProgramRecord): {
       action: 'adjust',
       current_rate,
       description:
-        `${programs.state_name}'s credit has its own schedule (CalEITC pays ` +
-        `earners up to about $32,000), scaled by a statutory adjustment ` +
+        `${programs.state_name}'s credit has its own schedule (CalEITC), ` +
+        `scaled by a statutory adjustment ` +
         `factor rather than matching the federal EITC. Raise or lower the ` +
         `factor to scale every credit amount proportionally; 100% pays the ` +
-        `full schedule. Current: ${current_rate}%.`,
+        `full schedule. Current law in {year}: {param:match_rate}.`,
     };
   }
   if (has_existing) {
     return {
       action: 'adjust',
       current_rate,
-      description: `Adjust ${programs.state_name}'s state EITC as a percentage of the federal EITC. Current: ${current_rate}%.`,
+      description: `Adjust ${programs.state_name}'s state EITC as a percentage of the federal EITC. Current law in {year}: {param:match_rate}.`,
     };
   }
   return {
@@ -799,7 +800,7 @@ function buildEitcOptions(
                 unit: '%',
                 description:
                   `Scales every amount in the state's own credit schedule; ` +
-                  `not a percentage of the federal EITC. Current: ${current_rate}%.`,
+                  'not a percentage of the federal EITC. {current}.',
               }
             : {
                 name: 'match_rate',
@@ -816,7 +817,7 @@ function buildEitcOptions(
                 unit: '%',
                 description: entry?.creates_credit
                   ? 'Percentage of the federal EITC. Set a rate to create the credit.'
-                  : `Percentage of the federal EITC. Current: ${current_rate}%.`,
+                  : 'Percentage of the federal EITC. {current}.',
               },
         ],
       },
@@ -861,7 +862,7 @@ function buildEitcOptions(
       default_value: current_rate,
       step: 1,
       unit: '%',
-      description: `Percentage of the federal EITC. Current: ${current_rate}%. Adjusting the rate alone keeps the credit non-refundable.`,
+      description: 'Percentage of the federal EITC. {current}. Adjusting the rate alone keeps the credit non-refundable.',
     });
   }
 
@@ -886,7 +887,7 @@ function buildEitcOptions(
       step: 50,
       unit: '$',
       depends_on_off: 'eliminate_cap',
-      description: `Maximum ${programs.state_name} EITC per filer. Current: $${SC_EITC_CAP_DEFAULT} (2026).`,
+      description: `Maximum ${programs.state_name} EITC per filer. {current}.`,
     });
   }
 
@@ -1155,12 +1156,10 @@ function buildDependentExemptionOptions(
       step: 50,
       unit: '$',
       depends_on_off: 'eliminate',
-      description: `Per-dependent ${kindLabel} amount. Current: $${entry.current_amount.toLocaleString()}. Lower it to partially repeal.`,
+      description: `Per-dependent ${kindLabel} amount. {current}. Lower it to partially repeal.`,
     });
     for (const extra of entry.extra_params ?? []) {
       const unit = extra.unit ?? '$';
-      const fmt = (v: number) =>
-        unit === '$' ? `$${v.toLocaleString()}` : `${v}${unit ? ` ${unit}` : ''}`;
       params.push({
         name: extra.name,
         label: extra.label,
@@ -1173,8 +1172,8 @@ function buildDependentExemptionOptions(
         unit,
         depends_on_off: 'eliminate',
         description: extra.is_threshold
-          ? `Income/age threshold where this bracket applies. Current: ${fmt(extra.current_amount)}.`
-          : `Current: ${fmt(extra.current_amount)}. Set to 0 to drop just this piece, or use Eliminate to remove all of ${programs.state_name}'s ${kindLabel}.`,
+          ? 'Income/age threshold where this bracket applies. {current}.'
+          : `{current}. Set to 0 to drop just this piece, or use Eliminate to remove all of ${programs.state_name}'s ${kindLabel}.`,
       });
     }
   }
@@ -1450,7 +1449,7 @@ const NY_SNAP_TIER_PARAMS: AdjustableParameter[] = [
     step: 5,
     unit: '%',
     description:
-      'Gross income limit for households without earned income, dependent care expenses, or an elderly-disabled member. Current: 130% (the federal default). Raising it extends NY BBCE to these households.',
+      'Gross income limit for households without earned income, dependent care expenses, or an elderly-disabled member. {current} (the federal default). Raising it extends NY BBCE to these households.',
   },
   {
     name: 'ny_gross_limit_earned',
@@ -1461,7 +1460,7 @@ const NY_SNAP_TIER_PARAMS: AdjustableParameter[] = [
     step: 5,
     unit: '%',
     description:
-      'Gross income limit for households with earned income. Current: 150% under NY BBCE (16-ADM-06). Kept at or above the base tier.',
+      'Gross income limit for households with earned income. {current} under NY BBCE (16-ADM-06). Kept at or above the base tier.',
   },
   {
     name: 'ny_gross_limit_dependent_care',
@@ -1472,7 +1471,7 @@ const NY_SNAP_TIER_PARAMS: AdjustableParameter[] = [
     step: 5,
     unit: '%',
     description:
-      'Gross income limit for households with out-of-pocket dependent care expenses or an elderly-disabled member. Current: 200% under NY BBCE. Both household types share one limit (also a single parameter in PolicyEngine-US), so they move together. Kept at or above the earned-income tier.',
+      'Gross income limit for households with out-of-pocket dependent care expenses or an elderly-disabled member. {current} under NY BBCE. Both household types share one limit (also a single parameter in PolicyEngine-US), so they move together. Kept at or above the earned-income tier.',
   },
 ];
 
@@ -1481,8 +1480,8 @@ function buildSnapOptions(stateCode?: string): ReformOption[] {
   const effectiveLimit = SNAP_EFFECTIVE_GROSS_LIMIT[st] ?? 130;
   const viaBbce = effectiveLimit > 130;
   const grossDescription = viaBbce
-    ? `Households with gross monthly income up to this percent of the federal poverty guideline qualify. ${st} currently reaches ${effectiveLimit}% through broad-based categorical eligibility (BBCE), so raising the limit expands eligibility only above that.`
-    : `Households with gross monthly income up to this percent of the federal poverty guideline qualify. Current in ${st || 'this state'}: 130% (the federal limit).`;
+    ? `Households with gross monthly income up to this percent of the federal poverty guideline qualify. In {year}, ${st} reaches {param:gross_income_limit} through broad-based categorical eligibility (BBCE), so raising the limit expands eligibility only above that.`
+    : `Households with gross monthly income up to this percent of the federal poverty guideline qualify. {current} (the federal limit).`;
   const grossParams: AdjustableParameter[] =
     st === 'NY'
       ? NY_SNAP_TIER_PARAMS
@@ -1533,7 +1532,7 @@ function buildSnapOptions(stateCode?: string): ReformOption[] {
           step: 1,
           unit: '%',
           description:
-            'Benefit floor for the smallest eligible households, as a share of the maximum allotment. Current: 8%.',
+            'Benefit floor for the smallest eligible households, as a share of the maximum allotment. {current}.',
         },
         {
           name: 'earned_income_deduction',
@@ -1544,7 +1543,7 @@ function buildSnapOptions(stateCode?: string): ReformOption[] {
           step: 1,
           unit: '%',
           description:
-            'Share of earned income disregarded when computing the benefit (higher = more for working families). Current: 20%.',
+            'Share of earned income disregarded when computing the benefit (higher = more for working families). {current}.',
         },
       ],
     },
@@ -1562,7 +1561,7 @@ function buildGroceryCreditOptions(stateCode: string): ReformOption[] {
       id: 'id_grocery_credit',
       name: 'Idaho Grocery Credit',
       description:
-        'Refundable credit per person, including children, offsetting sales tax on groceries ($155/person from 2025), prorated by months not receiving SNAP. Raise the per-person amount, or restore the seniors (65+) add-on repealed in 2025.',
+        'Refundable credit per person, including children, offsetting sales tax on groceries ({param:amount} per person in {year}), prorated by months not receiving SNAP. Raise the per-person amount, or restore the seniors (65+) add-on repealed in 2025.',
       category: 'state_grocery_credit',
       is_configurable: true,
       adjustable_params: [
@@ -1575,7 +1574,7 @@ function buildGroceryCreditOptions(stateCode: string): ReformOption[] {
           step: 5,
           unit: '$',
           description:
-            'Annual refundable credit per person, including children. Current: $155 (2025+).',
+            'Annual refundable credit per person, including children. {current}.',
         },
         {
           name: 'restore_aged',
@@ -1609,7 +1608,7 @@ function buildGroceryCreditOptions(stateCode: string): ReformOption[] {
           default_value: 65,
           step: 1,
           unit: 'yr',
-          description: 'Age at or above which the add-on applies. Current: 65.',
+          description: 'Age at or above which the add-on applies. {current}.',
         },
       ],
     },
@@ -1795,7 +1794,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         step: 1,
         unit: '$',
         description:
-          'Dollars of credit removed per earned-income increment (below) above the phase-out start. Current: $21.71 (2025).',
+          'Dollars of credit removed per earned-income increment (below) above the phase-out start. {current}.',
       },
       {
         name: 'phaseout_increment',
@@ -1806,14 +1805,14 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 1000,
         step: 10,
         unit: '$',
-        description: 'Earned-income step the reduction applies per. Current: $100.',
+        description: 'Earned-income step the reduction applies per. {current}.',
       },
     ],
   },
   DC: {
     name: 'DC Child Tax Credit',
     description:
-      'Refundable credit (up to $1,000/child). Phases out against DC taxable income by filing status.',
+      'Refundable credit (up to {param:amount} per child in {year}). Phases out against DC taxable income by filing status.',
     params: [
       AMT('gov.states.dc.tax.income.credits.ctc.amount', 1000),
       AGE('gov.states.dc.tax.income.credits.ctc.child.age_threshold', 18),
@@ -1832,7 +1831,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         step: 5,
         unit: '$',
         description:
-          'Dollars of credit lost per income increment (below) of DC taxable income over the threshold. Current: $50 (2026).',
+          'Dollars of credit lost per income increment (below) of DC taxable income over the threshold. {current}.',
       },
       {
         name: 'phaseout_increment',
@@ -1843,13 +1842,13 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 10000,
         step: 100,
         unit: '$',
-        description: 'DC taxable income step the reduction applies per. Current: $1,000.',
+        description: 'DC taxable income step the reduction applies per. {current}.',
       },
     ],
   },
   GA: {
     name: 'Georgia Child Tax Credit',
-    description: 'Non-refundable credit ($250/child under 6). No income phase-out.',
+    description: 'Non-refundable credit ({param:amount} per child under 6 in {year}). No income phase-out.',
     params: [
       AMT('gov.states.ga.tax.income.credits.ctc.amount', 250, 3000),
       AGE('gov.states.ga.tax.income.credits.ctc.age_threshold', 6),
@@ -1877,7 +1876,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         unit: '$',
         depends_on: 'make_refundable',
         description:
-          'Maximum refunded per child beyond tax owed. Defaults to $250 (the full current credit); raise it alongside the credit amount for a fully refundable higher credit.',
+          'Maximum refunded per child beyond tax owed. Defaults to the full current credit ({param:amount}); raise it alongside the credit amount for a fully refundable higher credit.',
       },
     ],
   },
@@ -1918,7 +1917,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
       DOLLAR('threshold_hoh', 'Phase-out start (head of household)', 'gov.states.ri.tax.income.credits.ctc.phase_out.threshold.HEAD_OF_HOUSEHOLD', 88500, 'RI AGI where the credit starts phasing out for heads of household (takes effect 2027).', 400000),
       DOLLAR('threshold_separate', 'Phase-out start (separate)', 'gov.states.ri.tax.income.credits.ctc.phase_out.threshold.SEPARATE', 88500, 'RI AGI where the credit starts phasing out for married-filing-separately (takes effect 2027).', 400000),
       DOLLAR('threshold_surviving_spouse', 'Phase-out start (surviving spouse)', 'gov.states.ri.tax.income.credits.ctc.phase_out.threshold.SURVIVING_SPOUSE', 88500, 'RI AGI where the credit starts phasing out for surviving spouses (takes effect 2027).', 400000),
-      RATE('phaseout_rate', 'Phase-out rate', 'gov.states.ri.tax.income.credits.ctc.phase_out.rate', 20, 'Share of the credit removed for each income increment above the threshold. Current: 20%.'),
+      RATE('phaseout_rate', 'Phase-out rate', 'gov.states.ri.tax.income.credits.ctc.phase_out.rate', 20, 'Share of the credit removed for each income increment above the threshold. {current}.'),
       {
         name: 'phaseout_increment',
         label: 'Phase-out income increment',
@@ -1935,7 +1934,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         step: 500,
         unit: '$',
         description:
-          'AGI increment the phase-out rate applies per (takes effect 2027). Current law ~$2,875 single / $3,590 joint; changing this sets the same increment for all statuses.',
+          'AGI increment the phase-out rate applies per (takes effect 2027). Current law varies by filing status ({param:phaseout_increment} for single filers in {year}); changing this sets the same increment for all statuses.',
       },
     ],
   },
@@ -1962,7 +1961,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 5000,
         step: 10,
         unit: '$',
-        description: 'Refundable credit per qualifying dependent. Current: $440.',
+        description: 'Refundable credit per qualifying dependent. {current}.',
       },
       AGE(
         'gov.states.ma.tax.income.credits.child_and_family.child_age_limit',
@@ -1974,7 +1973,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
   MD: {
     name: 'Maryland Child Tax Credit',
     description:
-      'Refundable credit ($500/child). Phases out against federal AGI (2025+).',
+      'Refundable credit ({param:amount} per child in {year}). Phases out against federal AGI.',
     params: [
       AMT('gov.states.md.tax.income.credits.ctc.amount', 500),
       AGE('gov.states.md.tax.income.credits.ctc.age_threshold.main', 6),
@@ -2000,15 +1999,15 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 10000,
         step: 100,
         unit: '$',
-        description: 'AGI step the reduction applies per. Current: $1,000.',
+        description: 'AGI step the reduction applies per. {current}.',
       },
-      DOLLAR('phaseout_max_agi', 'Phase-out ends (AGI)', 'gov.states.md.tax.income.credits.ctc.phase_out.max_agi', 24001, 'Federal AGI at/above which the phased-out credit reaches $0 (2025+). Current: $24,001.', 100000),
+      DOLLAR('phaseout_max_agi', 'Phase-out ends (AGI)', 'gov.states.md.tax.income.credits.ctc.phase_out.max_agi', 24001, 'Federal AGI at/above which the phased-out credit reaches $0 (2025+). {current}.', 100000),
     ],
   },
   ME: {
     name: 'Maine Dependent Exemption Tax Credit',
     description:
-      "Maine's Child Tax Credit (officially the Dependent Exemption Tax Credit): $310 per dependent in 2026 (indexed), doubled to $620 for children under 6 (young-child boost new in 2025), phasing out above income thresholds that vary by filing status.",
+      "Maine's Child Tax Credit (officially the Dependent Exemption Tax Credit): {param:amount} per dependent in {year} (indexed), and {param:young_child_multiplier} that for children under 6 (young-child boost new in 2025), phasing out above income thresholds that vary by filing status.",
     params: [
       {
         name: 'amount',
@@ -2019,7 +2018,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 3000,
         step: 5,
         unit: '$',
-        description: 'Base credit per dependent (before the young-child multiplier). Current: $310 (2026, indexed).',
+        description: 'Base credit per dependent (before the young-child multiplier). {current}.',
       },
       {
         name: 'young_child_multiplier',
@@ -2030,7 +2029,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 4,
         step: 1,
         unit: 'x',
-        description: 'Multiplier on the credit for children under 6. Current: 2× (i.e. $620 in 2026), new in 2025; set to 1 to remove the young-child boost.',
+        description: 'Multiplier on the credit for children under 6. {current}, new in 2025; set to 1 to remove the young-child boost.',
       },
       AGE('gov.states.me.tax.income.credits.dependent_exemption.multiplier[1].threshold', 6, 'Young-child boost applies under age', 'young_child_age'),
       {
@@ -2048,7 +2047,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 400000,
         step: 5000,
         unit: '$',
-        description: 'AGI where the credit starts phasing out. Current law varies by filing status (~$102k single to ~$153k joint, 2026); changing this sets the same threshold for all statuses.',
+        description: 'AGI where the credit starts phasing out. Current law varies by filing status ({param:phaseout_start} for single filers in {year}); changing this sets the same threshold for all statuses.',
       },
       {
         name: 'phaseout_step',
@@ -2059,7 +2058,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 200,
         step: 5,
         unit: '$',
-        description: 'Dollars of credit lost per AGI increment (below) above the threshold. Current: $20.',
+        description: 'Dollars of credit lost per AGI increment (below) above the threshold. {current}.',
       },
       {
         name: 'phaseout_increment',
@@ -2070,14 +2069,14 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 5000,
         step: 100,
         unit: '$',
-        description: 'AGI step the reduction applies per. Current: $500.',
+        description: 'AGI step the reduction applies per. {current}.',
       },
     ],
   },
   MN: {
     name: 'Minnesota Child Tax Credit',
     description:
-      'Refundable credit ($1,800/child in 2026; the statutory $1,750 indexes from 2026). Phases out against the larger of earned income or AGI.',
+      'Refundable credit ({param:amount} per child in {year}, indexed to inflation). Phases out against the larger of earned income or AGI.',
     params: [
       AMT('gov.states.mn.tax.income.credits.cwfc.ctc.amount', 1750, 6000),
       AGE('gov.states.mn.tax.income.credits.cwfc.ctc.age_limit', 18),
@@ -2088,7 +2087,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
   OR: {
     name: 'Oregon Child Tax Credit',
     description:
-      'Refundable credit ($1,050 per child, ages 0–5 only; Oregon excludes children at or above the age below). Phases out against Oregon AGI.',
+      'Refundable credit ({param:amount} per child in {year}, ages 0–5 only; Oregon excludes children at or above the age below). Phases out against Oregon AGI.',
     params: [
       AMT('gov.states.or.tax.income.credits.ctc.amount', 1050, 6000),
       AGE('gov.states.or.tax.income.credits.ctc.ineligible_age', 6, 'Ineligible at/above age'),
@@ -2103,7 +2102,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         unit: '',
         description: 'Maximum number of children the credit covers.',
       },
-      DOLLAR('phaseout_start', 'Phase-out start (OR AGI)', 'gov.states.or.tax.income.credits.ctc.reduction.start', 27250, 'Oregon AGI where the credit starts phasing out ($27,250 for 2026 under ORS 315.273(5), encoded exactly in the pinned PE-US).', 200000),
+      DOLLAR('phaseout_start', 'Phase-out start (OR AGI)', 'gov.states.or.tax.income.credits.ctc.reduction.start', 27250, 'Oregon AGI where the credit starts phasing out (ORS 315.273(5)). {current}.', 200000),
       DOLLAR('phaseout_width', 'Phase-out width', 'gov.states.or.tax.income.credits.ctc.reduction.width', 5000, 'Income range over which the credit phases to $0.', 100000),
     ],
   },
@@ -2112,7 +2111,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
     description:
       'Nonrefundable credit worth a percentage of the greater of the federal Child Tax Credit or the federal Child and Dependent Care Credit, for filers below the state income limit.',
     params: [
-      RATE('rate', 'Credit (% of federal CTC/CDCC)', 'gov.states.ok.tax.income.credits.child.ctc_fraction', 5, 'Percentage of the greater of the federal CTC or CDCC. Current: 5%.'),
+      RATE('rate', 'Credit (% of federal CTC/CDCC)', 'gov.states.ok.tax.income.credits.child.ctc_fraction', 5, 'Percentage of the greater of the federal CTC or CDCC. {current}.'),
       {
         name: 'make_refundable',
         label: 'Make the credit refundable',
@@ -2131,7 +2130,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
   UT: {
     name: 'Utah Child Tax Credit',
     description:
-      'Non-refundable credit ($1,000/child). Phases out by filing status against state AGI plus tax-exempt interest. (Age eligibility is a fixed band and is not adjustable here.)',
+      'Non-refundable credit ({param:amount} per child in {year}). Phases out by filing status against state AGI plus tax-exempt interest. (Age eligibility is a fixed band and is not adjustable here.)',
     params: [
       AMT('gov.states.ut.tax.income.credits.ctc.amount', 1000),
       DOLLAR('threshold_single', 'Phase-out (single)', 'gov.states.ut.tax.income.credits.ctc.reduction.start.SINGLE', 43000, 'Income where phase-out begins (single).'),
@@ -2172,7 +2171,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
   VT: {
     name: 'Vermont Child Tax Credit',
     description:
-      'Refundable credit ($1,000/child, ages 0–6). Phases out against AGI above $125,000.',
+      'Refundable credit ({param:amount} per child in {year}, ages 0–6). Phases out against AGI above {param:phaseout_start}.',
     params: [
       AMT('gov.states.vt.tax.income.credits.ctc.amount', 1000),
       AGE('gov.states.vt.tax.income.credits.ctc.age_limit', 6, 'Eligible if age at most'),
@@ -2197,7 +2196,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
         max_value: 10000,
         step: 100,
         unit: '$',
-        description: 'AGI step the reduction applies per. Current: $1,000.',
+        description: 'AGI step the reduction applies per. {current}.',
       },
     ],
   },
@@ -2239,7 +2238,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
   NM: {
     name: 'New Mexico Child Income Tax Credit',
     description:
-      'Refundable credit for all qualifying children, stepping down with federal AGI ($651 down to about $27 in 2026, indexed). Edit each tier amount.',
+      'Refundable credit for all qualifying children, stepping down with federal AGI (from {param:tier1} per child in {year}, indexed). Edit each tier amount.',
     params: [
       bracketAmt('gov.states.nm.tax.income.credits.ctc.amount', 0, 637, 'Tier 1 amount (lowest AGI)', 2000),
       bracketAmt('gov.states.nm.tax.income.credits.ctc.amount', 1, 424, 'Tier 2 amount', 2000),
@@ -2315,7 +2314,7 @@ const CO_FAC_PARAMS: CtcParam[] = [
     step: 50,
     unit: '$',
     description:
-      'Per-child base amount for children under 6. Current: $3,273 (the full-funding amount; actual-law amounts are TABOR-revenue-triggered).',
+      'Per-child base amount for children under 6. {current}. Colorado pays the credit only in years when its revenue trigger is met (C.R.S. 39-22-130(6)); in other years the amount is zero.',
   },
   {
     name: 'older_child_share',
@@ -2328,7 +2327,7 @@ const CO_FAC_PARAMS: CtcParam[] = [
     unit: '%',
     divide_by: 100,
     description:
-      'Share of the base amount paid per child aged 6–16. Current: 75%.',
+      'Share of the base amount paid per child aged 6–16. {current}.',
   },
   {
     name: 'young_child_age',
@@ -2351,7 +2350,7 @@ const CO_FAC_PARAMS: CtcParam[] = [
     max_value: 19,
     step: 1,
     unit: 'years',
-    description: 'Children this age or older receive nothing. Current: 17.',
+    description: 'Children this age or older receive nothing. {current}.',
   },
   {
     name: 'phaseout_start',
@@ -2382,7 +2381,7 @@ const CO_FAC_PARAMS: CtcParam[] = [
     unit: '%',
     divide_by: 100,
     description:
-      'Percent of the credit lost per income increment above the threshold. Current: 6.875%.',
+      'Percent of the credit lost per income increment above the threshold. {current}.',
   },
   {
     name: 'phaseout_increment',
@@ -2394,7 +2393,7 @@ const CO_FAC_PARAMS: CtcParam[] = [
     step: 500,
     unit: '$',
     description:
-      'Income step size for the phase-down. Current: $5,000 of AGI per reduction step.',
+      'Income step size for the phase-down. {current} of AGI per reduction step.',
   },
 ];
 
@@ -2477,7 +2476,7 @@ function nyAgeParams(): AdjustableParameter[] {
     { name: 'threshold_joint', label: 'Phase-out (joint)', min_value: 0, max_value: 500000, default_value: 110000, step: 1000, unit: '$', description: 'Federal AGI where phase-out begins (joint).' },
     { name: 'threshold_hoh', label: 'Phase-out (head of household)', min_value: 0, max_value: 500000, default_value: 75000, step: 1000, unit: '$', description: 'Federal AGI where phase-out begins (HoH).' },
     { name: 'threshold_separate', label: 'Phase-out (separate)', min_value: 0, max_value: 500000, default_value: 55000, step: 1000, unit: '$', description: 'Federal AGI where phase-out begins (separate).' },
-    { name: 'threshold_surviving_spouse', label: 'Phase-out (surviving spouse)', min_value: 0, max_value: 500000, default_value: 75000, step: 1000, unit: '$', description: 'Federal AGI where phase-out begins (surviving spouse). The enacted S.3009-C groups surviving spouses with single and head of household at \$75,000.' },
+    { name: 'threshold_surviving_spouse', label: 'Phase-out (surviving spouse)', min_value: 0, max_value: 500000, default_value: 75000, step: 1000, unit: '$', description: 'Federal AGI where phase-out begins (surviving spouse). The enacted S.3009-C groups surviving spouses with single and head of household filers. {current}.' },
     { name: 'rate', label: 'Reduction per increment', min_value: 0, max_value: 500, default_value: 16.5, step: 0.5, unit: '$', description: 'Dollars of credit lost for each AGI increment over the threshold (increments are rounded up).' },
     { name: 'increment', label: 'AGI increment size', min_value: 1, max_value: 20000, default_value: 1000, step: 100, unit: '$', description: 'Income step the phase-out counts: the credit drops by the reduction amount for each increment of AGI over the threshold.' },
   ];
@@ -2797,9 +2796,52 @@ export function stateHasCtc(stateCode: string): boolean {
   return CTC_REFORMS[stateCode.toUpperCase()] !== undefined;
 }
 
+/** Fill every option's and param's current-law placeholders ({current},
+ *  {param:NAME}, {year}; see fillCurrentLawText) for the analysis year, so
+ *  the editor's text quotes the same engine-derived values its sliders
+ *  start from. */
+function withCurrentLawText(
+  options: StateReformOptions,
+  year: number,
+): StateReformOptions {
+  const fill = (list: ReformOption[]): ReformOption[] =>
+    list.map((option) => {
+      const params = option.adjustable_params ?? [];
+      return {
+        ...option,
+        description: fillCurrentLawText(option.description, option.id, params, year),
+        ...(option.adjustable_params
+          ? {
+              adjustable_params: params.map((p) => ({
+                ...p,
+                description: fillCurrentLawText(p.description, option.id, params, year, p.name),
+              })),
+            }
+          : {}),
+      };
+    });
+  return {
+    ...options,
+    ctc_options: fill(options.ctc_options),
+    eitc_options: fill(options.eitc_options),
+    dependent_exemption_options: fill(options.dependent_exemption_options),
+    grocery_credit_options: fill(options.grocery_credit_options),
+    snap_options: fill(options.snap_options),
+    child_allowance_options: fill(options.child_allowance_options),
+    federal_options: fill(options.federal_options),
+  };
+}
+
 export function getReformOptionsForState(
   stateCode: string,
   year = 2026,
+): StateReformOptions {
+  return withCurrentLawText(buildReformOptionsForState(stateCode, year), year);
+}
+
+function buildReformOptionsForState(
+  stateCode: string,
+  year: number,
 ): StateReformOptions {
   const programs = getStateProgram(stateCode);
   if (!programs) {
@@ -2856,11 +2898,27 @@ export interface StateProgramsSummary {
   has_dependent_exemption: boolean;
 }
 
+/** The CTC slider whose current-law value the programs panel quotes as
+ *  the credit's maximum: the per-child amount, or the top tier. */
+const CTC_MAX_PARAMS = ['amount', 'tier1', 'young_amount'];
+
 export function getStateProgramsSummary(
   stateCode: string,
+  year = 2026,
 ): StateProgramsSummary | null {
   const p = getStateProgram(stateCode);
   if (!p) return null;
+  const lc = p.state_code.toLowerCase();
+  // Same engine-derived values as the reform editor's sliders; the static
+  // programs table is only the fallback for credits CPID has no slider for.
+  const ctcMax = p.ctc
+    ? CTC_MAX_PARAMS.map((name) => currentLawDefault(`${lc}_ctc`, name, year, NaN)).find(
+        (v) => !Number.isNaN(v),
+      ) ?? p.ctc.max_amount
+    : undefined;
+  const eitcMatch = p.eitc
+    ? currentLawDefault(`${lc}_eitc`, 'match_rate', year, p.eitc.match_rate * 100) / 100
+    : undefined;
   return {
     state_code: p.state_code,
     state_name: p.state_name,
@@ -2868,12 +2926,12 @@ export function getStateProgramsSummary(
     has_state_ctc: p.ctc !== null,
     ctc_note: p.ctc_note,
     ctc_name: p.ctc?.name,
-    ctc_max_amount: p.ctc?.max_amount,
+    ctc_max_amount: ctcMax,
     ctc_age_limit: p.ctc?.age_limit,
     ctc_refundable: p.ctc?.refundable,
     has_state_eitc: p.eitc !== null,
     eitc_name: p.eitc?.name,
-    eitc_match_rate: p.eitc?.match_rate,
+    eitc_match_rate: eitcMatch,
     has_cdcc: p.cdcc !== null,
     has_dependent_exemption:
       (p.exemption?.dependent_amount ?? 0) > 0,

@@ -129,7 +129,7 @@ export default function ReportBuilderPage() {
       setLoadingState(true);
       try {
         const [programs, options] = await Promise.all([
-          getStatePrograms(lookupState),
+          getStatePrograms(lookupState, config.year ?? 2026),
           getReformOptions(lookupState, config.year ?? 2026),
         ]);
         setStatePrograms(programs);
