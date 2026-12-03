@@ -175,7 +175,8 @@ export interface AnalysisResponse {
   fiscal_cost: FiscalCostResponse;
   distributional_impact: DistributionalResponse;
   headline_stats: Record<string, number>;
-  /** Per-congressional-district impacts (119th-Congress boundaries).
+  /** Per-congressional-district impacts, on the districts of
+   *  `district_congress` (119th when absent).
    *  Absent on results computed before district support shipped. */
   districts?: import('./modalApi').DistrictImpact[];
   district_congress?: number;

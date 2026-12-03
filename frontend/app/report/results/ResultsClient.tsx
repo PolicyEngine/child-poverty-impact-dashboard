@@ -17,6 +17,7 @@ import { createShareLink, fetchShareLink } from '@/lib/modalApi';
 import { reportEventParams, trackEvent } from '@/lib/analytics';
 import { US_STATES } from '@/lib/household-types';
 import DistrictImpacts from '@/components/DistrictImpacts';
+import { districtCongress } from '@/lib/districts';
 import {
   LineChart,
   Line,
@@ -850,6 +851,7 @@ export default function ReportResultsPage() {
                 state={primaryState}
                 districts={statewideResults.districts}
                 year={config!.year}
+                congress={districtCongress(statewideResults.district_congress)}
               />
             ) : (
               <div className="card text-sm text-pe-gray-600">
