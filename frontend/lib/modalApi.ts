@@ -66,7 +66,8 @@ export interface DistrictImpact {
 export interface EconomyImpactResult {
   state: string | null;
   year: number;
-  /** Per-congressional-district impacts (119th-Congress boundaries).
+  /** Per-congressional-district impacts, on the districts of
+   *  `district_congress` (119th when absent).
    *  Optional: absent on results cached before 2026-08-20c. */
   districts?: DistrictImpact[];
   district_congress?: number;

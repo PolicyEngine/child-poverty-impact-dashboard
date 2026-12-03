@@ -6,12 +6,11 @@
  * matching the statewide distributional figures), plus a per-district
  * table with each district's current representative.
  *
- * Boundaries: 119th-Congress districts (frontend/public/data/geojson/…,
- * CD119 shapes shared with the EDAA dashboard); the backend tags results
- * with `district_congress` so a 120th-Congress swap for 2027/2028 changes
- * the geojson + representatives data together. Representatives come from
- * the unitedstates/congress-legislators dataset (119th Congress snapshot
- * in frontend/data/cd-representatives.json).
+ * Boundaries and representatives follow the result's Congress
+ * (`district_congress`, see lib/districts.ts): the 119th uses CPID's own
+ * CD119 shapes and the unitedstates/congress-legislators snapshot in
+ * data/cd-representatives.json; the 120th uses ui-kit's 120th map and
+ * members-elect.
  *
  * Rendering is plain SVG via d3-geo (geoAlbersUsa handles the AK/HI
  * insets) — no map library, so no React-version peer constraints.
@@ -21,10 +20,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { geoAlbersUsa, geoPath } from 'd3-geo';
 import { scaleLinear } from 'd3-scale';
 import type { DistrictImpact } from '@/lib/modalApi';
-import { withBasePath } from '@/lib/base-path';
-import representatives from '@/data/cd-representatives.json';
-
-const REPS = representatives as Record<string, { name: string; party: string }>;
+import {
+  type DistrictCongress,
+  type DistrictMember,
+  type DistrictMembers,
+  loadDistrictMembers,
+  loadDistrictShapes,
+} from '@/lib/districts';
 
 // PolicyEngine diverging scale (gray = loss, teal = gain), as used by the
 // EDAA district map.
@@ -52,10 +54,23 @@ function districtId(state: string, geoid: string): string {
 }
 
 /** Party color convention: Democrats blue, Republicans red, others gray. */
-function partyClass(party: string): string {
-  if (party.startsWith('Democrat')) return 'text-blue-600';
-  if (party.startsWith('Republican')) return 'text-red-600';
+function partyClass(partyName: string | null): string {
+  if (partyName?.startsWith('Democrat')) return 'text-blue-600';
+  if (partyName?.startsWith('Republican')) return 'text-red-600';
   return 'text-pe-gray-600';
+}
+
+/** "Jane Doe (D)", or "Not yet called" for an uncalled 120th race. */
+function MemberLabel({ member, className = '' }: { member: DistrictMember; className?: string }) {
+  if (!member.name) {
+    return <span className={`text-pe-gray-400 ${className}`}>Not yet called</span>;
+  }
+  return (
+    <span className={`font-medium ${partyClass(member.partyName)} ${className}`}>
+      {member.name}
+      {member.party ? ` (${member.party})` : ''}
+    </span>
+  );
 }
 
 function fmtUsd(v: number): string {
@@ -81,6 +96,8 @@ interface Props {
   state: string;
   districts: DistrictImpact[];
   year: number;
+  /** The Congress whose districts the results are on. */
+  congress: DistrictCongress;
 }
 
 interface Hover {
@@ -92,25 +109,54 @@ interface Hover {
   row: DistrictImpact;
 }
 
-export default function DistrictImpacts({ state, districts, year }: Props) {
-  const [features, setFeatures] = useState<GeoFeature[] | null>(null);
-  const [geoError, setGeoError] = useState(false);
+export default function DistrictImpacts({ state, districts, year, congress }: Props) {
+  // Loaded data carries the (Congress, state) it was loaded for, so a
+  // result on another Congress or state never shows the previous map.
+  const shapesKey = `${congress}:${state}`;
+  const [shapes, setShapes] = useState<{ key: string; features: GeoFeature[] } | null>(null);
+  const [geoErrorKey, setGeoErrorKey] = useState<string | null>(null);
+  const [loadedMembers, setLoadedMembers] = useState<{
+    congress: DistrictCongress;
+    members: DistrictMembers;
+  } | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    fetch(withBasePath('/data/geojson/congressional_districts.geojson'))
-      .then((r) => r.json())
+    let current = true;
+    const key = `${congress}:${state}`;
+    loadDistrictShapes(congress)
       .then((geo) => {
+        if (!current) return;
         const fips = STATE_FIPS[state];
-        setFeatures(
-          (geo.features as GeoFeature[]).filter(
+        setShapes({
+          key,
+          features: (geo.features as unknown as GeoFeature[]).filter(
             (f) => f.properties.STATEFP === fips,
           ),
-        );
+        });
       })
-      .catch(() => setGeoError(true));
-  }, [state]);
+      .catch(() => current && setGeoErrorKey(key));
+    return () => {
+      current = false;
+    };
+  }, [state, congress]);
+
+  useEffect(() => {
+    let current = true;
+    loadDistrictMembers(congress)
+      .then((members) => current && setLoadedMembers({ congress, members }))
+      .catch(
+        () => current && setLoadedMembers({ congress, members: { byDistrict: {}, note: '' } }),
+      );
+    return () => {
+      current = false;
+    };
+  }, [congress]);
+
+  const features = shapes?.key === shapesKey ? shapes.features : null;
+  const geoError = geoErrorKey === shapesKey;
+  const members = loadedMembers?.congress === congress ? loadedMembers.members : null;
 
   const byGeoid = useMemo(() => {
     const m: Record<string, DistrictImpact> = {};
@@ -191,7 +237,7 @@ export default function DistrictImpacts({ state, districts, year }: Props) {
           gain” cards, which give each resident their household’s full
           gain. Average change in annual net income per resident under the
           reform ({year}) within each of {state}&apos;s congressional
-          districts (119th Congress boundaries), the same
+          districts ({congress}th Congress boundaries), the same
           person-weighted measure as the statewide figures. Hover a
           district for its representative and details.
         </p>
@@ -225,7 +271,9 @@ export default function DistrictImpacts({ state, districts, year }: Props) {
                 );
               })}
             </svg>
-            {hover && <DistrictTooltip hover={hover} state={state} />}
+            {hover && (
+              <DistrictTooltip hover={hover} state={state} member={members?.byDistrict[districtId(state, hover.row.geoid)]} />
+            )}
             {/* Legend */}
             <div className="flex items-center gap-2 mt-2 text-xs text-pe-gray-500">
               <span>{fmtUsd(-maxAbs)}</span>
@@ -258,7 +306,7 @@ export default function DistrictImpacts({ state, districts, year }: Props) {
           <tbody>
             {sorted.map((d) => {
               const id = districtId(state, d.geoid);
-              const rep = REPS[id];
+              const member = members?.byDistrict[id];
               return (
                 <tr
                   key={d.geoid}
@@ -268,10 +316,8 @@ export default function DistrictImpacts({ state, districts, year }: Props) {
                     {id}
                   </td>
                   <td className="py-2 pr-4">
-                    {rep ? (
-                      <span className={`font-medium ${partyClass(rep.party)}`}>
-                        {rep.name} ({rep.party.charAt(0)})
-                      </span>
+                    {member ? (
+                      <MemberLabel member={member} />
                     ) : (
                       <span className="text-pe-gray-400">—</span>
                     )}
@@ -296,7 +342,7 @@ export default function DistrictImpacts({ state, districts, year }: Props) {
           </tbody>
         </table>
         <p className="text-xs text-pe-gray-400 mt-3">
-          Representatives: 119th Congress. District estimates draw on
+          {members?.note ? `${members.note} ` : ''}District estimates draw on
           roughly {Math.min(...sorted.map((d) => d.n_households)).toLocaleString()}
           &ndash;{Math.max(...sorted.map((d) => d.n_households)).toLocaleString()}{' '}
           sampled households per district; smaller districts carry more
@@ -309,10 +355,17 @@ export default function DistrictImpacts({ state, districts, year }: Props) {
   );
 }
 
-function DistrictTooltip({ hover, state }: { hover: Hover; state: string }) {
+function DistrictTooltip({
+  hover,
+  state,
+  member,
+}: {
+  hover: Hover;
+  state: string;
+  member: DistrictMember | undefined;
+}) {
   const { row } = hover;
   const id = districtId(state, row.geoid);
-  const rep = REPS[id];
   const flipLeft = hover.x > hover.width - 240;
   return (
     <div
@@ -323,9 +376,9 @@ function DistrictTooltip({ hover, state }: { hover: Hover; state: string }) {
       }}
     >
       <div className="font-semibold text-pe-gray-800">{id}</div>
-      {rep && (
-        <div className={`text-xs mb-1 font-medium ${partyClass(rep.party)}`}>
-          {rep.name} ({rep.party.charAt(0)})
+      {member && (
+        <div className="text-xs mb-1">
+          <MemberLabel member={member} />
         </div>
       )}
       <div className="flex justify-between">

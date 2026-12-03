@@ -243,8 +243,9 @@ export default function AboutPage() {
               <li>Rankings by cost-effectiveness</li>
               <li>Existing state CTC programs</li>
               <li>
-                Congressional-district impacts (119th Congress boundaries and
-                representatives; average household change, share gaining, and
+                Congressional-district impacts (boundaries and representatives
+                of the Congress the results are computed for; average
+                household change, share gaining, and
                 relative child poverty change per district)
               </li>
             </ul>
