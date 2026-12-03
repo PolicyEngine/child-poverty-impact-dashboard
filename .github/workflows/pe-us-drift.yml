@@ -1,0 +1,58 @@
+name: policyengine-us drift
+# CI checks CPID against the policyengine-us version it pins, so it stays
+# green while PolicyEngine's model moves on. This runs the same current-law
+# checks against the LATEST policyengine-us release every week:
+# - every value CPID shows as current law (the default-anchor audit), and
+# - every parameter path a reform option sets.
+# What differs goes into one issue labeled "policyengine-us drift" (opened,
+# rewritten when the findings change, closed once the latest release
+# matches), so a repealed credit or a new inflation adjustment shows up
+# within a week instead of at the next pin bump.
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays 06:00 UTC, before the 07:00 reform scores
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    name: Check against the latest policyengine-us
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Node.js 20 trusts the compromised eMudhra CA roots and gets no fix;
+          # check-latest skips an older 24.x in the runner's tool cache.
+          node-version: 24
+          check-latest: true
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend deps
+        working-directory: frontend
+        # See the frontend job in ci.yml (npm/cli#4828).
+        run: rm -f package-lock.json && npm install
+      - name: Generate reform manifest + default anchors
+        working-directory: frontend
+        run: npm run manifest && npm run anchors
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Deliberately unpinned: the point is the latest release.
+      - name: Install the latest policyengine-us
+        run: pip install --upgrade policyengine-us pytest
+      - name: Run the current-law checks against it
+        continue-on-error: true
+        run: >-
+          pytest tests/calculations/test_default_anchors.py
+          tests/calculations/test_reform_computes.py
+          -k "defaults_match_current_law or reform_path_resolves"
+          -q --junitxml=drift.xml
+      - name: Open, update or close the drift issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python scripts/pe_us_drift_issue.py drift.xml
