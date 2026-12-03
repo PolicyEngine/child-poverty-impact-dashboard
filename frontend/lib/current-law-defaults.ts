@@ -55,6 +55,89 @@ export function currentLawPathValue(
   return MAP[`${optionId}.${param}`]?.paths?.[path]?.[String(year)] ?? null;
 }
 
+/** The exact engine value in the editor's units (6.875 for a 6.875% rate,
+ *  where ``ui_default`` holds the display-rounded 6.88), or null when the
+ *  generated map has none for this year. */
+export function currentLawExact(
+  optionId: string,
+  param: string,
+  year: number,
+): number | null {
+  const entry = MAP[`${optionId}.${param}`];
+  const ui = entry?.ui_default?.[String(year)];
+  if (ui === undefined) return null;
+  const firstPath = entry.paths ? Object.values(entry.paths)[0] : undefined;
+  const engine = firstPath?.[String(year)];
+  if (engine === undefined || engine === 0) return ui;
+  // Engine rates are fractions (0.06875) where the editor shows percents.
+  return Math.abs(ui / engine - 100) < 1 ? engine * 100 : engine;
+}
+
+/** A current-law value as the editor shows it: "$1,229", "$21.71",
+ *  "6.875%", "2×", "17 years". */
+export function formatCurrentLawValue(value: number, unit: string): string {
+  if (unit === '$') {
+    const abs = Math.abs(value);
+    const text =
+      abs >= 100
+        ? Math.round(abs).toLocaleString('en-US')
+        : abs.toLocaleString('en-US', { maximumFractionDigits: 2 });
+    return `${value < 0 ? '−' : ''}$${text}`;
+  }
+  const num = Number(value.toFixed(3)).toLocaleString('en-US', { maximumFractionDigits: 3 });
+  if (unit === '%') return `${num}%`;
+  if (unit === 'x' || unit === '×') return `${num}×`;
+  return unit ? `${num} ${unit}` : num;
+}
+
+interface DescribedParam {
+  name: string;
+  default_value: number;
+  unit: string;
+}
+
+/** The value a param's text quotes: its default (what the slider starts
+ *  from), with the engine's exact value where that only adds precision. */
+function quotedValue(optionId: string, p: DescribedParam, year: number): number {
+  const exact = currentLawExact(optionId, p.name, year);
+  if (exact === null) return p.default_value;
+  const close = Math.abs(exact - p.default_value) <= Math.max(0.01, Math.abs(p.default_value) * 0.005);
+  return close ? exact : p.default_value;
+}
+
+/**
+ * Fill a description's current-law placeholders, so the text quotes the
+ * same engine-derived values the sliders start from instead of numbers
+ * typed into the registry:
+ *
+ * - ``{current}`` → "Current law in 2026: $440", the value of ``self``;
+ * - ``{param:NAME}`` → "$440", the value of the option's param NAME;
+ * - ``{year}`` → the analysis year.
+ *
+ * Unknown params are left as written so tests catch them.
+ */
+export function fillCurrentLawText(
+  text: string,
+  optionId: string,
+  params: readonly DescribedParam[],
+  year: number,
+  self?: string,
+): string {
+  if (!text || !text.includes('{')) return text;
+  const byName = new Map(params.map((p) => [p.name, p]));
+  const show = (name: string): string | null => {
+    const p = byName.get(name);
+    return p ? formatCurrentLawValue(quotedValue(optionId, p, year), p.unit) : null;
+  };
+  return text
+    .replace(/\{current\}/g, (token) => {
+      const value = self ? show(self) : null;
+      return value === null ? token : `Current law in ${year}: ${value}`;
+    })
+    .replace(/\{param:([a-z0-9_]+)\}/g, (token, name: string) => show(name) ?? token)
+    .replace(/\{year\}/g, String(year));
+}
+
 /** Minimal param shape shared by the CTC / structured-EITC registries. */
 export interface AnchoredParam {
   name: string;

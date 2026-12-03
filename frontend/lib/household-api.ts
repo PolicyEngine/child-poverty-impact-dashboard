@@ -28,8 +28,11 @@ const api = axios.create({
 // Static lookup — moved off the FastAPI backend so the Vercel build
 // (no Python runtime) can resolve these without a network hop. Source
 // of truth: cpid_calc/data/state_programs.py + frontend/lib/state-programs.ts.
-export async function getStatePrograms(stateCode: string): Promise<StatePrograms> {
-  const summary = getStateProgramsSummary(stateCode);
+export async function getStatePrograms(
+  stateCode: string,
+  year = 2026,
+): Promise<StatePrograms> {
+  const summary = getStateProgramsSummary(stateCode, year);
   if (!summary) {
     throw new Error(`Unknown state code: ${stateCode}`);
   }
