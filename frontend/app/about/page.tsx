@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { controlCoverage, countStates, listNames } from '@/lib/control-coverage';
 
 export const metadata: Metadata = {
   title: 'About & Methodology',
@@ -15,6 +16,8 @@ export const metadata: Metadata = {
     url: '/about',
   },
 };
+
+const coverage = controlCoverage(2026);
 
 export default function AboutPage() {
   return (
@@ -41,10 +44,10 @@ export default function AboutPage() {
         <h2 id="overview-heading" className="section-title">Overview</h2>
         <p className="text-gray-700 leading-relaxed">
           The Child Poverty Impact Dashboard is a specialized analytical interface that enables
-          users to model and compare policy reforms aimed at reducing child poverty across all 50
-          US states and the District of Columbia. The dashboard uses PolicyEngine&apos;s open-source
-          microsimulation model to estimate the effects of various policy changes on child poverty
-          rates, fiscal costs, and income distribution.
+          users to model policy reforms aimed at reducing child poverty in any of the 50 US states
+          or the District of Columbia. Each report covers one state. The dashboard uses
+          PolicyEngine&apos;s open-source microsimulation model to estimate the effects of various
+          policy changes on child poverty rates, fiscal costs, and income distribution.
         </p>
       </section>
 
@@ -52,25 +55,25 @@ export default function AboutPage() {
         <h2 id="reforms-heading" className="section-title">Available Policy Reforms</h2>
         <div className="space-y-4">
           <div>
-            <h3 className="font-semibold text-gray-800">Child Tax Credit (CTC)</h3>
+            <h3 className="font-semibold text-gray-800">Federal Child Tax Credit (CTC)</h3>
             <p className="text-gray-600">
-              Model variations in credit amounts, age eligibility (prenatal-3, 0-5, 0-17),
-              income basis, phaseout structure, and refundability. Includes preset options
-              like the 2021 expanded CTC and Romney&apos;s Family Security Act.
+              Apply one of two presets: the 2021 expanded CTC or the American Family Act.
+              Their amounts, ages, and phase-outs are fixed.
             </p>
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800">Earned Income Tax Credit (EITC)</h3>
+            <h3 className="font-semibold text-gray-800">Federal Earned Income Tax Credit (EITC)</h3>
             <p className="text-gray-600">
-              Analyze individualization options, percentage expansions, and eligibility
-              modifications including childless worker expansions and age limit changes.
+              Apply one or both of two presets: the Tax Cuts for Workers Act, which expands
+              the credit for workers without qualifying children, and the Working Parents Tax
+              Relief Act, which raises it for parents of children under 4.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">SNAP Modifications</h3>
             <p className="text-gray-600">
-              Model benefit increases, eligibility expansions, asset test removal, and
-              additional child allotments.
+              Raise the gross income limit, remove the net income test, and change the
+              minimum benefit and the earned-income deduction.
             </p>
           </div>
           <div>
@@ -83,25 +86,32 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">State CTCs</h3>
             <p className="text-gray-600">
-              Adjust the 21 existing state Child Tax Credits (amounts, age limits,
-              phase-outs, refundability), revive Idaho&apos;s expired credit, or create a
-              new credit in any state.
+              Adjust the existing Child Tax Credits in {countStates(coverage.existingCtc)}, or
+              revive Idaho&apos;s expired credit. Rhode Island&apos;s new credit can be
+              modeled from 2027. Each state&apos;s controls differ: they can include amounts, age
+              limits, phase-outs, and refundability. To model a new payment for children in
+              any state, use the child allowance.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">State EITCs</h3>
             <p className="text-gray-600">
-              Adjust the 31 existing state Earned Income Tax Credits (match rates,
-              refundability, structured credits like Washington&apos;s WFTC and
-              Minnesota&apos;s Working Family Credit) or create one where none exists.
+              Adjust the existing Earned Income Tax Credits in{' '}
+              {countStates(coverage.existingEitc)} (match rates, refundability, structured
+              credits like Washington&apos;s WFTC and Minnesota&apos;s Working Family Credit),
+              or create a refundable credit in {countStates(coverage.newEitc)}:{' '}
+              {listNames(coverage.newEitc)}. There is no state EITC control for{' '}
+              {listNames(coverage.noEitc)}.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">Dependent Exemptions & Credits</h3>
             <p className="text-gray-600">
-              Adjust, age-restrict, or eliminate the per-dependent exemptions and
-              credits in 26 states (including AGI-stepped schedules), plus
-              Idaho&apos;s grocery credit.
+              Adjust or eliminate the per-dependent exemptions, deductions, and credits in{' '}
+              {countStates(coverage.dependentExemption)} (including AGI-stepped schedules), and
+              limit most of them by age. In{' '}
+              {listNames(coverage.dependentExemptionEliminateOnly)}, the only option is to
+              eliminate them. Idaho&apos;s grocery credit has its own controls.
             </p>
           </div>
         </div>
@@ -148,10 +158,9 @@ export default function AboutPage() {
           <p>
             <strong>Poverty Measurement:</strong> We use the Supplemental Poverty Measure
             (SPM), which accounts for geographic cost-of-living differences, taxes, and
-            the value of government benefits. State child-SPM rates on the current
-            dataset track the Census Bureau&apos;s published state figures with a median
-            deviation under 5%, though individual small states can differ more;
-            see Validation below.
+            the value of government benefits. State child-SPM rates can differ
+            substantially from the Census Bureau&apos;s published state figures, in either
+            direction; see Validation below.
           </p>
           <p>
             <strong>Fiscal Cost:</strong> Costs are calculated as the difference in total
@@ -214,8 +223,8 @@ export default function AboutPage() {
             <ul className="list-disc list-inside text-gray-600 space-y-1">
               <li>Child poverty rate (ages 0-17)</li>
               <li>Young child poverty rate (ages 0-3)</li>
-              <li>Deep poverty rate (below 50% of poverty line)</li>
-              <li>Number of children lifted out of poverty</li>
+              <li>Deep child poverty rate (below 50% of poverty line)</li>
+              <li>Net number of children lifted out of poverty</li>
             </ul>
           </div>
           <div>
@@ -223,29 +232,26 @@ export default function AboutPage() {
             <ul className="list-disc list-inside text-gray-600 space-y-1">
               <li>Total annual cost</li>
               <li>Federal vs. state cost breakdown</li>
-              <li>Cost per child</li>
-              <li>Cost per child lifted from poverty</li>
+              <li>Cost by provision or program</li>
             </ul>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800 mb-2">Distribution</h3>
             <ul className="list-disc list-inside text-gray-600 space-y-1">
               <li>Average gain by income decile</li>
-              <li>Share of benefits to bottom 20%, 50%</li>
-              <li>Percent of households gaining/losing</li>
+              <li>Average gain for all residents and the bottom 50%</li>
+              <li>Percent of residents gaining/losing</li>
             </ul>
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800 mb-2">State Comparison</h3>
+            <h3 className="font-semibold text-gray-800 mb-2">State and District Detail</h3>
             <ul className="list-disc list-inside text-gray-600 space-y-1">
-              <li>State-by-state poverty impacts</li>
-              <li>Rankings by poverty reduction</li>
-              <li>Rankings by cost-effectiveness</li>
-              <li>Existing state CTC programs</li>
+              <li>Statewide impacts, one state per report</li>
+              <li>The state&apos;s existing credits</li>
               <li>
                 Congressional-district impacts (119th Congress boundaries and
-                representatives; average household change, share gaining, and
-                relative child poverty change per district)
+                representatives; average net income change per resident and share
+                gaining, without district child poverty)
               </li>
             </ul>
           </div>

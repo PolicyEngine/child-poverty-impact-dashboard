@@ -110,8 +110,9 @@ export default function HomePage() {
 
             {/* Subheadline */}
             <p className="text-xl text-pe-gray-500 mb-10 max-w-2xl mx-auto leading-relaxed">
-              Enter your household details and see how CTC expansions, EITC reforms,
-              SNAP changes, and state programs could affect your family across all 50 states.
+              Choose any state or DC and see how CTC expansions, EITC reforms, SNAP
+              changes, and state programs could change child poverty there. Add your
+              household to see how they could affect your family.
             </p>
 
             {/* CTA Buttons */}
@@ -177,7 +178,7 @@ export default function HomePage() {
                 </svg>
               }
               title="50-State Analysis"
-              description="Compare reform impacts across all 50 states and DC. Identify which states benefit most and where resources are most effectively deployed."
+              description="Run a report for any state or DC, one at a time, with income effects for each congressional district."
             />
 
             <FeatureCard
@@ -188,7 +189,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Comprehensive Metrics"
-              description="View fiscal costs, poverty reduction rates, distributional effects by income decile, and cost-effectiveness analysis for each reform scenario."
+              description="View fiscal costs, child poverty changes, and distributional effects by income decile for each reform."
             />
           </div>
         </div>
@@ -224,7 +225,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Child Tax Credit (CTC)"
-              description="Expand benefits by amount, age eligibility (prenatal-3, 0-5, 0-17), income basis, and phaseout structure."
+              description="Apply a federal preset, or change the amounts, age limits, and phase-outs of many existing state credits."
             />
 
             <ReformCard
@@ -235,7 +236,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Earned Income Tax Credit"
-              description="Individualization options, percentage expansions, and eligibility modifications for workers."
+              description="Apply a federal preset, adjust a state's credit, or create a refundable one in some states that have none."
             />
 
             <ReformCard
@@ -257,7 +258,7 @@ export default function HomePage() {
                 </svg>
               }
               title="SNAP Modifications"
-              description="Benefit increases, eligibility expansions, and asset test changes."
+              description="Raise the gross income limit, remove the net income test, and change the minimum benefit and earned-income deduction."
             />
 
             <ReformCard
@@ -268,7 +269,7 @@ export default function HomePage() {
                 </svg>
               }
               title="State CTCs"
-              description="Create or expand state-level Child Tax Credits across all 50 states."
+              description="Adjust existing state Child Tax Credits, or revive Idaho's expired credit."
             />
 
             <ReformCard
