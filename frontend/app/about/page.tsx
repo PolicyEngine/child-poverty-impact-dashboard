@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { controlCoverage, countStates, listNames } from '@/lib/control-coverage';
 
 export const metadata: Metadata = {
   title: 'About & Methodology',
@@ -16,8 +15,6 @@ export const metadata: Metadata = {
     url: '/about',
   },
 };
-
-const coverage = controlCoverage(2026);
 
 export default function AboutPage() {
   return (
@@ -86,32 +83,32 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">State CTCs</h3>
             <p className="text-gray-600">
-              Adjust the existing Child Tax Credits in {countStates(coverage.existingCtc)}, or
-              revive Idaho&apos;s expired credit. Rhode Island&apos;s new credit can be
-              modeled from 2027. Each state&apos;s controls differ: they can include amounts, age
-              limits, phase-outs, and refundability. To model a new payment for children in
-              any state, use the child allowance.
+              Adjust the existing Child Tax Credits in 15 states and DC, or revive
+              Idaho&apos;s expired credit. Rhode Island&apos;s new credit can be modeled
+              from 2027. Each state&apos;s controls differ: they can include amounts, age
+              limits, phase-outs, and refundability. To model a new payment for children
+              in any state, use the child allowance.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">State EITCs</h3>
             <p className="text-gray-600">
-              Adjust the existing Earned Income Tax Credits in{' '}
-              {countStates(coverage.existingEitc)} (match rates, refundability, structured
-              credits like Washington&apos;s WFTC and Minnesota&apos;s Working Family Credit),
-              or create a refundable credit in {countStates(coverage.newEitc)}:{' '}
-              {listNames(coverage.newEitc)}. There is no state EITC control for{' '}
-              {listNames(coverage.noEitc)}.
+              Adjust the existing Earned Income Tax Credits in 32 states and DC (match
+              rates, refundability, structured credits like Washington&apos;s WFTC and
+              Minnesota&apos;s Working Family Credit), or create a refundable credit in 10
+              states: Alabama, Arizona, Arkansas, Georgia, Idaho, Kentucky, Mississippi,
+              North Carolina, North Dakota, and West Virginia. There is no state EITC
+              control for Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee,
+              Texas, and Wyoming.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">Dependent Exemptions & Credits</h3>
             <p className="text-gray-600">
-              Adjust or eliminate the per-dependent exemptions, deductions, and credits in{' '}
-              {countStates(coverage.dependentExemption)} (including AGI-stepped schedules), and
-              limit most of them by age. In{' '}
-              {listNames(coverage.dependentExemptionEliminateOnly)}, the only option is to
-              eliminate them. Idaho&apos;s grocery credit has its own controls.
+              Adjust or eliminate the per-dependent exemptions, deductions, and credits in
+              30 states (including AGI-stepped schedules), and limit most of them by age.
+              In North Carolina and Utah, the only option is to eliminate them.
+              Idaho&apos;s grocery credit has its own controls.
             </p>
           </div>
         </div>
