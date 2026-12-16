@@ -63,9 +63,7 @@ child-poverty-impact-dashboard/
 │   └── lib/                 # API clients + state-programs registry
 ├── scripts/
 │   └── modal_cpid_endpoint.py  # Modal-hosted compute backend
-├── backend/                 # Legacy FastAPI (still used for local dev)
-├── cpid_calc/               # Shared Python calculation package
-└── tests/
+└── tests/                   # Python checks against the pinned policyengine-us
 ```
 
 The production frontend on Vercel has no Python runtime — heavy
@@ -82,15 +80,15 @@ modal deploy scripts/modal_cpid_endpoint.py
 
 Modal prints a persistent URL. Set it as `NEXT_PUBLIC_MODAL_CPID_URL`
 on the Vercel project (Production + Preview) and in
-`frontend/.env.local` for dev. When the env var is empty, the frontend
-falls back to the local FastAPI in `backend/` (handy for offline work).
+`frontend/.env.local` for dev. The frontend has no other backend: without
+the variable, statewide and household results report an error.
 
 The Modal image pins `policyengine-us==1.825.2` for reproducibility —
 bump the version in `scripts/modal_cpid_endpoint.py` and redeploy when
 we want to refresh. 1.825.2 has since been removed from PyPI: the deployed
-image is cached and keeps working, and CI, `pyproject.toml` and
-`backend/requirements.txt` install it from its release commit
-(`9f77bffb6b`). A fresh image build would need the same source line.
+image is cached and keeps working, and CI and `pyproject.toml` install it
+from its release commit (`9f77bffb6b`). A fresh image build would need the
+same source line.
 
 CI checks everything against the pinned version, so it stays green while
 PolicyEngine's model moves on. The weekly "policyengine-us drift" workflow
@@ -105,17 +103,16 @@ That issue is the cue to bump the pin.
 ### Quick Start (Recommended)
 ```bash
 make install    # Install all dependencies
-make dev        # Start both backend and frontend
+make dev        # Start the frontend
 ```
 
 ### Manual Installation
 
-#### Backend
+#### Python (tests and scripts)
 ```bash
 uv venv
 source .venv/bin/activate
 uv pip install -e ".[dev]"
-uv pip install -r backend/requirements.txt
 ```
 
 #### Frontend
@@ -126,13 +123,11 @@ bun install
 
 ### Available Make Commands
 ```bash
-make install          # Install all dependencies (backend + frontend)
-make install-backend  # Install backend only
+make install          # Install all dependencies (Python + frontend)
+make install-python   # Install the Python environment only
 make install-frontend # Install frontend only
-make dev              # Run full stack
-make dev-backend      # Run backend only (port 8000)
-make dev-frontend     # Run frontend only (port 3000)
-make test             # Run tests
+make dev              # Run the frontend (port 3000)
+make test             # Run the Python tests
 make format           # Format code
 make clean            # Remove all build artifacts
 ```
@@ -144,19 +139,13 @@ make clean            # Remove all build artifacts
 make test
 ```
 
-### Running the Full Stack
+### Running the Frontend
 ```bash
 make dev
 ```
 
-Or manually in separate terminals:
-```bash
-# Terminal 1 - Backend
-make dev-backend
-
-# Terminal 2 - Frontend
-make dev-frontend
-```
+Statewide and household results come from the Modal backend, so set
+`NEXT_PUBLIC_MODAL_CPID_URL` in `frontend/.env.local` first (see above).
 
 ## Data Sources
 

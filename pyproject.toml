@@ -3,9 +3,9 @@ requires = ["setuptools>=45", "wheel", "setuptools-scm[toml]>=6.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cpid-calc"
+name = "child-poverty-impact-dashboard"
 version = "0.1.0"
-description = "Child Poverty Impact Dashboard - calculation engine"
+description = "Child Poverty Impact Dashboard - Python tests and scripts"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.11"
@@ -23,9 +23,9 @@ classifiers = [
 dependencies = [
     # 1.825.2 is no longer on PyPI; installed from its release commit.
     "policyengine-us @ https://github.com/PolicyEngine/policyengine-us/archive/9f77bffb6b41221001dc9b97e0afb411f11db82f.zip",
+    "spm-calculator==0.3.1",  # 1.0.0 breaks policyengine-us geoadj import
     "numpy>=1.24.0",
     "pandas>=2.0.0",
-    "microdf-python>=0.3.0",
     "modal>=0.64.0",
 ]
 
@@ -33,14 +33,18 @@ dependencies = [
 dev = [
     "pytest>=7.0.0",
     "pytest-cov>=4.0.0",
+    "requests",
+    "pyyaml",
     "black>=23.0.0",
     "isort>=5.12.0",
     "mypy>=1.0.0",
     "ruff>=0.1.0",
 ]
 
-[tool.setuptools.packages.find]
-include = ["cpid_calc*"]
+# Not a package: `uv pip install -e ".[dev]"` installs only the dependencies
+# that tests/ and scripts/ need.
+[tool.setuptools]
+packages = []
 
 [tool.black]
 line-length = 88

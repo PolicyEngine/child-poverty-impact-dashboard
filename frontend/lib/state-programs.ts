@@ -1,12 +1,11 @@
 /**
- * State programs and reform-options registry, ported from the
- * backend's cpid_calc.data.state_programs + cpid_calc.reforms.state_aware
- * modules so the frontend can serve them without a running FastAPI
- * backend (Vercel has no Python runtime in front of this app).
+ * State programs and reform-options registry. Originally ported from the
+ * retired Python backend's state-programs and state-aware reform modules;
+ * the frontend serves them itself (Vercel has no Python runtime in front of
+ * this app).
  *
- * Source of truth for the rate tables stays in
- * cpid_calc/data/state_programs.py — when those values change, regenerate
- * frontend/data/state-programs.json with the export script.
+ * Source of truth for the rate tables is frontend/data/state-programs.json:
+ * edit it directly when those values change.
  */
 
 import statePrograms from '@/data/state-programs.json';
