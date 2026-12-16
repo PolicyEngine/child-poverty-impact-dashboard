@@ -69,8 +69,8 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">SNAP Modifications</h3>
             <p className="text-gray-600">
-              Raise the gross income limit, remove the net income test, and change the
-              minimum benefit and the earned-income deduction.
+              Raise the gross income limit, remove the federal net income test, and
+              change the minimum benefit and the earned-income deduction.
             </p>
           </div>
           <div>
@@ -84,10 +84,10 @@ export default function AboutPage() {
             <h3 className="font-semibold text-gray-800">State CTCs</h3>
             <p className="text-gray-600">
               Adjust the existing Child Tax Credits in 15 states and DC, or revive
-              Idaho&apos;s expired credit. Rhode Island&apos;s new credit can be modeled
-              from 2027. Each state&apos;s controls differ: they can include amounts, age
-              limits, phase-outs, and refundability. To model a new payment for children
-              in any state, use the child allowance.
+              Idaho&apos;s expired credit. You can model Rhode Island&apos;s new credit
+              starting in 2027. Each state&apos;s controls differ: they can include
+              amounts, age limits, phase-outs, and refundability. To model a new payment
+              for children in any state, use the child allowance.
             </p>
           </div>
           <div>
@@ -105,10 +105,12 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">Dependent Exemptions & Credits</h3>
             <p className="text-gray-600">
-              Adjust or eliminate the per-dependent exemptions, deductions, and credits in
+              Adjust or eliminate the dependent exemptions, deductions, and credits in
               30 states (including AGI-stepped schedules), and limit most of them by age.
-              In North Carolina and Utah, the only option is to eliminate them.
-              Idaho&apos;s grocery credit has its own controls.
+              In North Carolina and Utah, the only option is to eliminate them. In
+              Maryland and Ohio, adjusting or eliminating them also changes the
+              exemptions for the taxpayer and spouse. Idaho&apos;s grocery credit has its
+              own controls.
             </p>
           </div>
         </div>
@@ -122,7 +124,8 @@ export default function AboutPage() {
           >
             state EITCs and CTCs map
           </a>{' '}
-          shows the existing programs these reforms start from.
+          shows the existing programs these reforms start from, and the report builder
+          summarizes them for the state you pick.
         </p>
       </section>
 
@@ -149,8 +152,10 @@ export default function AboutPage() {
           <p>
             <strong>Microsimulation:</strong> PolicyEngine&apos;s open-source tax-benefit
             model computes federal and state taxes and benefit programs for every
-            household under current law and under your reform; every reported impact is
-            the difference between those two simulations for the analysis year.
+            household under current law and under your reform. The overall impacts are
+            the differences between those two simulations for the analysis year. The cost
+            breakdown adds CTC and EITC reforms in order, so each one&apos;s cost depends
+            on the reforms counted before it.
           </p>
           <p>
             <strong>Poverty Measurement:</strong> We use the Supplemental Poverty Measure
@@ -233,8 +238,8 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800 mb-2">Distribution</h3>
             <ul className="list-disc list-inside text-gray-600 space-y-1">
-              <li>Average gain by income decile</li>
-              <li>Average gain for all residents and the bottom 50%</li>
+              <li>Average household gain by income decile</li>
+              <li>Average household gain for all residents and for the bottom 50%</li>
               <li>Percent of residents gaining/losing</li>
             </ul>
           </div>
@@ -242,7 +247,6 @@ export default function AboutPage() {
             <h3 className="font-semibold text-gray-800 mb-2">State and District Detail</h3>
             <ul className="list-disc list-inside text-gray-600 space-y-1">
               <li>Statewide impacts, one state per report</li>
-              <li>The state&apos;s existing credits</li>
               <li>
                 Congressional-district impacts (119th Congress boundaries and
                 representatives; average net income change per resident and share

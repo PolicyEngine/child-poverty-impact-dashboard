@@ -105,7 +105,7 @@ export default function HomePage() {
             {/* Main headline */}
             <h1 className="text-display font-bold text-pe-gray-900 mb-6 leading-tight">
               Explore how policy reforms{' '}
-              <span className="text-gradient">reduce child poverty</span>
+              <span className="text-gradient">affect child poverty</span>
             </h1>
 
             {/* Subheadline */}
@@ -167,7 +167,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Model Policy Reforms"
-              description="Simulate Child Tax Credit expansions, EITC reforms, SNAP modifications, child allowances, and state-specific programs with granular controls."
+              description="Apply federal CTC and EITC presets, change SNAP rules, create a child allowance, and adjust the credits and exemptions available in each state."
             />
 
             <FeatureCard
@@ -189,7 +189,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Comprehensive Metrics"
-              description="View fiscal costs, child poverty changes, and distributional effects by income decile for each reform."
+              description="View the combined cost, child poverty change, and effects by income decile of the reforms you select."
             />
           </div>
         </div>
@@ -258,7 +258,7 @@ export default function HomePage() {
                 </svg>
               }
               title="SNAP Modifications"
-              description="Raise the gross income limit, remove the net income test, and change the minimum benefit and earned-income deduction."
+              description="Raise the gross income limit, remove the federal net income test, and change the minimum benefit and earned-income deduction."
             />
 
             <ReformCard
