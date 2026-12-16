@@ -154,8 +154,8 @@ describe('Methodology page', () => {
 
   it.each(YEARS)('describes the federal presets in %i', (year) => {
     expect(section('Federal Child Tax Credit (CTC)')).toBe(
-      'Apply one of two presets: the amounts and full refundability of the ' +
-        '2021 expanded CTC, or the American Family Act. ' +
+      'Apply one of two presets: the 2021 expanded CTC (its amounts, age ' +
+        'limit, full refundability, and phase-out) or the American Family Act. ' +
         "You can't change their settings.",
     );
     expect(section('Federal Earned Income Tax Credit (EITC)')).toBe(

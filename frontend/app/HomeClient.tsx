@@ -280,7 +280,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Federal CTC & EITC"
-              description="Preset federal reforms: the 2021 expanded CTC's amounts and refundability, the American Family Act, the Tax Cuts for Workers Act, and the Working Parents Tax Relief Act."
+              description="Preset federal reforms: the 2021 expanded CTC, the American Family Act, the Tax Cuts for Workers Act, and the Working Parents Tax Relief Act."
             />
           </div>
         </div>

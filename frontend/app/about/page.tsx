@@ -54,9 +54,9 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">Federal Child Tax Credit (CTC)</h3>
             <p className="text-gray-600">
-              Apply one of two presets: the amounts and full refundability of the 2021
-              expanded CTC, or the American Family Act. You can&apos;t change their
-              settings.
+              Apply one of two presets: the 2021 expanded CTC (its amounts, age limit,
+              full refundability, and phase-out) or the American Family Act. You
+              can&apos;t change their settings.
             </p>
           </div>
           <div>
@@ -203,10 +203,10 @@ export default function AboutPage() {
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong> state EITC
             totals land at a median +2.4% of official figures (23 of 29 states within
-            ±25%). State CTC totals run about a third above official outlays, chiefly
-            because the model assumes full take-up of refundable child credits, where
-            real-world participation among low- and no-liability filers runs roughly
-            50&ndash;75%; several benchmarks also predate recent program restructures.
+            ±25%). State CTC totals run about a third above official outlays. The model
+            counts every eligible family as claiming refundable child credits, while
+            fewer filers with little or no tax liability claim them in practice, and
+            several benchmarks predate recent program restructures.
           </p>
           <p>
             <strong>Dataset transition (August 2026):</strong> the dashboard moved from
@@ -275,9 +275,8 @@ export default function AboutPage() {
           <li>
             <strong>Take-up Rates:</strong> Most state child credits have no take-up
             rate in the model, so it counts every eligible family as claiming them.
-            Participation among filers with little or no tax liability runs roughly
-            50&ndash;75% (see Validation), so the model can overstate what these credits
-            cost and pay.
+            Fewer filers with little or no tax liability claim them in practice (see
+            Validation), so the model can overstate what these credits cost and pay.
           </li>
           <li>
             <strong>SSI:</strong> Supplemental Security Income is not among the
