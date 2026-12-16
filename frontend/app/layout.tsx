@@ -13,7 +13,7 @@ import {
 const SITE_URL = 'https://policyengine.org/us/child-poverty-impact-dashboard';
 const SITE_TITLE = 'Child Poverty Impact Dashboard | PolicyEngine';
 const SITE_DESCRIPTION =
-  'Model and compare policy reforms to reduce child poverty across all 50 US states. Simulate CTC expansions, EITC reforms, SNAP changes, and more with PolicyEngine microsimulation.';
+  'Model policy reforms to reduce child poverty in any US state or DC. Simulate CTC expansions, EITC reforms, SNAP changes, and more with PolicyEngine microsimulation.';
 
 export const metadata: Metadata = {
   title: {
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     'CTC',
     'EITC',
     'SNAP',
-    'universal basic income',
+    'child allowance',
     'microsimulation',
     'PolicyEngine',
     'poverty reduction',
@@ -112,7 +112,7 @@ export default function RootLayout({
       'Child Tax Credit simulations',
       'EITC reform modeling',
       'SNAP policy analysis',
-      '50-state comparison',
+      'State and congressional district results',
       'Household impact calculations',
       'Distributional analysis by income decile',
     ],

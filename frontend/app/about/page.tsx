@@ -74,7 +74,7 @@ export default function AboutPage() {
             </p>
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800">Universal Basic Income / Child Allowance</h3>
+            <h3 className="font-semibold text-gray-800">Child Allowance</h3>
             <p className="text-gray-600">
               Create child allowance programs with various amounts, age eligibility,
               and optional income phaseouts.
