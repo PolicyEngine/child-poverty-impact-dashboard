@@ -40,11 +40,11 @@ export default function AboutPage() {
       <section className="card" aria-labelledby="overview-heading">
         <h2 id="overview-heading" className="section-title">Overview</h2>
         <p className="text-gray-700 leading-relaxed">
-          The Child Poverty Impact Dashboard is a specialized analytical interface that enables
-          users to model and compare policy reforms aimed at reducing child poverty across all 50
-          US states and the District of Columbia. The dashboard uses PolicyEngine&apos;s open-source
-          microsimulation model to estimate the effects of various policy changes on child poverty
-          rates, fiscal costs, and income distribution.
+          The Child Poverty Impact Dashboard lets you model policy reforms in any of the 50 US
+          states or the District of Columbia. Each report you build covers one state. The
+          dashboard uses PolicyEngine&apos;s open-source
+          microsimulation model to estimate the effects of various policy changes on child
+          poverty rates, fiscal costs, and income distribution.
         </p>
       </section>
 
@@ -52,29 +52,30 @@ export default function AboutPage() {
         <h2 id="reforms-heading" className="section-title">Available Policy Reforms</h2>
         <div className="space-y-4">
           <div>
-            <h3 className="font-semibold text-gray-800">Child Tax Credit (CTC)</h3>
+            <h3 className="font-semibold text-gray-800">Federal Child Tax Credit (CTC)</h3>
             <p className="text-gray-600">
-              Model variations in credit amounts, age eligibility (prenatal-3, 0-5, 0-17),
-              income basis, phaseout structure, and refundability. Includes preset options
-              like the 2021 expanded CTC and Romney&apos;s Family Security Act.
+              Apply one of two presets: the 2021 expanded CTC (its amounts, age limit,
+              full refundability, and phase-out) or the American Family Act. You
+              can&apos;t change their settings.
             </p>
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800">Earned Income Tax Credit (EITC)</h3>
+            <h3 className="font-semibold text-gray-800">Federal Earned Income Tax Credit (EITC)</h3>
             <p className="text-gray-600">
-              Analyze individualization options, percentage expansions, and eligibility
-              modifications including childless worker expansions and age limit changes.
+              Apply one or both of two presets: the Tax Cuts for Workers Act, which expands
+              the credit for workers without qualifying children, and the Working Parents Tax
+              Relief Act, which raises it for parents of children under 4.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">SNAP Modifications</h3>
             <p className="text-gray-600">
-              Model benefit increases, eligibility expansions, asset test removal, and
-              additional child allotments.
+              Raise the gross income limit, remove the federal net income test, and
+              change the minimum benefit and the earned-income deduction.
             </p>
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800">Universal Basic Income / Child Allowance</h3>
+            <h3 className="font-semibold text-gray-800">Child Allowance</h3>
             <p className="text-gray-600">
               Create child allowance programs with various amounts, age eligibility,
               and optional income phaseouts.
@@ -83,25 +84,36 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">State CTCs</h3>
             <p className="text-gray-600">
-              Adjust the 21 existing state Child Tax Credits (amounts, age limits,
-              phase-outs, refundability), revive Idaho&apos;s expired credit, or create a
-              new credit in any state.
+              Adjust the existing Child Tax Credits in 15 states and DC, or revive
+              Idaho&apos;s expired credit. You can model Rhode Island&apos;s new credit
+              starting in 2027. Each state&apos;s controls differ: they can include
+              amounts, age limits, phase-outs, and refundability. To model a new payment
+              for children in any state, use the child allowance. Arizona&apos;s credit for
+              dependents is under Dependent Exemptions &amp; Credits.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">State EITCs</h3>
             <p className="text-gray-600">
-              Adjust the 31 existing state Earned Income Tax Credits (match rates,
-              refundability, structured credits like Washington&apos;s WFTC and
-              Minnesota&apos;s Working Family Credit) or create one where none exists.
+              Adjust the existing Earned Income Tax Credits in 32 states and DC (match
+              rates, refundability, structured credits like Washington&apos;s WFTC and
+              Minnesota&apos;s Working Family Credit), or create a refundable credit in 10
+              states: Alabama, Arizona, Arkansas, Georgia, Idaho, Kentucky, Mississippi,
+              North Carolina, North Dakota, and West Virginia. There is no state EITC
+              control for Alaska, Florida, Nevada, New Hampshire, South Dakota, Tennessee,
+              Texas, and Wyoming.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">Dependent Exemptions & Credits</h3>
             <p className="text-gray-600">
-              Adjust, age-restrict, or eliminate the per-dependent exemptions and
-              credits in 26 states (including AGI-stepped schedules), plus
-              Idaho&apos;s grocery credit.
+              Adjust or eliminate the dependent exemptions, deductions, and credits in
+              30 states (including amounts that step down as income rises) and, in most of
+              them, target the change by the dependent&apos;s age. In North Carolina and Utah, the only option is to eliminate
+              them. In Maryland and Ohio, the same exemption also covers the taxpayer and
+              spouse, so changing it can change theirs too. Maine&apos;s
+              dependent exemption credit is its child tax credit and is under State CTCs.
+              Idaho&apos;s grocery credit has its own controls.
             </p>
           </div>
         </div>
@@ -115,7 +127,8 @@ export default function AboutPage() {
           >
             state EITCs and CTCs map
           </a>{' '}
-          shows the existing programs these reforms start from.
+          estimates what existing state credits cost, and the report builder summarizes
+          the programs in the state you pick.
         </p>
       </section>
 
@@ -142,22 +155,24 @@ export default function AboutPage() {
           <p>
             <strong>Microsimulation:</strong> PolicyEngine&apos;s open-source tax-benefit
             model computes federal and state taxes and benefit programs for every
-            household under current law and under your reform; every reported impact is
-            the difference between those two simulations for the analysis year.
+            household under current law and under your reform. The overall impacts are
+            the differences between those two simulations for the analysis year. The Impact
+            by provision table scores reforms in groups, in a fixed order, so each
+            group&apos;s cost depends on the groups scored before it.
           </p>
           <p>
             <strong>Poverty Measurement:</strong> We use the Supplemental Poverty Measure
             (SPM), which accounts for geographic cost-of-living differences, taxes, and
-            the value of government benefits. State child-SPM rates on the current
-            dataset track the Census Bureau&apos;s published state figures with a median
-            deviation under 5%, though individual small states can differ more;
-            see Validation below.
+            the value of government benefits. State child-SPM rates can differ
+            substantially from the Census Bureau&apos;s published state figures, in either
+            direction; see Validation below.
           </p>
           <p>
-            <strong>Fiscal Cost:</strong> Costs are calculated as the difference in total
-            government spending and tax revenue between baseline and reform scenarios,
-            split into federal tax, state tax, and benefit-outlay components, with
-            per-program attributions for the credits the dashboard models.
+            <strong>Fiscal Cost:</strong> The cost is the change in federal income tax,
+            state income tax, and benefit spending between current law and your reform.
+            The State total includes the child allowance, and the Federal total includes
+            other benefit changes. The cost tables leave out rows where neither the federal
+            nor the state change exceeds $1 million.
           </p>
         </div>
       </section>
@@ -188,10 +203,10 @@ export default function AboutPage() {
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong> state EITC
             totals land at a median +2.4% of official figures (23 of 29 states within
-            ±25%). State CTC totals run about a third above official outlays, chiefly
-            because the model assumes full take-up of refundable child credits, where
-            real-world participation among low- and no-liability filers runs roughly
-            50&ndash;75%; several benchmarks also predate recent program restructures.
+            ±25%). State CTC totals run about a third above official outlays. The model
+            counts every eligible family as claiming refundable child credits, while
+            fewer filers with little or no tax liability claim them in practice, and
+            several benchmarks predate recent program restructures.
           </p>
           <p>
             <strong>Dataset transition (August 2026):</strong> the dashboard moved from
@@ -212,8 +227,8 @@ export default function AboutPage() {
             <ul className="list-disc list-inside text-gray-600 space-y-1">
               <li>Child poverty rate (ages 0-17)</li>
               <li>Young child poverty rate (ages 0-3)</li>
-              <li>Deep poverty rate (below 50% of poverty line)</li>
-              <li>Number of children lifted out of poverty</li>
+              <li>Deep child poverty rate (below 50% of poverty line)</li>
+              <li>Net number of children lifted out of poverty</li>
             </ul>
           </div>
           <div>
@@ -221,29 +236,25 @@ export default function AboutPage() {
             <ul className="list-disc list-inside text-gray-600 space-y-1">
               <li>Total annual cost</li>
               <li>Federal vs. state cost breakdown</li>
-              <li>Cost per child</li>
-              <li>Cost per child lifted from poverty</li>
+              <li>Cost by provision or program</li>
             </ul>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800 mb-2">Distribution</h3>
             <ul className="list-disc list-inside text-gray-600 space-y-1">
-              <li>Average gain by income decile</li>
-              <li>Share of benefits to bottom 20%, 50%</li>
-              <li>Percent of households gaining/losing</li>
+              <li>Average household gain by income decile</li>
+              <li>Average household gain for all residents and for the bottom 50%</li>
+              <li>Percent of residents gaining/losing</li>
             </ul>
           </div>
           <div>
-            <h3 className="font-semibold text-gray-800 mb-2">State Comparison</h3>
+            <h3 className="font-semibold text-gray-800 mb-2">State and District Detail</h3>
             <ul className="list-disc list-inside text-gray-600 space-y-1">
-              <li>State-by-state poverty impacts</li>
-              <li>Rankings by poverty reduction</li>
-              <li>Rankings by cost-effectiveness</li>
-              <li>Existing state CTC programs</li>
+              <li>Statewide impacts for the state you choose</li>
               <li>
                 Congressional-district impacts (119th Congress boundaries and
-                representatives; average household change, share gaining, and
-                relative child poverty change per district)
+                representatives; average net income change per resident and share
+                gaining, without district child poverty)
               </li>
             </ul>
           </div>
@@ -262,10 +273,10 @@ export default function AboutPage() {
             administrative costs of implementing new programs.
           </li>
           <li>
-            <strong>Take-up Rates:</strong> The model assumes 100% take-up of benefits.
-            Actual participation may be lower: for refundable state child credits,
-            observed take-up runs roughly 50&ndash;75%, so those program costs and
-            impacts are upper bounds.
+            <strong>Take-up Rates:</strong> Most state child credits have no take-up
+            rate in the model, so it counts every eligible family as claiming them.
+            Fewer filers with little or no tax liability claim them in practice (see
+            Validation), so the model can overstate what these credits cost and pay.
           </li>
           <li>
             <strong>SSI:</strong> Supplemental Security Income is not among the
@@ -274,9 +285,10 @@ export default function AboutPage() {
             SSI carry that bias.
           </li>
           <li>
-            <strong>State-Level Precision:</strong> State poverty <em>levels</em> are
-            still being calibrated against Census benchmarks (see Validation); reform
-            <em> impacts</em>, the changes the dashboard reports, are less sensitive
+            <strong>State-Level Precision:</strong> We compare state poverty{' '}
+            <em>levels</em> with Census&apos;s estimates and don&apos;t fit our data to
+            them (see Validation); reform
+            <em> impacts</em>, the changes the dashboard reports, tend to be less sensitive
             to level error than the rates themselves. Small states carry additional
             sampling noise.
           </li>

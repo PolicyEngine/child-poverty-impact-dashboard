@@ -37,7 +37,7 @@ export default function LayoutShell({
               </div>
               <p className="text-sm text-pe-gray-500 max-w-sm">
                 Powered by PolicyEngine microsimulation. Model policy reforms
-                and their impact on child poverty across all 50 US states.
+                and their impact on child poverty in any US state or DC.
               </p>
             </div>
 

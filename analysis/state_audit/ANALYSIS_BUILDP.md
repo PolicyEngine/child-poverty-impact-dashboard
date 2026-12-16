@@ -27,7 +27,7 @@ sparse-pin record for comparison).
   (TY2022 target vintage).
 - **State CTC cost**: median **+33.2%**, 7/19 within ±25% — the known
   refundable-child-credit take-up class (microcosm pays every eligible
-  unit; real take-up ~50–75%) plus stale targets (MD +399% vs a TY2023
+  unit; real take-up is lower) plus stale targets (MD +399% vs a TY2023
   first-year actual; CO targets predate the 2024 restructure). UT −32% is
   a claimed-vs-used target-concept artifact per the 8/20 benchmark audit.
 
