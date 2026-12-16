@@ -76,7 +76,6 @@ Thumbs.db
 *.csv.gz
 *.h5
 *.parquet
-!cpid_calc/data/*.csv
 
 # Environment variables
 .env.local

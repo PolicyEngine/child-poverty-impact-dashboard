@@ -1,34 +1,21 @@
-.PHONY: install install-backend install-frontend dev dev-backend dev-frontend test format clean
+.PHONY: install install-python install-frontend dev dev-frontend test format clean
 
 # Install all dependencies
-install:
-	uv venv
-	. .venv/bin/activate && uv pip install -e ".[dev]"
-	. .venv/bin/activate && uv pip install -r backend/requirements.txt
-	cd frontend && bun install
+install: install-python install-frontend
 
-# Install backend only
-install-backend:
+# Install the Python environment for tests/ and scripts/ only
+install-python:
 	uv venv
 	. .venv/bin/activate && uv pip install -e ".[dev]"
-	. .venv/bin/activate && uv pip install -r backend/requirements.txt
 
 # Install frontend only
 install-frontend:
 	cd frontend && bun install
 
-# Run full stack (backend + frontend)
-dev:
-	@echo "Starting backend on http://localhost:8000..."
-	@. .venv/bin/activate && cd backend && uvicorn app.main:app --reload --port 8000 &
-	@echo "Starting frontend on http://localhost:3000..."
-	@cd frontend && bun run dev
+# Run the frontend (statewide and household results need
+# NEXT_PUBLIC_MODAL_CPID_URL in frontend/.env.local)
+dev: dev-frontend
 
-# Run backend only
-dev-backend:
-	. .venv/bin/activate && cd backend && uvicorn app.main:app --reload --port 8000
-
-# Run frontend only
 dev-frontend:
 	cd frontend && bun run dev
 

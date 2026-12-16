@@ -1,4 +1,3 @@
-import axios from 'axios';
 import type {
   HouseholdInput,
   HouseholdResults,
@@ -18,16 +17,9 @@ import {
 import { buildReformDict, buildDependentExemptionSubReform } from './reforms';
 import type { ReformDict } from './reforms';
 
-const api = axios.create({
-  baseURL: '/api',
-  headers: {
-    'Content-Type': 'application/json',
-  },
-});
-
-// Static lookup — moved off the FastAPI backend so the Vercel build
-// (no Python runtime) can resolve these without a network hop. Source
-// of truth: cpid_calc/data/state_programs.py + frontend/lib/state-programs.ts.
+// Static lookup, so the Vercel build (no Python runtime) can resolve these
+// without a network hop. Source of truth: frontend/data/state-programs.json
+// + frontend/lib/state-programs.ts.
 export async function getStatePrograms(
   stateCode: string,
   year = 2026,
@@ -215,8 +207,7 @@ function buildIncomes(min: number, max: number, step: number): number[] {
   return xs;
 }
 
-// Run income sweep analysis. Modal first (if configured), then the local
-// FastAPI shim, then a direct api.policyengine.org sweep.
+// Run income sweep analysis on Modal (NEXT_PUBLIC_MODAL_CPID_URL is required).
 export async function runIncomeSweep(
   household: HouseholdInput,
   reformOptionIds?: string[],
@@ -275,5 +266,3 @@ export async function runIncomeSweep(
     'NEXT_PUBLIC_MODAL_CPID_URL is not set; income sweep requires Modal.',
   );
 }
-
-export default api;

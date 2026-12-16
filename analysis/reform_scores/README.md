@@ -86,8 +86,8 @@ bump that silently changes a reform's cost is caught.
 Flow on a version bump:
 
 ```bash
-# 1. bump the policyengine-us pin (pyproject.toml / backend/requirements.txt /
-#    scripts/modal_cpid_endpoint.py / ci.yml) and redeploy the Modal endpoint:
+# 1. bump the policyengine-us pin (pyproject.toml / scripts/modal_cpid_endpoint.py /
+#    ci.yml) and redeploy the Modal endpoint:
 PYTHONUTF8=1 modal deploy scripts/modal_cpid_endpoint.py
 # 2. sweep all reforms at the new version (auto-reads the pin if --label omitted):
 cd frontend && npm run manifest && cd ..

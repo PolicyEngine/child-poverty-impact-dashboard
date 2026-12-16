@@ -60,8 +60,8 @@ The per-state options are surfaced by `getReformOptionsForState` in
    **only changed parameters** (keep the no-op-at-default guard).
 
 4. **Keep the `policyengine-us` pin in sync** if you bump it — it appears in
-   four places that must match: `pyproject.toml`, `backend/requirements.txt`,
-   the Modal image in `scripts/modal_cpid_endpoint.py`, and the install step in
+   three places that must match: `pyproject.toml`, the Modal image in
+   `scripts/modal_cpid_endpoint.py`, and the install steps in
    `.github/workflows/ci.yml`.
 
 5. **Run the gates locally** (see below). Fix any failure by correcting the
