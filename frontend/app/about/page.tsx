@@ -41,10 +41,10 @@ export default function AboutPage() {
         <h2 id="overview-heading" className="section-title">Overview</h2>
         <p className="text-gray-700 leading-relaxed">
           The Child Poverty Impact Dashboard is a specialized analytical interface that enables
-          users to model policy reforms aimed at reducing child poverty in any of the 50 US states
-          or the District of Columbia. Each report covers one state. The dashboard uses
-          PolicyEngine&apos;s open-source microsimulation model to estimate the effects of various
-          policy changes on child poverty rates, fiscal costs, and income distribution.
+          users to model policy reforms in any of the 50 US states or the District of Columbia.
+          Each report covers one state. The dashboard uses PolicyEngine&apos;s open-source
+          microsimulation model to estimate the effects of various policy changes on child
+          poverty rates, fiscal costs, and income distribution.
         </p>
       </section>
 

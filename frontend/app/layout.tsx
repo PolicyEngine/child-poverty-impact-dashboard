@@ -13,7 +13,7 @@ import {
 const SITE_URL = 'https://policyengine.org/us/child-poverty-impact-dashboard';
 const SITE_TITLE = 'Child Poverty Impact Dashboard | PolicyEngine';
 const SITE_DESCRIPTION =
-  'Model policy reforms to reduce child poverty in any US state or DC. Simulate CTC expansions, EITC reforms, SNAP changes, and more with PolicyEngine microsimulation.';
+  'Model how policy reforms affect child poverty in any US state or DC. Simulate CTC, EITC, SNAP, child allowance, and other reforms with PolicyEngine microsimulation.';
 
 export const metadata: Metadata = {
   title: {
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
         url: '/og-image.png',
         width: 1200,
         height: 630,
-        alt: 'Child Poverty Impact Dashboard - Model policy reforms to reduce child poverty',
+        alt: 'Child Poverty Impact Dashboard: model state and federal reforms to child tax credits, EITCs, SNAP, and child allowances',
       },
     ],
   },
