@@ -84,7 +84,7 @@ jobs:
       # The scorecard script and "Reform scores" workflow tests answer every HTTP
       # request with a fake, so they send nothing; they need requests and pyyaml.
       - name: Validate reform paths + representative computes + behavior + anchors + scorecard scripts
-        run: pytest tests/calculations/test_reform_computes.py tests/calculations/test_household_behavior.py tests/calculations/test_default_anchors.py tests/analysis/test_score_reforms_public_api.py tests/analysis/test_reform_scores_workflow.py -q
+        run: pytest tests/calculations/test_reform_computes.py tests/calculations/test_household_behavior.py tests/calculations/test_default_anchors.py tests/analysis/test_score_reforms_public_api.py tests/analysis/test_reform_scores_workflow.py tests/analysis/test_pe_us_drift.py -q
 
   reform-compute-full:
     name: Reform compute (full, shard ${{ matrix.shard }})

@@ -92,6 +92,14 @@ image is cached and keeps working, and CI, `pyproject.toml` and
 `backend/requirements.txt` install it from its release commit
 (`9f77bffb6b`). A fresh image build would need the same source line.
 
+CI checks everything against the pinned version, so it stays green while
+PolicyEngine's model moves on. The weekly "policyengine-us drift" workflow
+(`.github/workflows/pe-us-drift.yml`) runs the same current-law checks
+against the latest release and keeps one issue, labeled
+`policyengine-us drift`, listing every value CPID shows as current law
+that the latest release changed, and any parameter path it no longer has.
+That issue is the cue to bump the pin.
+
 ## Installation
 
 ### Quick Start (Recommended)
