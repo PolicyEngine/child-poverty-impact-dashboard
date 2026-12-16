@@ -335,3 +335,49 @@ def test_refundability_toggle_pays_out(state: str, option_id: str) -> None:
         f"the refundability lever is inert. "
         f"(Generosity-matrix skip reason: {_TOGGLE_ACTIVATED[(state, option_id)]})"
     )
+
+
+def test_2021_ctc_preset_counts_17_year_olds() -> None:
+    """The 2021 expanded CTC counted children through age 17 (IRC 24(i)(1)).
+    For a Florida single parent earning $30,000, the preset should pay the
+    $3,000 school-age amount for a 16- or 17-year-old in each manifest year,
+    where current law gives a 17-year-old only the $500 credit for other
+    dependents (issue #145)."""
+    entries = json.loads(MANIFEST_PATH.read_text())["entries"]
+    picked = [
+        e
+        for e in entries
+        if e["state"] == "FL"
+        and e["ids"] == ["federal_ctc_expanded"]
+        and e["kind"] == "single"
+    ]
+    assert picked, "no single FL federal_ctc_expanded entry in the manifest"
+    for entry in picked:
+        year = int(entry["year"])
+        y = str(year)
+        reform = Reform.from_dict(
+            _build_core_reform_dict(entry["reform"], year), country_id="us"
+        )
+        for child_age in (16, 17):
+            members = ["head", "child"]
+            situation = {
+                "people": {
+                    "head": {"age": {y: 40}, "employment_income": {y: 30_000}},
+                    "child": {"age": {y: child_age}},
+                },
+                "tax_units": {"tax_unit": {"members": members}},
+                "families": {"family": {"members": members}},
+                "spm_units": {"spm_unit": {"members": members}},
+                "households": {
+                    "household": {"members": members, "state_name": {y: "FL"}},
+                },
+            }
+            ctc = float(
+                Simulation(situation=situation, reform=reform).calculate(
+                    "ctc", year
+                )[0]
+            )
+            assert ctc == pytest.approx(3_000), (
+                f"{year}: 2021 CTC preset pays {ctc:,.0f} for a "
+                f"{child_age}-year-old (expected 3,000)"
+            )

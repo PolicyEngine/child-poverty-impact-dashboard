@@ -147,6 +147,11 @@ function applyReformOption(
       reform[`${BI_CTC_ARPA}[1].amount`] = 3000;
       reform['gov.irs.credits.ctc.refundable.fully_refundable'] = true;
       reform['gov.irs.credits.ctc.phase_out.arpa.in_effect'] = true;
+      // ARPA also counted 17-year-olds for 2021 (IRC 24(i)(1)). PolicyEngine
+      // takes the age limit from the last base-amount threshold, which is 17
+      // outside 2021, so without this a 17-year-old keeps only the $500
+      // credit for other dependents.
+      reform['gov.irs.credits.ctc.amount.base[1].threshold'] = 18;
       return;
     }
     case 'federal_afa': {

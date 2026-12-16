@@ -19,6 +19,8 @@ describe('buildReformDict', () => {
     expect(reform['gov.irs.credits.ctc.amount.arpa[1].amount']).toBe(3000);
     expect(reform['gov.irs.credits.ctc.refundable.fully_refundable']).toBe(true);
     expect(reform['gov.irs.credits.ctc.phase_out.arpa.in_effect']).toBe(true);
+    // 2021 counted 17-year-olds: the age limit is under 18, not under 17.
+    expect(reform['gov.irs.credits.ctc.amount.base[1].threshold']).toBe(18);
   });
 
   it('wires a four-tier child allowance with defaults (cutoff 18)', () => {
