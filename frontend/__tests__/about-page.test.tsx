@@ -1,14 +1,20 @@
 // The Methodology page describes each set of reform controls: which states
-// have them, which presets exist, and which settings they offer. These tests
-// read each section of the rendered page and check it against the registry
-// the report wizard uses, so a card or control that is added, removed or moved
-// fails here until the page matches.
+// have them, which presets exist, and what their settings do. These tests
+// rebuild each paragraph from the registry the report wizard uses and compare
+// it with the rendered page word for word. They also check that every card and
+// control the page names is one a visitor can use: selectable, visible, and
+// changing the reform when moved. A card or control that is added, removed,
+// moved or broken fails here until the page matches.
 import { beforeEach, describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import AboutPage from '@/app/about/page';
+import { SINGLE_SELECT_CATEGORIES } from '@/components/ReformOptionsSelector';
+import { buildReformDict } from '@/lib/reforms';
 import {
   allStateCodes,
+  buildDependentExemptionReform,
   getReformOptionsForState,
+  type AdjustableParameter,
   type ReformOption,
   type StateReformOptions,
 } from '@/lib/state-programs';
@@ -34,44 +40,111 @@ const count = (list: string[]) => {
 const prose = (list: string[]) =>
   new Intl.ListFormat('en-US', { type: 'conjunction' }).format(list);
 
-/** The cards a user can pick: the wizard ignores in-development ones. */
+// ---- What a visitor can use ------------------------------------------------
+
+/** Cards the wizard lets a visitor pick (it skips in-development ones). */
 const picks = (options: ReformOption[]) =>
   options.filter((o) => !o.in_development);
-const controls = (option: ReformOption) =>
-  (option.adjustable_params ?? []).map((p) => p.name);
+const params = (o: ReformOption) => o.adjustable_params ?? [];
+const param = (o: ReformOption, name: string) =>
+  params(o).find((p) => p.name === name);
 
-const ctcCard = (s: StateReformOptions) => picks(s.ctc_options).length > 0;
-const hasCtc = (s: StateReformOptions) => s.existing_programs.state_ctc;
-const eitcCard = (s: StateReformOptions) => picks(s.eitc_options).length > 0;
-const hasEitc = (s: StateReformOptions) => s.existing_programs.state_eitc;
+/** The selector shows a control only when its card is configurable and any
+ *  toggle it depends on is itself a visible control on the same card. */
+const visible = (o: ReformOption, p: AdjustableParameter): boolean => {
+  if (!o.is_configurable) return false;
+  const gate = p.depends_on ?? p.depends_on_off;
+  if (!gate) return true;
+  const toggle = param(o, gate);
+  return toggle?.control === 'toggle' && toggle !== p && visible(o, toggle);
+};
+
+/** A value different from the default, inside the control's range. */
+const moved = (p: AdjustableParameter) => {
+  if (p.control === 'toggle') return p.default_value ? 0 : 1;
+  const up = p.default_value + p.step;
+  return up <= p.max_value ? up : p.default_value - p.step;
+};
+
+const reformWith = (
+  o: ReformOption,
+  values: Record<string, number>,
+  s: StateReformOptions,
+  year: number,
+) =>
+  JSON.stringify(
+    buildReformDict([o.id], { [o.id]: values }, year, s.state_code),
+  );
+
+/** Moving the control (after switching on the toggle it depends on) changes
+ *  the reform the card sends. */
+const works = (
+  o: ReformOption,
+  name: string,
+  s: StateReformOptions,
+  year: number,
+) => {
+  const p = param(o, name);
+  if (!p || !visible(o, p)) return false;
+  const v = moved(p);
+  if (!Number.isFinite(v) || v < p.min_value || v > p.max_value) return false;
+  const on = p.depends_on ? { [p.depends_on]: 1 } : {};
+  return (
+    reformWith(o, { ...on, [name]: v }, s, year) !==
+    reformWith(o, on, s, year)
+  );
+};
+
+/** Some visible control on the card changes the reform. */
+const usable = (o: ReformOption, s: StateReformOptions, year: number) =>
+  params(o).some((p) => works(o, p.name, s, year));
+
+const ctcCards = (s: StateReformOptions) => picks(s.ctc_options);
+const eitcCards = (s: StateReformOptions) => picks(s.eitc_options);
 const dependentCards = (s: StateReformOptions) =>
   picks(s.dependent_exemption_options);
+
+const hasCtc = (s: StateReformOptions) => s.existing_programs.state_ctc;
+const hasEitc = (s: StateReformOptions) => s.existing_programs.state_eitc;
+const ctcCard = (s: StateReformOptions) => ctcCards(s).length > 0;
+const eitcCard = (s: StateReformOptions) => eitcCards(s).length > 0;
 const dependentCard = (s: StateReformOptions) => dependentCards(s).length > 0;
-// The age limit needs both its toggle and its age field.
-const dependentAge = (s: StateReformOptions) =>
+
+const dependentAge = (s: StateReformOptions, year: number) =>
   dependentCards(s).some(
     (o) =>
-      controls(o).includes('age_limit_enabled') &&
-      controls(o).includes('age_limit_age'),
+      param(o, 'age_limit_age')?.depends_on === 'age_limit_enabled' &&
+      works(o, 'age_limit_age', s, year),
   );
 const eliminateOnly = (s: StateReformOptions) =>
   dependentCard(s) &&
-  dependentCards(s).every((o) => controls(o).join() === 'eliminate');
-// Every other state's card changes the dependent amount alone.
+  dependentCards(s).every(
+    (o) => params(o).map((p) => p.name).join() === 'eliminate',
+  );
+/** Eliminating the dependent exemption with no age limit also zeroes the
+ *  taxpayer's and spouse's exemptions. */
+const sharedExemption = (s: StateReformOptions, year: number) =>
+  dependentCard(s) &&
+  Object.keys(
+    buildDependentExemptionReform(s.state_code, { eliminate: 1 }, year),
+  ).some((k) => k.includes('.exemptions.personal'));
+/** The card's own description says the same. */
 const perPerson = (s: StateReformOptions) =>
   dependentCards(s).some((o) =>
     o.description.includes('(taxpayer, spouse, and each dependent)'),
   );
 
+// ---- The page --------------------------------------------------------------
+
 describe('Methodology page', () => {
   let page: HTMLElement;
-  /** The text under one "Available Policy Reforms" heading. */
+  /** The paragraph under one "Available Policy Reforms" heading. */
   const section = (heading: string) => {
     const h3 = [...page.querySelectorAll('h3')].find(
       (h) => h.textContent === heading,
     );
     expect(h3, `no "${heading}" heading`).toBeTruthy();
-    return h3!.parentElement!.textContent!.replace(/\s+/g, ' ');
+    return h3!.nextElementSibling!.textContent!.replace(/\s+/g, ' ').trim();
   };
 
   // Testing Library unmounts after each test, so render before each one.
@@ -79,122 +152,180 @@ describe('Methodology page', () => {
     page = render(<AboutPage />).container;
   });
 
-  it('matches the state CTC cards', () => {
-    const text = section('State CTCs');
-    const existing = names(2026, (s) => hasCtc(s) && ctcCard(s));
-    expect(text).toContain(`Child Tax Credits in ${count(existing)},`);
-    expect(names(2026, (s) => !hasCtc(s) && ctcCard(s))).toEqual(['Idaho']);
-    expect(text).toContain("revive Idaho's expired credit");
-    expect(text).toContain("Rhode Island's new credit starting in 2027");
-    const from2027 = [...existing, 'Idaho', 'Rhode Island'].sort();
-    expect(names(2027, ctcCard)).toEqual(from2027);
-    expect(names(2028, ctcCard)).toEqual(from2027);
-    // Arizona's credit is a dependent card; the page sends readers there.
-    expect(
-      names(2026, (s) => hasCtc(s) && !ctcCard(s) && dependentCard(s)),
-    ).toEqual(['Arizona']);
-    expect(text).toContain(
-      "Arizona's credit for dependents is under Dependent Exemptions & Credits.",
+  it.each(YEARS)('describes the federal presets in %i', (year) => {
+    expect(section('Federal Child Tax Credit (CTC)')).toBe(
+      'Apply one of two presets: the amounts and full refundability of the ' +
+        '2021 expanded CTC, or the American Family Act. ' +
+        "You can't change their settings.",
     );
-  });
-
-  it.each(YEARS)('matches the state EITC cards in %i', (year) => {
-    const text = section('State EITCs');
-    const existing = names(year, (s) => hasEitc(s) && eitcCard(s));
-    const created = names(year, (s) => !hasEitc(s) && eitcCard(s));
-    const none = names(year, (s) => !eitcCard(s));
-    expect(text).toContain(`Income Tax Credits in ${count(existing)} (`);
-    expect(text).toContain(
-      `or create a refundable credit in ${count(created)}: ${prose(created)}.`,
+    expect(section('Federal Earned Income Tax Credit (EITC)')).toBe(
+      'Apply one or both of two presets: the Tax Cuts for Workers Act, ' +
+        'which expands the credit for workers without qualifying children, ' +
+        'and the Working Parents Tax Relief Act, which raises it for parents ' +
+        'of children under 4.',
     );
-    expect(text).toContain(`There is no state EITC control for ${prose(none)}.`);
-  });
-
-  it.each(YEARS)('matches the dependent cards in %i', (year) => {
-    const text = section('Dependent Exemptions & Credits');
-    const cards = names(year, dependentCard);
-    expect(text).toContain(`credits in ${count(cards)} (`);
-    expect(text).toContain('limit most of them by age');
-    const withAge = names(year, dependentAge);
-    expect(withAge.length).toBeGreaterThan(cards.length / 2);
-    expect(withAge.length).toBeLessThan(cards.length);
-    expect(text).toContain(
-      `In ${prose(names(year, eliminateOnly))}, the only option is to eliminate them.`,
-    );
-    expect(text).toContain(
-      `In ${prose(names(year, perPerson))}, the same exemption also covers the taxpayer and spouse`,
-    );
-    // Maine's dependent exemption credit is a State CTC card.
-    expect(names(year, (s) => s.state_code === 'ME' && ctcCard(s))).toEqual([
-      'Maine',
-    ]);
-    expect(
-      names(year, (s) => s.state_code === 'ME' && dependentCard(s)),
-    ).toEqual([]);
-    expect(text).toContain(
-      "Maine's dependent exemption credit is its child tax credit and is under State CTCs.",
-    );
-    expect(
-      names(year, (s) => picks(s.grocery_credit_options).length > 0),
-    ).toEqual(['Idaho']);
-    expect(text).toContain("Idaho's grocery credit has its own controls.");
-  });
-
-  it.each(YEARS)('matches the cards every state has in %i', (year) => {
-    const federalCtc = section('Federal Child Tax Credit (CTC)');
-    expect(federalCtc).toContain('2021 expanded CTC');
-    expect(federalCtc).toContain('American Family Act');
-    expect(federalCtc).toContain("You can't change their settings.");
-    const federalEitc = section('Federal Earned Income Tax Credit (EITC)');
-    expect(federalEitc).toContain('one or both of two presets');
-    expect(federalEitc).toContain('Tax Cuts for Workers Act');
-    expect(federalEitc).toContain('Working Parents Tax Relief Act');
-    const snap = section('SNAP Modifications');
-    for (const phrase of [
-      'gross income limit',
-      'remove the federal net income test',
-      'minimum benefit',
-      'earned-income deduction',
-    ]) {
-      expect(snap).toContain(phrase);
-    }
-    const allowance = section('Child Allowance');
-    expect(allowance).toContain('optional income phaseouts');
-
+    // One federal CTC preset at a time; both EITC presets together.
+    expect(SINGLE_SELECT_CATEGORIES.has('federal_ctc')).toBe(true);
+    expect(SINGLE_SELECT_CATEGORIES.has('federal_eitc')).toBe(false);
     for (const s of jurisdictions(year)) {
-      const byCategory = (category: string) =>
-        picks(s.federal_options)
-          .filter((o) => o.category === category)
-          .map((o) => o.name);
-      expect(byCategory('federal_ctc')).toEqual([
+      const fed = picks(s.federal_options);
+      const inCategory = (c: string) => fed.filter((o) => o.category === c);
+      expect(inCategory('federal_ctc').map((o) => o.name)).toEqual([
         'Restore 2021 expanded CTC',
         'American Family Act',
       ]);
-      expect(byCategory('federal_eitc')).toEqual([
+      const eitc = inCategory('federal_eitc');
+      expect(eitc.map((o) => o.name)).toEqual([
         'Tax Cuts for Workers Act',
         'Working Parents Tax Relief Act',
       ]);
-      expect(picks(s.federal_options)).toHaveLength(4);
-      expect(picks(s.federal_options).flatMap(controls)).toEqual([]);
+      expect(fed).toHaveLength(4);
+      expect(eitc[1].description).toContain('parents of children under 4');
+      for (const o of fed) {
+        expect(params(o)).toEqual([]);
+        expect(buildReformDict([o.id], {}, year, s.state_code)).not.toEqual({});
+      }
+      const ids = eitc.map((o) => o.id);
+      for (const o of eitc) {
+        expect(
+          (o.exclusive_with ?? []).filter((id) => ids.includes(id)),
+        ).toEqual([]);
+      }
+    }
+  });
 
-      const snapCards = picks(s.snap_options);
-      expect(snapCards).toHaveLength(1);
+  it.each(YEARS)('describes SNAP and the child allowance in %i', (year) => {
+    expect(section('SNAP Modifications')).toBe(
+      'Raise the gross income limit, remove the federal net income test, ' +
+        'and change the minimum benefit and the earned-income deduction.',
+    );
+    expect(section('Child Allowance')).toBe(
+      'Create child allowance programs with various amounts, age ' +
+        'eligibility, and optional income phaseouts.',
+    );
+    for (const s of jurisdictions(year)) {
+      const [snap, ...moreSnap] = picks(s.snap_options);
+      expect(moreSnap).toEqual([]);
       // New York sets its gross limit in three tiers, one slider each.
-      const snapControls = controls(snapCards[0]).map((n) =>
-        n.startsWith('ny_gross_limit_') ? 'gross_income_limit' : n,
-      );
-      expect([...new Set(snapControls)]).toEqual([
-        'gross_income_limit',
+      const gross =
+        s.state_code === 'NY'
+          ? [
+              'ny_gross_limit_base',
+              'ny_gross_limit_earned',
+              'ny_gross_limit_dependent_care',
+            ]
+          : ['gross_income_limit'];
+      for (const name of [
+        ...gross,
         'abolish_net_income_test',
         'min_benefit',
         'earned_income_deduction',
-      ]);
+      ]) {
+        expect(works(snap, name, s, year), `${s.state_code} SNAP ${name}`).toBe(
+          true,
+        );
+      }
 
-      const allowanceCards = picks(s.child_allowance_options);
-      expect(allowanceCards).toHaveLength(1);
-      expect(controls(allowanceCards[0])).toEqual(
-        expect.arrayContaining(['cutoff_age', 'phaseout_enabled']),
+      const [allowance, ...moreAllowance] = picks(s.child_allowance_options);
+      expect(moreAllowance).toEqual([]);
+      expect(buildReformDict([allowance.id], {}, year, s.state_code)).not.toEqual(
+        {},
       );
+      for (const name of [
+        'infant_amount',
+        'toddler_amount',
+        'preschool_amount',
+        'older_child_amount',
+        'cutoff_age',
+        'phaseout_enabled',
+      ]) {
+        expect(
+          works(allowance, name, s, year),
+          `${s.state_code} allowance ${name}`,
+        ).toBe(true);
+      }
     }
+  });
+
+  it.each(YEARS)('describes the state CTC cards in %i', (year) => {
+    const existing = names(2026, (s) => hasCtc(s) && ctcCard(s));
+    expect(section('State CTCs')).toBe(
+      `Adjust the existing Child Tax Credits in ${count(existing)}, or ` +
+        "revive Idaho's expired credit. You can model Rhode Island's new " +
+        "credit starting in 2027. Each state's controls differ: they can " +
+        'include amounts, age limits, phase-outs, and refundability. To ' +
+        'model a new payment for children in any state, use the child ' +
+        "allowance. Arizona's credit for dependents is under Dependent " +
+        'Exemptions & Credits.',
+    );
+    expect(names(2026, (s) => !hasCtc(s) && ctcCard(s))).toEqual(['Idaho']);
+    const from2027 = [...existing, 'Idaho', 'Rhode Island'].sort();
+    expect(names(year, ctcCard)).toEqual(year === 2026 ? [...existing, 'Idaho'].sort() : from2027);
+    // Arizona's credit is a dependent card; Maine's is a State CTC card.
+    const az = getReformOptionsForState('AZ', year);
+    expect(ctcCards(az)).toEqual([]);
+    expect(dependentCards(az).map((o) => o.id)).toEqual(['az_dependent_exemption']);
+    const me = getReformOptionsForState('ME', year);
+    expect(ctcCards(me).map((o) => o.id)).toEqual(['me_ctc']);
+    expect(dependentCards(me)).toEqual([]);
+    for (const s of jurisdictions(year)) {
+      for (const o of ctcCards(s)) {
+        expect(o.id, s.state_code).toMatch(/_ctc$|^co_fac$/);
+        expect(usable(o, s, year), `${o.id} has no working control`).toBe(true);
+      }
+    }
+  });
+
+  it.each(YEARS)('describes the state EITC cards in %i', (year) => {
+    const existing = names(year, (s) => hasEitc(s) && eitcCard(s));
+    const created = names(year, (s) => !hasEitc(s) && eitcCard(s));
+    const none = names(year, (s) => !eitcCard(s));
+    expect(section('State EITCs')).toBe(
+      `Adjust the existing Earned Income Tax Credits in ${count(existing)} ` +
+        "(match rates, refundability, structured credits like Washington's " +
+        "WFTC and Minnesota's Working Family Credit), or create a refundable " +
+        `credit in ${count(created)}: ${prose(created)}. There is no state ` +
+        `EITC control for ${prose(none)}.`,
+    );
+    for (const s of jurisdictions(year)) {
+      for (const o of eitcCards(s)) {
+        expect(o.id, s.state_code).toMatch(/_eitc$/);
+        expect(usable(o, s, year), `${o.id} has no working control`).toBe(true);
+      }
+    }
+  });
+
+  it.each(YEARS)('describes the dependent cards in %i', (year) => {
+    const cards = names(year, dependentCard);
+    expect(section('Dependent Exemptions & Credits')).toBe(
+      'Adjust or eliminate the dependent exemptions, deductions, and credits ' +
+        `in ${count(cards)} (including amounts that step down as income ` +
+        "rises) and, in most of them, target the change by the dependent's " +
+        'age. In ' +
+        `${prose(names(year, eliminateOnly))}, the only option is to ` +
+        `eliminate them. In ${prose(names(year, (s) => sharedExemption(s, year)))}, ` +
+        'the same exemption also covers the taxpayer and spouse, so changing ' +
+        "it can change theirs too. Maine's dependent exemption credit is its " +
+        "child tax credit and is under State CTCs. Idaho's grocery credit has " +
+        'its own controls.',
+    );
+    expect(names(year, (s) => sharedExemption(s, year))).toEqual(
+      names(year, perPerson),
+    );
+    const withAge = names(year, (s) => dependentAge(s, year));
+    expect(withAge.length).toBeGreaterThan(cards.length / 2);
+    expect(withAge.length).toBeLessThan(cards.length);
+    for (const s of jurisdictions(year)) {
+      for (const o of dependentCards(s)) {
+        expect(o.id, s.state_code).toMatch(/_dependent_exemption$/);
+        expect(works(o, 'eliminate', s, year), `${o.id} eliminate`).toBe(true);
+      }
+    }
+    const grocery = jurisdictions(year).filter(
+      (s) => picks(s.grocery_credit_options).length > 0,
+    );
+    expect(grocery.map((s) => s.state_name)).toEqual(['Idaho']);
+    expect(usable(picks(grocery[0].grocery_credit_options)[0], grocery[0], year))
+      .toBe(true);
   });
 });

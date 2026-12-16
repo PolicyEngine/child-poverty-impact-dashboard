@@ -9,7 +9,7 @@ import { eitcStructured, eitcIsWfc, eitcIsAdjustmentFactor } from '@/lib/state-p
 // mutually exclusive. (Federal EITC is intentionally NOT here: the two EITC
 // bills target disjoint filer groups — childless workers vs. families with
 // children — so they stack.)
-const SINGLE_SELECT_CATEGORIES = new Set<string>(['federal_ctc']);
+export const SINGLE_SELECT_CATEGORIES = new Set<string>(['federal_ctc']);
 
 /** Float-safe "still at current law" check — slider/typed values must
  *  compare equal to decimal defaults (e.g. 4.5) without FP noise. */

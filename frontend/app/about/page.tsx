@@ -54,8 +54,8 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">Federal Child Tax Credit (CTC)</h3>
             <p className="text-gray-600">
-              Apply one of two presets: the amounts, full refundability, and phase-out of
-              the 2021 expanded CTC, or the American Family Act. You can&apos;t change their
+              Apply one of two presets: the amounts and full refundability of the 2021
+              expanded CTC, or the American Family Act. You can&apos;t change their
               settings.
             </p>
           </div>
@@ -108,10 +108,10 @@ export default function AboutPage() {
             <h3 className="font-semibold text-gray-800">Dependent Exemptions & Credits</h3>
             <p className="text-gray-600">
               Adjust or eliminate the dependent exemptions, deductions, and credits in
-              30 states (including amounts that step down as income rises), and limit most
-              of them by age. In North Carolina and Utah, the only option is to eliminate
+              30 states (including amounts that step down as income rises) and, in most of
+              them, target the change by the dependent&apos;s age. In North Carolina and Utah, the only option is to eliminate
               them. In Maryland and Ohio, the same exemption also covers the taxpayer and
-              spouse, so changing it without an age limit changes theirs too. Maine&apos;s
+              spouse, so changing it can change theirs too. Maine&apos;s
               dependent exemption credit is its child tax credit and is under State CTCs.
               Idaho&apos;s grocery credit has its own controls.
             </p>
@@ -127,8 +127,8 @@ export default function AboutPage() {
           >
             state EITCs and CTCs map
           </a>{' '}
-          shows the existing programs these reforms start from, and the report builder
-          summarizes them for the state you pick.
+          estimates what existing state credits cost, and the report builder summarizes
+          the programs in the state you pick.
         </p>
       </section>
 
@@ -156,9 +156,9 @@ export default function AboutPage() {
             <strong>Microsimulation:</strong> PolicyEngine&apos;s open-source tax-benefit
             model computes federal and state taxes and benefit programs for every
             household under current law and under your reform. The overall impacts are
-            the differences between those two simulations for the analysis year. The cost
-            breakdown scores reforms in groups, in a fixed order, so each group&apos;s cost
-            depends on the groups scored before it.
+            the differences between those two simulations for the analysis year. The Impact
+            by provision table scores reforms in groups, in a fixed order, so each
+            group&apos;s cost depends on the groups scored before it.
           </p>
           <p>
             <strong>Poverty Measurement:</strong> We use the Supplemental Poverty Measure
@@ -171,8 +171,8 @@ export default function AboutPage() {
             <strong>Fiscal Cost:</strong> The cost is the change in federal income tax,
             state income tax, and benefit spending between current law and your reform.
             The State total includes the child allowance, and the Federal total includes
-            other benefit changes. The cost tables leave out rows that change by $1 million
-            or less.
+            other benefit changes. The cost tables leave out rows where neither the federal
+            nor the state change exceeds $1 million.
           </p>
         </div>
       </section>
@@ -273,9 +273,11 @@ export default function AboutPage() {
             administrative costs of implementing new programs.
           </li>
           <li>
-            <strong>Take-up Rates:</strong> The model assumes every eligible family
-            claims refundable state child credits. Observed take-up of those credits runs
-            roughly 50&ndash;75%, so their costs and impacts are upper bounds.
+            <strong>Take-up Rates:</strong> Most state child credits have no take-up
+            rate in the model, so it counts every eligible family as claiming them.
+            Participation among filers with little or no tax liability runs roughly
+            50&ndash;75% (see Validation), so the model can overstate what these credits
+            cost and pay.
           </li>
           <li>
             <strong>SSI:</strong> Supplemental Security Income is not among the
@@ -287,7 +289,7 @@ export default function AboutPage() {
             <strong>State-Level Precision:</strong> We compare state poverty{' '}
             <em>levels</em> with Census&apos;s estimates and don&apos;t fit our data to
             them (see Validation); reform
-            <em> impacts</em>, the changes the dashboard reports, are less sensitive
+            <em> impacts</em>, the changes the dashboard reports, tend to be less sensitive
             to level error than the rates themselves. Small states carry additional
             sampling noise.
           </li>
