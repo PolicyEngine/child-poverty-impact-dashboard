@@ -163,7 +163,9 @@ export default function AboutPage() {
           <p>
             <strong>Poverty Measurement:</strong> We use the Supplemental Poverty Measure
             (SPM), which accounts for geographic cost-of-living differences, taxes, and
-            the value of government benefits. State child-SPM rates can differ
+            the value of government benefits. Statewide results use the threshold for each
+            household&apos;s county; the Household tab uses the national threshold,
+            because it doesn&apos;t ask for a county. State child-SPM rates can differ
             substantially from the Census Bureau&apos;s published state figures, in either
             direction; see Validation below.
           </p>
