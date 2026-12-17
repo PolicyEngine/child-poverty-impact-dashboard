@@ -83,12 +83,25 @@ on the Vercel project (Production + Preview) and in
 `frontend/.env.local` for dev. The frontend has no other backend: without
 the variable, statewide and household results report an error.
 
-The Modal image pins `policyengine-us==1.825.2` for reproducibility —
-bump the version in `scripts/modal_cpid_endpoint.py` and redeploy when
-we want to refresh. 1.825.2 has since been removed from PyPI: the deployed
-image is cached and keeps working, and CI and `pyproject.toml` install it
-from its release commit (`9f77bffb6b`). A fresh image build would need the
-same source line.
+The Modal image pins `policyengine-us==2.147.3` (with
+`policyengine-core==3.49.19` and `spm-calculator==1.1.0`) for
+reproducibility. Bump the versions in `scripts/modal_cpid_endpoint.py`,
+`pyproject.toml` and `.github/workflows/ci.yml` together, bump
+`CPID_BUILD_REV`, and redeploy when we want to refresh. Later
+policyengine-us releases add Medicaid medically needy work that makes
+statewide reports up to twice as slow, so re-time a California report
+before bumping past 2.147.3.
+
+Each report compares the reform with a current-law baseline that is the
+same for every report in a state and year. The backend stores those
+baselines on the `cpid-baseline-cache` Modal Volume, keyed by
+`CPID_BUILD_REV`, and builds only the reform simulation per report. A
+missing entry is computed on first use. After a deploy that bumps
+`CPID_BUILD_REV`, fill the cache for the default year:
+
+```bash
+modal run scripts/modal_cpid_endpoint.py::warm_baselines
+```
 
 CI checks everything against the pinned version, so it stays green while
 PolicyEngine's model moves on. The weekly "policyengine-us drift" workflow

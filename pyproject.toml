@@ -21,9 +21,10 @@ classifiers = [
     "Programming Language :: Python :: 3.12",
 ]
 dependencies = [
-    # 1.825.2 is no longer on PyPI; installed from its release commit.
-    "policyengine-us @ https://github.com/PolicyEngine/policyengine-us/archive/9f77bffb6b41221001dc9b97e0afb411f11db82f.zip",
-    "spm-calculator==0.3.1",  # 1.0.0 breaks policyengine-us geoadj import
+    # Same pins as the Modal image (scripts/modal_cpid_endpoint.py).
+    "policyengine-us==2.147.3",
+    "policyengine-core==3.49.19",
+    "spm-calculator==1.1.0",
     "numpy>=1.24.0",
     "pandas>=2.0.0",
     "modal>=0.64.0",
