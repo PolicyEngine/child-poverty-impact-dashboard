@@ -65,7 +65,7 @@ image = (
     )
     # Cache-bust marker, and part of every results-cache and baseline-cache
     # key: bump it whenever the pins, the dataset or the compute code change.
-    .env({"CPID_BUILD_REV": "2026-12-17-pe-us-2.147.3+766b7c7"})
+    .env({"CPID_BUILD_REV": "2026-12-17b-pe-us-2.147.3+766b7c7"})
 )
 
 # Dataset: Build O of Microcosm's ACS-local arm (the dense local-area
@@ -652,6 +652,16 @@ _ALLOW_ORIGIN_REGEX = (
 # --- household sweep ----------------------------------------------------
 
 
+# SPM geography for the household calculator. policyengine-us 2.x sets SPM
+# thresholds by county, and a household with only a state raises
+# SPMInputError for in_poverty (which _val would turn into "not in poverty").
+# The calculator has no county input and the model has no state-level SPM
+# geography (county, metro or national only), so it uses the national
+# threshold. Statewide runs keep county thresholds from the dataset's
+# county inputs.
+HOUSEHOLD_SPM = {"geography_kind": "national"}
+
+
 def _build_household_situation(
     payload: dict,
     employment_income: float,
@@ -979,14 +989,14 @@ def compute_household_sweep(payload: dict) -> dict:
     if len(incomes) == 1:
         # Single household point — no sweep.
         situation = _build_household_situation(payload, incomes[0])
-        sim_b = Simulation(situation=situation)
+        sim_b = Simulation(situation=situation, spm=HOUSEHOLD_SPM)
         sim_r = (
-            Simulation(situation=situation, reform=reform)
+            Simulation(situation=situation, reform=reform, spm=HOUSEHOLD_SPM)
             if reform is not None
             else sim_b
         )
         sim_dep = (
-            Simulation(situation=situation, reform=dep_reform)
+            Simulation(situation=situation, reform=dep_reform, spm=HOUSEHOLD_SPM)
             if dep_reform is not None
             else None
         )
@@ -1006,9 +1016,9 @@ def compute_household_sweep(payload: dict) -> dict:
         situation = _build_household_situation(
             payload, 0.0, sweep=(incomes[0], incomes[-1], len(incomes))
         )
-        sim_b = Simulation(situation=situation)
+        sim_b = Simulation(situation=situation, spm=HOUSEHOLD_SPM)
         sim_r = (
-            Simulation(situation=situation, reform=reform)
+            Simulation(situation=situation, reform=reform, spm=HOUSEHOLD_SPM)
             if reform is not None
             else sim_b
         )
@@ -1082,7 +1092,7 @@ def compute_household_sweep(payload: dict) -> dict:
             ]
 
         sim_dep = (
-            Simulation(situation=situation, reform=dep_reform)
+            Simulation(situation=situation, reform=dep_reform, spm=HOUSEHOLD_SPM)
             if dep_reform is not None
             else None
         )
