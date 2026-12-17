@@ -39,54 +39,65 @@ app = modal.App("cpid-backend")
 
 # Pinned for reproducibility — bump deliberately when we want a refresh
 # rather than letting Modal grab whatever's latest at build time.
+#
+# policyengine-us 2.147.3 (2026-11-19) is the first release with #11121,
+# which lets the create-state-credit contribs (e.g. a new AL/KY/MS/ND EITC)
+# build. Later releases add more Medicaid medically needy work that makes
+# statewide reports up to twice as slow (2.231.3 in the December 2026
+# comparison in the PR that made this pin), so bump past it only after
+# re-timing California. policyengine-core and spm-calculator are pinned to the
+# versions 2.147.3 resolved in that comparison.
 image = (
     modal.Image.debian_slim(python_version="3.11")
+    .apt_install("ca-certificates")
     .pip_install(
-        "policyengine-us==1.825.2",
-        # spm-calculator 1.0.0 (released 2026-09-11) removes the geoadj
-        # module policyengine-us imports; pin the last working version so
-        # image rebuilds stay reproducible.
-        "spm-calculator==0.3.1",
+        "policyengine-us==2.147.3",
+        "policyengine-core==3.49.19",
+        "spm-calculator==1.1.0",
         "numpy>=1.24.0",
         "pandas>=2.0.0",
         "huggingface_hub",
         "fastapi",
         "pydantic>=2",
+        # eMudhra CA key compromise (2026-10-20): certifi before 2026.10.19
+        # (used by requests for the Supabase calls) trusts the affected roots.
+        "certifi>=2026.10.19",
     )
-    # Cache-bust marker — bump when we want Modal to rebuild the image
-    # even though pip deps haven't changed.
-    .env({"CPID_BUILD_REV": "2026-09-11b-qss+pe-us-1.825.2"})
-    # eMudhra CA key compromise (2026-10-20, emudhra.we-have-a-problem.com):
-    # certifi before 2026.10.19 (used by requests for the Supabase calls) and
-    # Debian ca-certificates before 20250419~deb12u2 trust the affected
-    # roots. Upgrade both in layers after the existing ones, so the pins
-    # above and CPID_BUILD_REV (part of every results-cache key) stay as
-    # they are.
-    .apt_install("ca-certificates")
-    .pip_install("certifi>=2026.10.19")
+    # Cache-bust marker, and part of every results-cache and baseline-cache
+    # key: bump it whenever the pins, the dataset or the compute code change.
+    .env({"CPID_BUILD_REV": "2026-12-17-pe-us-2.147.3+766b7c7"})
 )
 
-# Dataset: Build P of Microcosm's ACS-local arm (the dense local-area
-# artifact) — 1.59M households on a hybrid spine (ASEC PUF
-# 57k households / 69% of weight + ACS 2024 1-yr 1.53M / 31%), calibrated
-# to 4,459 targets including the full IRS SOI surface (federal CTC/ACTC/
-# EITC essentially exact by state), USDA FY2024 SNAP, Medicaid enrollment,
-# and state/CD populations. Adopted 2026-08-20 after the corrected sweep:
-# state child-SPM median +4.7% vs Census (28/51 within ±25%), better than
-# the prior sparse pin (−18%, 21/51). Pre-sliced into 51 per-state files
-# on the cpid-populace-slices Volume (scripts/build_populace_state_slices.py
-# after a release bump). Slices are exact partitions — no unit straddles a
-# state boundary. Runtime: big states now run minutes (CA ~5-10 min), small
-# states ~1-2 min; the result cache + Supabase pre-warm cover the gap.
+# Dataset: Build O of Microcosm's ACS-local arm (the dense local-area
+# artifact, released 2026-10-17): 1,586,908 households on a hybrid spine
+# (ASEC PUF + ACS 2024 1-yr), calibrated to 4,765 targets (IRS SOI by
+# state including the federal EITC and CTC, USDA FY2024 SNAP, Medicaid
+# enrollment, and state and congressional-district populations). Adopted
+# 2026-12 after the dataset-move comparison (state child SPM, child counts,
+# federal and state EITC checks, real-report timing). Pre-sliced into 51
+# per-state files on the cpid-populace-slices Volume
+# (scripts/build_populace_state_slices.py after a release bump). Slices are
+# exact partitions — no unit straddles a state boundary.
 MICROCOSM_REPO = "policyengine/populace-us"
 MICROCOSM_FILE = "populace_us_2024_acs_local.h5"
-MICROCOSM_RELEASE = "populace-us-2024-buildp-acs-local-592ae5d6-20260819T020303Z"
+MICROCOSM_RELEASE = "populace-us-2024-buildo-acs-local-766b7c7-20261017T030317Z"
 # Short tag used for the slice directory on the Volume.
-MICROCOSM_REVISION = "592ae5d6"
+MICROCOSM_REVISION = "766b7c7"
 
 slices_volume = modal.Volume.from_name(
     "cpid-populace-slices", create_if_missing=True
 )
+
+# Baseline cache: every report for a state and year compares the reform with
+# the same current-law simulation, so its outputs are computed once per
+# (CPID_BUILD_REV, state, year) and stored here. A report then builds only
+# the reform simulation. Entries are immutable per build rev, like the
+# results cache; compute_economy fills a missing entry on first use and
+# warm_baselines fills them ahead of time.
+baseline_volume = modal.Volume.from_name(
+    "cpid-baseline-cache", create_if_missing=True
+)
+BASELINE_ROOT = "/baseline"
 
 
 # Results cache: identical (payload, build) pairs return the stored result
@@ -377,6 +388,176 @@ def _state_slice_path(state: str) -> str:
             "revision bump."
         )
     return path
+
+
+def _load_slice(path: str):
+    """Return a factory for the slice's dataset.
+
+    policyengine-us 2.30.2 and later read parent_1_id/parent_2_id as inputs
+    and reject the blanks the Build O slices store. Blanks are filled with 0,
+    the variable's default and documented "unknown" value, in memory only:
+    the file on the Volume is never written. The dataset-move sweeps and timing
+    runs used the same fill. Each call returns a fresh dataset over copies
+    of the tables, so no simulation shares frames with another."""
+    import pandas as pd
+    from policyengine_us.data import USSingleYearDataset
+    from policyengine_us.system import system
+
+    if "parent_1_id" not in system.variables:
+        return lambda: USSingleYearDataset(file_path=path)
+    with pd.HDFStore(path, "r") as store:
+        person = store["person"]
+        cols = [c for c in ("parent_1_id", "parent_2_id") if c in person.columns]
+        if not any(person[c].isna().any() for c in cols):
+            return lambda: USSingleYearDataset(file_path=path)
+        for c in cols:
+            person[c] = person[c].fillna(0).astype("int64")
+        tables = {
+            n: (store[n] if f"/{n}" in store.keys() else pd.DataFrame())
+            for n in ("household", "tax_unit", "spm_unit", "family", "marital_unit")
+        }
+        tp = (
+            int(store["_time_period"].iloc[0])
+            if "/_time_period" in store.keys()
+            else 2024
+        )
+    return lambda: USSingleYearDataset(
+        person=person.copy(),
+        time_period=tp,
+        **{k: v.copy() for k, v in tables.items()},
+    )
+
+
+# Household-weighted baseline totals the economy report reads. _delta and
+# the stacked scoring compare the reform's totals with these, so a report
+# never needs the baseline simulation itself. A name missing here still
+# works (compute_economy falls back to building the baseline), it is just
+# slower; add it here and bump CPID_BUILD_REV.
+BASELINE_TOTALS = (
+    "income_tax",
+    "state_income_tax",
+    "household_benefits",
+    "ctc",
+    "eitc",
+    "snap",
+    "state_ctc",
+    "state_eitc",
+    "basic_income",
+)
+
+
+def _baseline_total_names(state: str) -> list:
+    names = list(BASELINE_TOTALS)
+    names += [var for _, var in _state_extra_credits(state)]
+    if state.upper() == "ID":
+        names.append("id_ctc")
+    return names
+
+
+def _baseline_path(state: str, year: int) -> str:
+    import os
+    import re
+
+    build = re.sub(r"[^A-Za-z0-9._+-]", "_", os.environ.get("CPID_BUILD_REV", "dev"))
+    return f"{BASELINE_ROOT}/{build}/{state.upper()}_{int(year)}.npz"
+
+
+def _compute_baseline(state: str, year: int, dataset_factory) -> dict:
+    """The current-law outputs compute_economy reads, from one simulation.
+
+    Household arrays: weight, id, net income. Person arrays: age, weight,
+    poverty and deep poverty, household net income, household size and
+    household id (person-level values use map_to="person", as the report
+    does). Totals: household-weighted sums of _baseline_total_names().
+    Arrays keep the dtypes the model returns (float32 for most), and totals
+    are summed the way the report sums them, so a report on a cached
+    baseline returns exactly what it returns without the cache."""
+    import numpy as np
+    from policyengine_us import Microsimulation
+
+    sim = Microsimulation(dataset=dataset_factory())
+    state = state.upper()
+
+    def hh(name):
+        return np.asarray(sim.calculate(name, period=year))
+
+    def person(name):
+        return np.asarray(sim.calculate(name, period=year, map_to="person"))
+
+    hh_state = hh("state_code").astype(str)
+    person_state = person("state_code").astype(str)
+    if not (hh_state == state).all() or not (person_state == state).all():
+        raise ValueError(
+            f"Slice for {state!r} contains other states' households — "
+            "rebuild the slices."
+        )
+    hh_weight = hh("household_weight")
+    out = {
+        "hh_weight": hh_weight,
+        "hh_id": hh("household_id").astype(np.int64),
+        "hh_net_income": hh("household_net_income"),
+        "age": np.asarray(sim.calculate("age", period=year)),
+        "person_weight": np.asarray(sim.calculate("person_weight", period=year)),
+        "in_poverty": person("in_poverty").astype(bool),
+        "person_net_income": person("household_net_income"),
+        "person_hh_size": person("household_size"),
+        "person_hh_id": person("household_id").astype(np.int64),
+    }
+    try:
+        out["in_deep_poverty"] = person("in_deep_poverty").astype(bool)
+    except Exception:
+        out["in_deep_poverty"] = np.zeros_like(out["in_poverty"])
+    totals = {}
+    for name in _baseline_total_names(state):
+        try:
+            arr = np.asarray(sim.calculate(name, period=year, map_to="household"))
+            totals[name] = float((arr * hh_weight).sum())
+        except Exception:
+            # Same convention as the report's _delta: a variable the model
+            # can't compute counts as no change.
+            totals[name] = None
+    names = sorted(totals)
+    out["total_names"] = np.array(names)
+    out["total_values"] = np.array(
+        [np.nan if totals[n] is None else totals[n] for n in names]
+    )
+    return out
+
+
+def _baseline_for(state: str, year: int, dataset_factory, log=print) -> dict:
+    """Cached current-law outputs for (build, state, year); fills on a miss.
+
+    Writes go to a temporary name and are renamed into place, so a reader
+    never sees a partial file, and two reports filling the same entry at
+    once both write the same values."""
+    import os
+
+    import numpy as np
+
+    path = _baseline_path(state, year)
+    try:
+        baseline_volume.reload()
+    except Exception:
+        pass
+    if os.path.exists(path):
+        try:
+            with np.load(path, allow_pickle=False) as z:
+                data = {k: z[k] for k in z.files}
+            log("baseline loaded from cache")
+            return data
+        except Exception as exc:  # a corrupt entry is recomputed, not fatal
+            log(f"baseline cache unreadable ({exc}); recomputing")
+    data = _compute_baseline(state, year, dataset_factory)
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = f"{path}.{os.getpid()}.tmp.npz"
+        np.savez(tmp, **data)
+        os.replace(tmp, path)
+        baseline_volume.commit()
+        log("baseline computed and cached")
+    except Exception as exc:  # caching is best-effort
+        log(f"baseline computed; cache write failed ({exc})")
+    return data
 
 
 def _build_core_reform_dict(reform: dict | None, year: int) -> dict | None:
@@ -942,10 +1123,14 @@ def compute_household_sweep(payload: dict) -> dict:
 
 @app.function(
     image=image,
-    timeout=1800,
+    # 60 minutes: a cold California package report (baseline not yet cached,
+    # two stacked provisions) took 22 minutes on policyengine-us 2.147.3 in
+    # the December 2026 timing, and Modal's speed varies by about a third
+    # between runs.
+    timeout=3600,
     memory=16384,
     cpu=2.0,
-    volumes={"/slices": slices_volume},
+    volumes={"/slices": slices_volume, BASELINE_ROOT: baseline_volume},
     secrets=_optional_supabase_secrets(),
 )
 def compute_economy(payload: dict) -> dict:
@@ -967,16 +1152,14 @@ def compute_economy(payload: dict) -> dict:
         raise ValueError("`state` is required.")
 
     # Pre-built per-state slice of the pinned Microcosm revision (verified to
-    # reproduce the national state-masked values exactly). The masks below are
-    # trivially all-true on a slice; they stay as a guard so a mis-built slice
-    # (wrong state's households) fails loudly instead of silently.
-    from policyengine_us.data import USSingleYearDataset
+    # reproduce the national state-masked values exactly). The baseline
+    # build checks every household and person is in the state, so a
+    # mis-built slice (wrong state's households) fails loudly.
+    from policyengine_us.system import system as baseline_system
 
     state = state_code.upper()
     dataset_path = _state_slice_path(state)
-
-    def _dataset():
-        return USSingleYearDataset(file_path=dataset_path)
+    _dataset = _load_slice(dataset_path)
 
     reform_payload = payload.get("reform")
     reform_dict = _build_core_reform_dict(reform_payload, year)
@@ -986,41 +1169,66 @@ def compute_economy(payload: dict) -> dict:
         f"on slice {state}@{MICROCOSM_REVISION[:8]}"
     )
 
-    sim_baseline = Microsimulation(dataset=_dataset())
+    # Current law comes from the baseline cache (computed on a miss), so the
+    # report builds only the reform simulation. With no reform the reform
+    # side IS the baseline and no simulation is built at all.
+    bl = _baseline_for(state, year, _dataset, log=_log)
     sim_reform = (
         Microsimulation(dataset=_dataset(), reform=reform)
         if reform is not None
-        else sim_baseline
+        else None
     )
     _log("microsims built")
 
-    # Row order is identical across sims built from the same dataset, so
-    # baseline masks slice reform arrays too.
-    hh_mask = (
-        np.array(sim_baseline.calculate("state_code", period=year)).astype(str)
-        == state
-    )
-    person_mask = (
-        np.array(
-            sim_baseline.calculate("state_code", period=year, map_to="person")
-        ).astype(str)
-        == state
-    )
-    if not hh_mask.all():
-        raise ValueError(
-            f"Slice for {state!r} contains other states' households — "
-            "rebuild the slices."
-        )
+    household_weight = bl["hh_weight"]
+    # Row order is identical across sims built from the same slice; check it
+    # so a stale cache entry can never pair the wrong households.
+    if sim_reform is not None:
+        reform_ids = np.asarray(
+            sim_reform.calculate("household_id", period=year)
+        ).astype(np.int64)
+        if reform_ids.shape != bl["hh_id"].shape or not (
+            reform_ids == bl["hh_id"]
+        ).all():
+            raise ValueError(
+                f"Cached baseline rows for {state} {year} don't match the "
+                "slice — bump CPID_BUILD_REV to rebuild the baseline cache."
+            )
+    bl_totals = {
+        str(n): (None if np.isnan(v) else float(v))
+        for n, v in zip(bl["total_names"], bl["total_values"])
+    }
+    _bl_sim: list = []
 
-    household_weight = np.array(
-        sim_baseline.calculate("household_weight", period=year)
-    )[hh_mask]
+    def _baseline_sim():
+        """Fallback for a total the cache doesn't hold (see
+        BASELINE_TOTALS): build the baseline simulation once."""
+        if not _bl_sim:
+            _log("building baseline simulation for an uncached total")
+            _bl_sim.append(Microsimulation(dataset=_dataset()))
+        return _bl_sim[0]
 
     def _hh_sum(sim, name: str) -> float:
-        arr = np.array(sim.calculate(name, period=year, map_to="household"))[
-            hh_mask
-        ]
+        arr = np.array(sim.calculate(name, period=year, map_to="household"))
         return float((arr * household_weight).sum())
+
+    def _bl_sum(name: str) -> float:
+        if name in bl_totals:
+            value = bl_totals[name]
+            if value is None:
+                raise ValueError(f"baseline could not compute {name}")
+            return value
+        return _hh_sum(_baseline_sim(), name)
+
+    def _rf_sum(name: str) -> float:
+        if sim_reform is None:
+            return _bl_sum(name)
+        return _hh_sum(sim_reform, name)
+
+    def _rf_person(name: str):
+        return np.asarray(
+            sim_reform.calculate(name, period=year, map_to="person")
+        )
 
     # Per-program fiscal breakdown. The grant deliverable lists CTC,
     # EITC, SNAP, dependent exemption, UBI, and state credits explicitly.
@@ -1037,7 +1245,7 @@ def compute_economy(payload: dict) -> dict:
     # convert credits between refundable and nonrefundable.
     def _delta(name: str) -> float:
         try:
-            return _hh_sum(sim_reform, name) - _hh_sum(sim_baseline, name)
+            return _rf_sum(name) - _bl_sum(name)
         except Exception:
             return 0.0
 
@@ -1052,7 +1260,8 @@ def compute_economy(payload: dict) -> dict:
         from baseline law contributes its whole reform-side total as the
         change."""
         if (
-            name in sim_baseline.tax_benefit_system.variables
+            sim_reform is None
+            or name in baseline_system.variables
             or name not in sim_reform.tax_benefit_system.variables
         ):
             return 0.0
@@ -1085,7 +1294,7 @@ def compute_economy(payload: dict) -> dict:
     # baseline that never pays. Add the phantom baseline back when the
     # revive is active (without it the id_ctc delta is zero anyway).
     if st_l == "id" and bool((reform_payload or {}).get(ID_REVIVE_FLAG)):
-        state_ctc_change += _hh_sum(sim_baseline, "id_ctc")
+        state_ctc_change += _bl_sum("id_ctc")
     state_eitc_change = _delta("state_eitc") + _reform_only_sum(f"{st_l}_eitc")
     # Make-refundable conversions (MO/OH/SC/UT): the registry variable keeps
     # computing its liability-capped value as a phantom under the reform
@@ -1093,9 +1302,9 @@ def compute_economy(payload: dict) -> dict:
     # them on the reform side of the attribution.
     _conv = _refundable_eitc_conversion(state_code, reform_payload)
     if _conv:
-        state_eitc_change += _hh_sum(
-            sim_reform, _conv["replacement"]
-        ) - _hh_sum(sim_reform, _conv["registry_var"])
+        state_eitc_change += _rf_sum(_conv["replacement"]) - _rf_sum(
+            _conv["registry_var"]
+        )
     # ubi_center basic income — the child allowance / baby bonus reforms.
     ubi_change = _delta("basic_income")
     # Per-state extra credits (e.g. Idaho's grocery credit) get their own
@@ -1122,34 +1331,27 @@ def compute_economy(payload: dict) -> dict:
     # The isolation sub-simulation is deferred to the end of the request so
     # the third national sim is built only after the baseline/reform sims are
     # released (three concurrent national sims would strain even 32GB).
-    baseline_state_tax_total = _hh_sum(sim_baseline, "state_income_tax")
-    # Scalars for the stacked-scoring sims, captured while the baseline sim
-    # is still alive.
-    baseline_federal_tax_total = _hh_sum(sim_baseline, "income_tax")
-    baseline_benefits_total = _hh_sum(sim_baseline, "household_benefits")
+    baseline_state_tax_total = _bl_sum("state_income_tax")
+    # Scalars for the stacked-scoring sims.
+    baseline_federal_tax_total = _bl_sum("income_tax")
+    baseline_benefits_total = _bl_sum("household_benefits")
 
     # ---- Poverty: overall, children, young children (0-3), deep child poverty.
-    age_arr = np.array(sim_baseline.calculate("age", period=year))[person_mask]
-    person_weight = np.array(
-        sim_baseline.calculate("person_weight", period=year)
-    )[person_mask]
-    pov_bl_arr = np.array(
-        sim_baseline.calculate("in_poverty", period=year, map_to="person")
-    )[person_mask].astype(bool)
-    pov_rf_arr = np.array(
-        sim_reform.calculate("in_poverty", period=year, map_to="person")
-    )[person_mask].astype(bool)
+    age_arr = bl["age"]
+    person_weight = bl["person_weight"]
+    pov_bl_arr = bl["in_poverty"].astype(bool)
+    pov_rf_arr = (
+        pov_bl_arr
+        if sim_reform is None
+        else _rf_person("in_poverty").astype(bool)
+    )
+    deep_bl_arr = bl["in_deep_poverty"].astype(bool)
     try:
-        deep_bl_arr = np.array(
-            sim_baseline.calculate(
-                "in_deep_poverty", period=year, map_to="person"
-            )
-        )[person_mask].astype(bool)
-        deep_rf_arr = np.array(
-            sim_reform.calculate(
-                "in_deep_poverty", period=year, map_to="person"
-            )
-        )[person_mask].astype(bool)
+        deep_rf_arr = (
+            deep_bl_arr
+            if sim_reform is None
+            else _rf_person("in_deep_poverty").astype(bool)
+        )
     except Exception:
         deep_bl_arr = np.zeros_like(pov_bl_arr)
         deep_rf_arr = np.zeros_like(pov_rf_arr)
@@ -1188,23 +1390,17 @@ def compute_economy(payload: dict) -> dict:
     # the standard PolicyEngine convention.
     # Person-level gain = household net income change for the person's
     # household, expanded to person level via map_to="person".
-    person_net_baseline = np.array(
-        sim_baseline.calculate(
-            "household_net_income", period=year, map_to="person"
-        )
-    )[person_mask]
-    person_net_reform = np.array(
-        sim_reform.calculate(
-            "household_net_income", period=year, map_to="person"
-        )
-    )[person_mask]
+    person_net_baseline = bl["person_net_income"]
+    person_net_reform = (
+        person_net_baseline
+        if sim_reform is None
+        else _rf_person("household_net_income")
+    )
     person_gain = person_net_reform - person_net_baseline
     # Per-person equivalised baseline (used to cut deciles and compute
     # relative gain). Equivalised = household net / sqrt(household size),
     # standard PolicyEngine convention.
-    person_hh_size = np.array(
-        sim_baseline.calculate("household_size", period=year, map_to="person")
-    )[person_mask]
+    person_hh_size = bl["person_hh_size"]
     person_equiv_baseline = person_net_baseline / np.sqrt(
         np.maximum(person_hh_size, 1)
     )
@@ -1376,7 +1572,7 @@ def compute_economy(payload: dict) -> dict:
 
     _log("distributional done")
 
-    # ---- Congressional-district impacts. Build P's ACS-local frame carries
+    # ---- Congressional-district impacts. The ACS-local frame carries
     # each household's district (dataset column congressional_district_geoid,
     # 119th-Congress boundaries — the frame is calibrated to all 436 CD
     # populations). Aggregate the person/household arrays already computed
@@ -1392,30 +1588,20 @@ def compute_economy(payload: dict) -> dict:
             int(h): g.zfill(4)
             for h, g in zip(hh_table["household_id"], geoid_raw)
         }
-        hh_ids = np.array(
-            sim_baseline.calculate("household_id", period=year)
-        ).astype(int)[hh_mask]
-        person_hh_ids = np.array(
-            sim_baseline.calculate(
-                "household_id", period=year, map_to="person"
-            )
-        ).astype(int)[person_mask]
+        hh_ids = bl["hh_id"].astype(int)
+        person_hh_ids = bl["person_hh_id"].astype(int)
         hh_geoid = np.array([hh_geoid_by_id.get(h, "") for h in hh_ids])
         person_geoid = np.array(
             [hh_geoid_by_id.get(h, "") for h in person_hh_ids]
         )
         hh_net_gain = (
-            np.array(
-                sim_reform.calculate(
-                    "household_net_income", period=year
-                )
+            np.zeros_like(bl["hh_net_income"])
+            if sim_reform is None
+            else np.asarray(
+                sim_reform.calculate("household_net_income", period=year)
             )
-            - np.array(
-                sim_baseline.calculate(
-                    "household_net_income", period=year
-                )
-            )
-        )[hh_mask]
+            - bl["hh_net_income"]
+        )
 
         for g in sorted(set(hh_geoid) - {""}):
             hm = hh_geoid == g
@@ -1470,7 +1656,8 @@ def compute_economy(payload: dict) -> dict:
     if dep_dict:
         import gc
 
-        del sim_reform, sim_baseline
+        sim_reform = None
+        _bl_sim.clear()
         gc.collect()
         sim_dep = Microsimulation(
             dataset=_dataset(), reform=Reform.from_dict(dep_dict)
@@ -1503,7 +1690,8 @@ def compute_economy(payload: dict) -> dict:
         order = [g for g in _STACK_ORDER if g in groups]
         if order:
             if not dep_dict:
-                del sim_reform, sim_baseline
+                sim_reform = None
+                _bl_sim.clear()
                 gc.collect()
 
             def _budget_at(payload_subset: dict):
@@ -1620,6 +1808,67 @@ def compute_economy(payload: dict) -> dict:
     }
     _result_store_put("economy", payload, result)
     return result
+
+
+STATE_CODES = (
+    "AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN "
+    "MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA "
+    "WV WI WY"
+).split()
+
+
+@app.function(
+    image=image,
+    timeout=3600,
+    memory=16384,
+    cpu=2.0,
+    volumes={"/slices": slices_volume, BASELINE_ROOT: baseline_volume},
+)
+def warm_baseline(state: str, year: int) -> dict:
+    """Fill one (state, year) baseline-cache entry; a no-op when present."""
+    import time
+
+    t0 = time.perf_counter()
+    lines: list = []
+    bl = _baseline_for(
+        state, year, _load_slice(_state_slice_path(state)), log=lines.append
+    )
+    return {
+        "state": state,
+        "year": year,
+        "seconds": round(time.perf_counter() - t0, 1),
+        "households": int(bl["hh_id"].size),
+        "status": lines[-1] if lines else "",
+    }
+
+
+@app.local_entrypoint()
+def warm_baselines(years: str = "2026", states: str = ""):
+    """Fill the baseline cache after a deploy that bumps CPID_BUILD_REV, so
+    the first report in each state doesn't pay for the baseline:
+
+        modal run scripts/modal_cpid_endpoint.py::warm_baselines
+        modal run scripts/modal_cpid_endpoint.py::warm_baselines \
+            --years 2024,2025,2026,2027,2028 --states CA,TX
+
+    Run it against the deployed app's image (same CPID_BUILD_REV), after
+    `modal deploy`. Entries are skipped when present, so a rerun is cheap."""
+    year_list = [int(y) for y in years.split(",") if y.strip()]
+    state_list = [
+        s.strip().upper() for s in states.split(",") if s.strip()
+    ] or STATE_CODES
+    args = [(s, y) for y in year_list for s in state_list]
+    failed = 0
+    for r in warm_baseline.starmap(args, return_exceptions=True, order_outputs=False):
+        if isinstance(r, Exception):
+            failed += 1
+            print(f"FAILED: {r!r}")
+        else:
+            print(
+                f"{r['state']} {r['year']}: {r['seconds']}s, "
+                f"{r['households']} households ({r['status']})"
+            )
+    print(f"{len(args) - failed}/{len(args)} baseline entries ready")
 
 
 # --- spawn-and-poll FastAPI surface ------------------------------------
@@ -1746,6 +1995,7 @@ def web():
             ),
             "dataset_release": MICROCOSM_RELEASE,
             "build_rev": os.environ.get("CPID_BUILD_REV"),
+            "baseline_cache": "cpid-baseline-cache",
             "supabase": "enabled" if _supabase_cfg() else "disabled",
         }
 

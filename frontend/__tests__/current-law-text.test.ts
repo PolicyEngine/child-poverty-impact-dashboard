@@ -101,7 +101,7 @@ describe('reform editor text', () => {
     const dc = allOptions('DC', 2027).find((o) => o.id === 'dc_ctc')!;
     const amount = dc.adjustable_params!.find((p) => p.name === 'amount')!;
     expect(dc.description).toBe(
-      `Refundable credit (up to ${formatCurrentLawValue(amount.default_value, '$')} per child in 2027). Phases out against DC taxable income by filing status.`,
+      `Refundable credit (up to ${formatCurrentLawValue(amount.default_value, '$')} per child in 2027). Phases out against DC taxable income by filing status. The Council repealed the credit and its temporary revival expired in September 2026, so current law pays $0 from 2026; set an amount to model restoring it.`,
     );
     const me = allOptions('ME', 2026).find((o) => o.id === 'me_ctc')!;
     expect(me.description).toContain('per dependent in 2026 (indexed), and 2× that for children under 6');

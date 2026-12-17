@@ -142,7 +142,7 @@ export default function AboutPage() {
             <a href="https://huggingface.co/datasets/policyengine/populace-us" className="text-pe-teal-500 hover:underline">policyengine/populace-us</a>
             ): about 1.6 million households on a hybrid survey spine (the CPS ASEC
             carrying detailed program and tax information, plus the 2024 American
-            Community Survey for local-area density), reweighted against roughly 4,500
+            Community Survey for local-area density), reweighted against roughly 4,800
             administrative targets: the full IRS Statistics of Income surface by state
             (including federal CTC, ACTC, and EITC amounts), USDA SNAP benefits and
             caseloads, Medicaid enrollment, and state and congressional-district
@@ -185,7 +185,7 @@ export default function AboutPage() {
             targets essentially exactly: federal CTC, ACTC, and EITC amounts by state
             (IRS Statistics of Income), SNAP benefits and caseloads (USDA, FY2024),
             Medicaid enrollment, and state populations (our audit measures the
-            population fit at a median +0.9%). Each release is also scored against
+            population fit at a median −0.7%). Each release is also scored against
             benchmarks it was <em>not</em> calibrated to, published on
             PolicyEngine&apos;s calibration dashboard.
           </p>
@@ -194,16 +194,17 @@ export default function AboutPage() {
             child SPM rate with the rate the Census Bureau publishes for that state.
             How closely the two match varies by state, and some states differ
             substantially in either direction. For example, our 2026 rates exceed
-            Census&apos;s in Maine and Vermont and fall short of them in Arkansas,
-            Hawaii and Michigan. At the median, the dashboard&apos;s <em>2026</em>{' '}
-            baseline rates fall roughly 20% below Census&apos;s 2023 state rates. The
+            Census&apos;s in Vermont, Delaware and Colorado and fall short of them in
+            South Dakota, Arkansas and Montana. At the median, the dashboard&apos;s{' '}
+            <em>2026</em> baseline rates fall roughly 6% below Census&apos;s 2023 state
+            rates. The
             baselines apply 2026 law, including the $2,200 Child Tax Credit, so
             policy changes since 2023 also affect the difference.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong> state EITC
-            totals land at a median +2.4% of official figures (23 of 29 states within
-            ±25%). State CTC totals run about a third above official outlays. The model
+            totals land at a median +6.7% of official figures (22 of 29 states within
+            ±25%). State CTC totals run about 40% above official outlays. The model
             counts every eligible family as claiming refundable child credits, while
             fewer filers with little or no tax liability claim them in practice, and
             several benchmarks predate recent program restructures.
@@ -215,6 +216,14 @@ export default function AboutPage() {
             changed with the recalibration, generally toward smaller, better-anchored
             poverty effects (the earlier file concentrated credit-responsive households
             too heavily), so results predating the switch are not comparable.
+          </p>
+          <p>
+            <strong>Data and model update (December 2026):</strong> the dashboard moved
+            to the October 2026 release of the same dataset and to PolicyEngine US
+            2.147.3. The updated model projects child poverty rising from 2024 to 2026,
+            where the earlier version held it flat, so 2026 baseline child poverty is
+            higher (14.9% nationally, up from 13.1%). Results from before the update
+            are not comparable.
           </p>
         </div>
       </section>

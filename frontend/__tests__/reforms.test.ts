@@ -594,12 +594,12 @@ describe('buildReformDict', () => {
     // status); the other statuses keep their statutory spread, shifted by
     // the same delta (offset-preserving multi-path emission) — one slider
     // must not collapse ME's per-status schedule to a single number.
-    const delta = 50000 - 102266; // ui value − 2026 SINGLE current law
+    const delta = 50000 - 102323; // ui value − 2026 SINGLE current law
     expect(reform[`${D}.phase_out.start.SINGLE`]).toBe(50000);
-    expect(reform[`${D}.phase_out.start.SEPARATE`]).toBeCloseTo(76700 + delta, -1);
-    expect(reform[`${D}.phase_out.start.HEAD_OF_HOUSEHOLD`]).toBeCloseTo(127833 + delta, -1);
-    expect(reform[`${D}.phase_out.start.JOINT`]).toBeCloseTo(153399 + delta, -1);
-    expect(reform[`${D}.phase_out.start.SURVIVING_SPOUSE`]).toBeCloseTo(153399 + delta, -1);
+    expect(reform[`${D}.phase_out.start.SEPARATE`]).toBeCloseTo(76742 + delta, -1);
+    expect(reform[`${D}.phase_out.start.HEAD_OF_HOUSEHOLD`]).toBeCloseTo(127903 + delta, -1);
+    expect(reform[`${D}.phase_out.start.JOINT`]).toBeCloseTo(153484 + delta, -1);
+    expect(reform[`${D}.phase_out.start.SURVIVING_SPOUSE`]).toBeCloseTo(153484 + delta, -1);
   });
 
   it('is a no-op when the Maine CTC is left at current law', () => {
@@ -973,11 +973,12 @@ describe('buildReformDict', () => {
 
   it('wires the Colorado Family Affordability Credit (no-op at current law)', () => {
     const F = 'gov.states.co.tax.income.credits.family_affordability';
-    // Untouched defaults (the full-funding schedule) are a no-op.
+    // Untouched defaults are a no-op. Current law pays $0 from 2026 (the
+    // revenue trigger isn't met).
     expect(
       buildReformDict(
         ['co_fac'],
-        { co_fac: { amount: 3273, older_child_share: 75, phaseout_start: 16000 } },
+        { co_fac: { amount: 0, older_child_share: 75, phaseout_start: 16000 } },
         2026,
       ),
     ).toEqual({});

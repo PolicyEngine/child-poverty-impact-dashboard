@@ -1811,7 +1811,7 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
   DC: {
     name: 'DC Child Tax Credit',
     description:
-      'Refundable credit (up to {param:amount} per child in {year}). Phases out against DC taxable income by filing status.',
+      'Refundable credit (up to {param:amount} per child in {year}). Phases out against DC taxable income by filing status. The Council repealed the credit and its temporary revival expired in September 2026, so current law pays $0 from 2026; set an amount to model restoring it.',
     params: [
       AMT('gov.states.dc.tax.income.credits.ctc.amount', 1000),
       AGE('gov.states.dc.tax.income.credits.ctc.child.age_threshold', 18),
@@ -2297,10 +2297,12 @@ const CTC_REFORMS: Record<string, CtcRegistryEntry> = {
 // A SECOND Colorado credit alongside the CO CTC — and the larger of the two:
 // a refundable per-child amount ($3,273 base for children under 6, 75% of
 // that for ages 6-16), phased down 6.875% per $5,000 of AGI above a
-// filing-status threshold. Statutorily the amounts are TABOR-revenue-
-// triggered; PE-US encodes the fixed scheduled amounts, so edits here model
-// the full-funding path. Wired as its own option (`co_fac`) so CO analyses
-// stop silently omitting the state's biggest young-child credit.
+// filing-status threshold. The credit is paid only when Colorado's revenue
+// trigger is met (C.R.S. 39-22-130(6)(f)); it isn't for 2026, and PE-US sets
+// the base amount to $0 from 2026 (Legislative Council Staff R26-322 projects
+// the trigger unmet in 2027 and 2028 too). Raising the base amount models
+// funding the credit. Wired as its own option (`co_fac`) so CO analyses
+// don't silently omit the credit in years it pays.
 const FAC = 'gov.states.co.tax.income.credits.family_affordability';
 const CO_FAC_PARAMS: CtcParam[] = [
   {
@@ -2554,7 +2556,7 @@ export function buildStateCtcOptions(
       id: 'co_fac',
       name: 'Colorado Family Affordability Credit',
       description:
-        "Colorado's second, larger child credit (HB24-1311): a refundable per-child amount for children under 17, paying the full base for children under 6 and 75% of it for ages 6–16, phasing down with AGI. Amounts shown are the full-funding schedule PE-US encodes; actual-law amounts depend on TABOR revenue triggers.",
+        "Colorado's second, larger child credit (HB24-1311): a refundable per-child amount for children under 17, paying the full base for children under 6 and 75% of it for ages 6–16, phasing down with AGI. Colorado pays it only when its revenue trigger is met, which it isn't for 2026, so the current-law base amount is $0 from 2026; set a base amount to model funding it.",
       category: 'state_ctc',
       is_configurable: true,
       adjustable_params: anchoredAdjustableParams('co_fac', CO_FAC_PARAMS, year),
