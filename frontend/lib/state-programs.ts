@@ -2866,7 +2866,7 @@ function buildReformOptionsForState(
     state_name: programs.state_name,
     has_income_tax: programs.has_income_tax,
     existing_programs: {
-      state_ctc: programs.ctc !== null,
+      state_ctc: stateCtcPays(programs, year),
       state_eitc: programs.eitc !== null,
       state_cdcc: programs.cdcc !== null,
     },
@@ -2903,6 +2903,35 @@ export interface StateProgramsSummary {
  *  the credit's maximum: the per-child amount, or the top tier. */
 const CTC_MAX_PARAMS = ['amount', 'tier1', 'young_amount'];
 
+/** The state CTC's current-law maximum in `year`: the engine-derived slider
+ *  value where CPID has one, else the static programs table. A state with no
+ *  static record counts only a credit current law enacts, from the engine
+ *  alone (Rhode Island's, from 2027); a revive card (Idaho's) models a credit
+ *  current law doesn't pay, though its dormant parameter still holds $205. */
+function stateCtcMax(p: StateProgramRecord, year: number): number | undefined {
+  const lc = p.state_code.toLowerCase();
+  const engine = CTC_MAX_PARAMS.map((name) =>
+    currentLawDefault(`${lc}_ctc`, name, year, NaN),
+  ).find((v) => !Number.isNaN(v));
+  if (p.ctc) return engine ?? p.ctc.max_amount;
+  const entry = CTC_REFORMS[p.state_code];
+  if (!entry || entry.creates_program) return undefined;
+  return engine;
+}
+
+/** Whether current law pays the state's CTC in `year`. A repealed credit keeps
+ *  its record (and its card, to model restoring it) but doesn't count as an
+ *  existing program: DC's current-law amount is $0 from 2026. */
+export function stateCtcPays(p: StateProgramRecord, year: number): boolean {
+  const max = stateCtcMax(p, year);
+  return max !== undefined && max > 0;
+}
+
+/** The paying credit's name: the static record's, else the card's. */
+function stateCtcName(p: StateProgramRecord): string | undefined {
+  return p.ctc?.name ?? CTC_REFORMS[p.state_code]?.name;
+}
+
 export function getStateProgramsSummary(
   stateCode: string,
   year = 2026,
@@ -2912,11 +2941,8 @@ export function getStateProgramsSummary(
   const lc = p.state_code.toLowerCase();
   // Same engine-derived values as the reform editor's sliders; the static
   // programs table is only the fallback for credits CPID has no slider for.
-  const ctcMax = p.ctc
-    ? CTC_MAX_PARAMS.map((name) => currentLawDefault(`${lc}_ctc`, name, year, NaN)).find(
-        (v) => !Number.isNaN(v),
-      ) ?? p.ctc.max_amount
-    : undefined;
+  const ctcPays = stateCtcPays(p, year);
+  const ctcMax = ctcPays ? stateCtcMax(p, year) : undefined;
   const eitcMatch = p.eitc
     ? currentLawDefault(`${lc}_eitc`, 'match_rate', year, p.eitc.match_rate * 100) / 100
     : undefined;
@@ -2924,12 +2950,12 @@ export function getStateProgramsSummary(
     state_code: p.state_code,
     state_name: p.state_name,
     has_income_tax: p.has_income_tax,
-    has_state_ctc: p.ctc !== null,
+    has_state_ctc: ctcPays,
     ctc_note: p.ctc_note,
-    ctc_name: p.ctc?.name,
+    ctc_name: ctcPays ? stateCtcName(p) : undefined,
     ctc_max_amount: ctcMax,
-    ctc_age_limit: p.ctc?.age_limit,
-    ctc_refundable: p.ctc?.refundable,
+    ctc_age_limit: ctcPays ? p.ctc?.age_limit : undefined,
+    ctc_refundable: ctcPays ? p.ctc?.refundable : undefined,
     has_state_eitc: p.eitc !== null,
     eitc_name: p.eitc?.name,
     eitc_match_rate: eitcMatch,
