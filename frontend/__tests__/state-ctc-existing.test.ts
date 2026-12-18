@@ -30,6 +30,37 @@ describe('existing state CTCs', () => {
     }
   });
 
+  // Written out by hand from current law, not from the helper, so a credit
+  // wrongly dropped (or added) fails here. Arizona's record is its credit for
+  // dependents, which the panel lists though its card sits under Dependent
+  // Exemptions & Credits.
+  const PAYING_2026 = [
+    'AZ', 'CA', 'CO', 'GA', 'IL', 'MA', 'MD', 'ME',
+    'MN', 'NJ', 'NM', 'NY', 'OK', 'OR', 'UT', 'VT',
+  ];
+  const PAYING: Record<number, string[]> = {
+    2026: PAYING_2026,
+    2027: [...PAYING_2026, 'RI'].sort(),
+    2028: [...PAYING_2026, 'RI'].sort(),
+  };
+
+  it.each(YEARS)('lists exactly the credits current law pays in %i', (year) => {
+    const listed = CODES.filter((code) => getStateProgramsSummary(code, year)!.has_state_ctc);
+    expect(listed.sort()).toEqual(PAYING[year]);
+  });
+
+  it.each([2027, 2028])("lists Rhode Island's credit, enacted for 2027, in %i", (year) => {
+    const ri = getStateProgramsSummary('RI', year)!;
+    expect(ri.ctc_name).toBe('Rhode Island Child Tax Credit');
+    expect(ri.ctc_max_amount).toBeGreaterThan(0);
+  });
+
+  it.each(YEARS)("doesn't list Idaho's expired credit in %i, though its revive card stays", (year) => {
+    expect(getStateProgramsSummary('ID', year)!.has_state_ctc).toBe(false);
+    const ids = getReformOptionsForState('ID', year).ctc_options.map((o) => o.id);
+    expect(ids).toContain('id_ctc');
+  });
+
   it.each(YEARS)("DC's repealed credit isn't listed as existing in %i, and its card stays", (year) => {
     expect(getStateProgramsSummary('DC', year)!.has_state_ctc).toBe(false);
     const ids = getReformOptionsForState('DC', year).ctc_options.map((o) => o.id);

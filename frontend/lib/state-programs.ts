@@ -2904,15 +2904,19 @@ export interface StateProgramsSummary {
 const CTC_MAX_PARAMS = ['amount', 'tier1', 'young_amount'];
 
 /** The state CTC's current-law maximum in `year`: the engine-derived slider
- *  value where CPID has one, else the static programs table. */
+ *  value where CPID has one, else the static programs table. A state with no
+ *  static record counts only a credit current law enacts, from the engine
+ *  alone (Rhode Island's, from 2027); a revive card (Idaho's) models a credit
+ *  current law doesn't pay, though its dormant parameter still holds $205. */
 function stateCtcMax(p: StateProgramRecord, year: number): number | undefined {
-  if (!p.ctc) return undefined;
   const lc = p.state_code.toLowerCase();
-  return (
-    CTC_MAX_PARAMS.map((name) => currentLawDefault(`${lc}_ctc`, name, year, NaN)).find(
-      (v) => !Number.isNaN(v),
-    ) ?? p.ctc.max_amount
-  );
+  const engine = CTC_MAX_PARAMS.map((name) =>
+    currentLawDefault(`${lc}_ctc`, name, year, NaN),
+  ).find((v) => !Number.isNaN(v));
+  if (p.ctc) return engine ?? p.ctc.max_amount;
+  const entry = CTC_REFORMS[p.state_code];
+  if (!entry || entry.creates_program) return undefined;
+  return engine;
 }
 
 /** Whether current law pays the state's CTC in `year`. A repealed credit keeps
@@ -2921,6 +2925,11 @@ function stateCtcMax(p: StateProgramRecord, year: number): number | undefined {
 export function stateCtcPays(p: StateProgramRecord, year: number): boolean {
   const max = stateCtcMax(p, year);
   return max !== undefined && max > 0;
+}
+
+/** The paying credit's name: the static record's, else the card's. */
+function stateCtcName(p: StateProgramRecord): string | undefined {
+  return p.ctc?.name ?? CTC_REFORMS[p.state_code]?.name;
 }
 
 export function getStateProgramsSummary(
@@ -2943,7 +2952,7 @@ export function getStateProgramsSummary(
     has_income_tax: p.has_income_tax,
     has_state_ctc: ctcPays,
     ctc_note: p.ctc_note,
-    ctc_name: ctcPays ? p.ctc?.name : undefined,
+    ctc_name: ctcPays ? stateCtcName(p) : undefined,
     ctc_max_amount: ctcMax,
     ctc_age_limit: ctcPays ? p.ctc?.age_limit : undefined,
     ctc_refundable: ctcPays ? p.ctc?.refundable : undefined,
