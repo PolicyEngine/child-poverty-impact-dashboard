@@ -250,17 +250,21 @@ describe('Methodology page', () => {
   it.each(YEARS)('describes the state CTC cards in %i', (year) => {
     const existing = names(2026, (s) => hasCtc(s) && ctcCard(s));
     expect(section('State CTCs')).toBe(
-      `Adjust the existing Child Tax Credits in ${count(existing)}, or ` +
-        "revive Idaho's expired credit. You can model Rhode Island's new " +
+      `Adjust the existing Child Tax Credits in ${count(existing)}, ` +
+        "restore DC's repealed credit, or revive Idaho's expired credit. " +
+        "You can model Rhode Island's new " +
         "credit starting in 2027. Each state's controls differ: they can " +
         'include amounts, age limits, phase-outs, and refundability. To ' +
         'model a new payment for children in any state, use the child ' +
         "allowance. Arizona's credit for dependents is under Dependent " +
         'Exemptions & Credits.',
     );
-    expect(names(2026, (s) => !hasCtc(s) && ctcCard(s))).toEqual(['Idaho']);
-    const from2027 = [...existing, 'Idaho', 'Rhode Island'].sort();
-    expect(names(year, ctcCard)).toEqual(year === 2026 ? [...existing, 'Idaho'].sort() : from2027);
+    // DC keeps a card to model restoring its repealed credit; Idaho's
+    // revives an expired one.
+    const restore = ['District of Columbia', 'Idaho'];
+    expect(names(2026, (s) => !hasCtc(s) && ctcCard(s))).toEqual(restore);
+    const from2027 = [...existing, ...restore, 'Rhode Island'].sort();
+    expect(names(year, ctcCard)).toEqual(year === 2026 ? [...existing, ...restore].sort() : from2027);
     // Arizona's credit is a dependent card; Maine's is a State CTC card.
     const az = getReformOptionsForState('AZ', year);
     expect(ctcCards(az)).toEqual([]);

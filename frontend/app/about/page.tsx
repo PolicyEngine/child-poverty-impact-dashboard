@@ -84,8 +84,9 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">State CTCs</h3>
             <p className="text-gray-600">
-              Adjust the existing Child Tax Credits in 15 states and DC, or revive
-              Idaho&apos;s expired credit. You can model Rhode Island&apos;s new credit
+              Adjust the existing Child Tax Credits in 15 states, restore DC&apos;s
+              repealed credit, or revive Idaho&apos;s expired credit. You can model
+              Rhode Island&apos;s new credit
               starting in 2027. Each state&apos;s controls differ: they can include
               amounts, age limits, phase-outs, and refundability. To model a new payment
               for children in any state, use the child allowance. Arizona&apos;s credit for
