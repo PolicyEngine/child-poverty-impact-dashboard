@@ -1131,6 +1131,30 @@ def compute_household_sweep(payload: dict) -> dict:
 # --- statewide economy --------------------------------------------------
 
 
+def _household_net_lifts(age, person_weight, person_hh_id, pov_baseline, pov_reform):
+    """Net children lifted per household with any child crossing the poverty line."""
+    import numpy as np
+
+    changed = (age < 18) & (pov_baseline != pov_reform)
+    # Only changed children contribute. Those poor at baseline were lifted,
+    # and the others entered poverty. Household IDs need not be contiguous.
+    signed_weights = person_weight[changed] * np.where(pov_baseline[changed], 1, -1)
+    _, household = np.unique(person_hh_id[changed], return_inverse=True)
+    return np.bincount(household, weights=signed_weights)
+
+
+def _top_household_share(
+    age, person_weight, person_hh_id, pov_baseline, pov_reform
+) -> float | None:
+    """Largest household share of net children lifted, possibly above one."""
+    lifts = _household_net_lifts(
+        age, person_weight, person_hh_id, pov_baseline, pov_reform
+    )
+    net = lifts.sum()
+    # A positive total implies at least one positive household contribution.
+    return float(lifts.max() / net) if net > 0 else None
+
+
 @app.function(
     image=image,
     # 60 minutes: a cold California package report (baseline not yet cached,
@@ -1796,6 +1820,9 @@ def compute_economy(payload: dict) -> dict:
             # counts. Absent on results cached before 2026-09-11.
             "children_entering": _entered(child_mask),
             "young_children_entering": _entered(young_child_mask),
+            "top_household_share": _top_household_share(
+                age_arr, person_weight, bl["person_hh_id"], pov_bl_arr, pov_rf_arr
+            ),
         },
         "districts": district_rows,
         "district_congress": 119,
