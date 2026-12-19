@@ -100,6 +100,7 @@ function mapEconomyToAnalysisResponse(
       ),
       children_lifted_out_of_poverty: childrenLifted,
       young_children_lifted_out_of_poverty: youngChildrenLifted,
+      top_household_share: economy.poverty?.top_household_share,
       baseline_deep_child_poverty_rate: baselineDeep,
       reform_deep_child_poverty_rate: reformDeep,
       deep_poverty_change_pp: pp(baselineDeep, reformDeep),
