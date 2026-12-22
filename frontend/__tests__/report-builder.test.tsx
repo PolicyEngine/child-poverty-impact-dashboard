@@ -14,6 +14,7 @@ vi.mock('@/lib/household-api', () => ({
     grocery_credit_options: [],
     snap_options: [],
     child_allowance_options: [],
+    basic_income_options: [],
     federal_options: [],
   }),
 }));
