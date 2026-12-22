@@ -18,6 +18,7 @@ import {
 import { buildReformDict, type ReformDict } from '@/lib/reforms';
 import {
   COVERAGE_YEAR,
+  buildManifest,
   selectableOptions,
   defaultParamValues,
   editedParamValues,
@@ -101,4 +102,32 @@ describe.each(states)('reform options for %s', (state) => {
     );
     assertValidReformDict(reform);
   });
+});
+
+it('covers both CTC refund rules and the EITC schedule in every state', () => {
+  const manifest = buildManifest();
+  for (const id of ['federal_ctc_custom', 'federal_eitc_custom']) {
+    const cases = manifest.filter((e) => e.ids.length === 1 && e.ids[0] === id);
+    for (const kind of ['single', 'single-edited', 'behavior']) {
+      const rows = cases.filter((e) => e.kind === kind);
+      expect(rows.map((e) => e.state)).toEqual(states);
+      for (const { reform } of rows) {
+        if (kind === 'single') {
+          expect(reform).toEqual({});
+        } else if (id === 'federal_eitc_custom') {
+          expect(reform['gov.irs.credits.eitc.max[2].amount']).toBeGreaterThan(7316);
+          if (kind === 'behavior') {
+            expect(reform['gov.irs.credits.eitc.eligibility.age.min']).toBeLessThan(25);
+            expect(reform['gov.irs.credits.eitc.phase_out.rate[2].amount']).toBeUndefined();
+          }
+        } else if (kind === 'single-edited') {
+          expect(reform['gov.irs.credits.ctc.refundable.fully_refundable']).toBe(true);
+        } else {
+          expect(reform['gov.irs.credits.ctc.refundable.phase_in.threshold']).toBeLessThan(2500);
+          expect(reform['gov.irs.credits.ctc.phase_out.threshold.SEPARATE']).toBeGreaterThan(200000);
+          expect(reform['gov.irs.credits.ctc.phase_out.amount']).toBeUndefined();
+        }
+      }
+    }
+  }
 });
