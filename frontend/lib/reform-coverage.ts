@@ -28,7 +28,7 @@ export const COVERAGE_YEAR = 2026;
 
 export type ParamValues = Record<string, Record<string, number>>;
 
-/** The six option categories a state exposes, in selector order. */
+/** The option categories a state exposes, in selector order. */
 export function optionsByCategory(opts: StateReformOptions): ReformOption[][] {
   return [
     opts.ctc_options,
@@ -37,6 +37,7 @@ export function optionsByCategory(opts: StateReformOptions): ReformOption[][] {
     opts.grocery_credit_options,
     opts.snap_options,
     opts.child_allowance_options,
+    opts.basic_income_options,
     opts.federal_options,
   ];
 }

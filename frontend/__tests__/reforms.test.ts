@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
+  basicIncomeLabel,
   buildReformDict,
   buildDependentExemptionSubReform,
 } from '@/lib/reforms';
@@ -71,6 +72,59 @@ describe('buildReformDict', () => {
     expect(reform[`${BI}[2].amount`]).toBe(3000); // ages 4–5
     expect(reform[`${BI}[3].amount`]).toBe(1000); // ages 6 to cutoff
     expect(reform[`${BI}[4].threshold`]).toBe(19); // children under 19
+  });
+
+  it('pays a universal basic income to every age band', () => {
+    const reform = buildReformDict(
+      ['universal_basic_income'],
+      {
+        universal_basic_income: {
+          child_amount: 500,
+          adult_amount: 1200,
+          senior_amount: 800,
+        },
+      },
+      2026,
+    );
+    // The schedule's own bands: 0, 6, 18, 25 and 65. No threshold moves.
+    expect(reform).toEqual({
+      [`${BI}[0].amount`]: 500,
+      [`${BI}[1].amount`]: 500,
+      [`${BI}[2].amount`]: 1200,
+      [`${BI}[3].amount`]: 1200,
+      [`${BI}[4].amount`]: 800,
+    });
+  });
+
+  it('defaults the universal basic income to one amount for everyone', () => {
+    const reform = buildReformDict(['universal_basic_income'], undefined, 2026);
+    expect(Object.values(reform)).toEqual([1000, 1000, 1000, 1000, 1000]);
+  });
+
+  it('phases out the universal basic income like the child allowance', () => {
+    const phaseOut = (id: string) =>
+      Object.fromEntries(
+        Object.entries(
+          buildReformDict([id], { [id]: { phaseout_enabled: 1 } }, 2026),
+        ).filter(([path]) => path.startsWith(PO)),
+      );
+    expect(phaseOut('universal_basic_income')).toEqual(phaseOut('child_allowance'));
+    expect(Object.keys(phaseOut('universal_basic_income'))).toHaveLength(7);
+  });
+
+  it('rejects a child allowance and a universal basic income together', () => {
+    // Both write the same schedule; a hand-built link could ask for both.
+    expect(() =>
+      buildReformDict(['child_allowance', 'universal_basic_income'], undefined, 2026),
+    ).toThrow(/not both/);
+  });
+
+  it('names the program behind the basic-income results', () => {
+    expect(basicIncomeLabel(['universal_basic_income', 'ca_eitc'])).toBe(
+      'Universal basic income',
+    );
+    expect(basicIncomeLabel(['child_allowance'])).toBe('Child allowance');
+    expect(basicIncomeLabel(undefined)).toBe('Child allowance');
   });
 
   it('omits the phase-out unless explicitly enabled', () => {

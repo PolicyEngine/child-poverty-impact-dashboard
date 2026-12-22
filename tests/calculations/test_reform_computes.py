@@ -59,6 +59,7 @@ REPRESENTATIVE_IDS = [
     "federal_tax_cuts_for_workers",
     "federal_working_parents_tax_relief",
     "child_allowance",
+    "universal_basic_income",
     "ca_ctc",  # state CTC builder
     "mn_eitc",  # structured EITC builder
     "ca_eitc",  # federal-match EITC builder
