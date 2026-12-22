@@ -104,6 +104,7 @@ export interface PovertyImpactResponse {
   young_child_poverty_percent_change: number;
   children_lifted_out_of_poverty: number;
   young_children_lifted_out_of_poverty: number;
+  top_household_share?: number | null;
   baseline_deep_child_poverty_rate: number;
   reform_deep_child_poverty_rate: number;
   deep_poverty_change_pp: number;

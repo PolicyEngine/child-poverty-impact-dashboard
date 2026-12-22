@@ -119,6 +119,8 @@ export interface EconomyImpactResult {
      *  2026-09-11); net lifted = lifted - entering. */
     children_entering?: number;
     young_children_entering?: number;
+    /** Largest household share of net children lifted. Can exceed one. */
+    top_household_share?: number | null;
   };
   distributional: {
     deciles: EconomyDecileImpact[];
