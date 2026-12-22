@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { calculateImpact, calculateBaseline, runIncomeSweep } from '@/lib/household-api';
@@ -13,6 +13,13 @@ import type {
 } from '@/lib/household-types';
 import type { AnalysisResponse } from '@/lib/types';
 import { SHARE_PARAM, SHORT_PARAM, decodeReportConfig, encodeReportConfig, shareUrl, shortShareUrl } from '@/lib/share-link';
+import {
+  moveReportOutOfQuery,
+  reloadOnReportLink,
+  reportParams,
+  setReportParam,
+} from '@/lib/report-address';
+import { keepTabTitle, reportName } from '@/lib/report-title';
 import { createShareLink, fetchShareLink } from '@/lib/modalApi';
 import { reportEventParams, trackEvent } from '@/lib/analytics';
 import { US_STATES } from '@/lib/household-types';
@@ -141,23 +148,20 @@ function ShareButton({ config }: { config: ReportConfig | null }) {
       className="btn btn-ghost"
       onClick={async () => {
         // The results page mints eagerly on load, so the URL is usually
-        // already ?r=<id> — copy it instantly. Otherwise mint here, with
-        // the long encoded link as the fallback.
+        // already #r=<id> — copy it instantly. Otherwise mint here, with
+        // the long encoded link as the fallback. A report with a household
+        // is never stored: its link carries the household itself.
         let url: string;
-        const settled = new URLSearchParams(window.location.search).get(
-          SHORT_PARAM,
-        );
-        if (settled) {
+        const settled = reportParams().get(SHORT_PARAM);
+        if (config.household) {
+          url = shareUrl(config);
+        } else if (settled) {
           url = shortShareUrl(settled);
         } else {
           try {
             const id = await createShareLink(config);
             url = shortShareUrl(id);
-            window.history.replaceState(
-              null,
-              '',
-              `${window.location.pathname}?${SHORT_PARAM}=${id}`,
-            );
+            setReportParam(SHORT_PARAM, id);
           } catch {
             url = shareUrl(config);
           }
@@ -329,7 +333,7 @@ export default function ReportResultsPage() {
   // Bumping the nonce re-fires the compute effect after a failed leg.
   const [retryNonce, setRetryNonce] = useState(0);
 
-  // Read config on the client: the URL deep link (?c=…) wins so shared
+  // Read config on the client: the URL deep link (#c=…) wins so shared
   // links work in a fresh browser; sessionStorage is the same-tab fallback
   // for older flows. Whichever source supplies it, the URL ends up carrying
   // the encoded config so the address bar is always shareable.
@@ -346,33 +350,45 @@ export default function ReportResultsPage() {
       return true;
     };
 
-    const search = new URLSearchParams(window.location.search);
+    // An answer can come after the visitor has left for another page, whose
+    // address must not get this report.
+    let left = false;
+    const leave = () => {
+      left = true;
+    };
+
+    moveReportOutOfQuery();
+    const search = reportParams();
 
     // Eagerly mint a short id for the adopted config and settle the URL
-    // on ?r=<id> (deduped server-side, so repeat visits reuse the same
-    // id). The long ?c= form stays in place until the mint returns, and
-    // permanently if the share store is unavailable.
+    // on #r=<id> (deduped server-side, so repeat visits reuse the same
+    // id). The long #c= form stays in place until the mint returns, and
+    // permanently if the share store is unavailable. It also stays for a
+    // report with a household, whose link carries the settings itself.
     const settleShortUrl = (cfg: ReportConfig) => {
+      if (cfg.household) return;
       createShareLink(cfg)
         .then((id) => {
-          window.history.replaceState(
-            null,
-            '',
-            `${window.location.pathname}?${SHORT_PARAM}=${id}`,
-          );
+          if (!left) setReportParam(SHORT_PARAM, id);
         })
         .catch(() => {
           // Long link keeps working; nothing to do.
         });
     };
 
-    // Short share id (?r=123): resolve via the backend's share store.
+    // Short share id (#r=123): resolve via the backend's share store.
     const shortId = search.get(SHORT_PARAM);
     if (shortId) {
       fetchShareLink<ReportConfig>(shortId).then((fromStore) => {
+        if (left) return;
         if (fromStore && adopt(fromStore)) {
           sessionStorage.setItem('reportConfig', JSON.stringify(fromStore));
-          // A ?r= link opened: someone followed a shared link, or reloaded.
+          // An older short link can lead to a household. The address then
+          // carries the settings itself.
+          if (fromStore.household) {
+            setReportParam(SHARE_PARAM, encodeReportConfig(fromStore));
+          }
+          // A short link opened: someone followed a shared link, or reloaded.
           trackEvent('report_link_opened', reportEventParams(fromStore));
         } else {
           setConfigError(
@@ -381,7 +397,7 @@ export default function ReportResultsPage() {
         }
         setConfigReady(true);
       });
-      return;
+      return leave;
     }
 
     const encoded = search.get(SHARE_PARAM);
@@ -393,7 +409,7 @@ export default function ReportResultsPage() {
         sessionStorage.setItem('reportConfig', JSON.stringify(fromUrl));
         settleShortUrl(fromUrl);
         setConfigReady(true);
-        return;
+        return leave;
       }
       // A present-but-unreadable link is an ERROR, not a cue to show
       // whatever report this browser happened to view last: falling
@@ -418,14 +434,10 @@ export default function ReportResultsPage() {
     try {
       const parsed: ReportConfig = JSON.parse(stored);
       if (adopt(parsed)) {
-        // Direct navigation without ?c=: put the encoded config in the URL
+        // Direct navigation without #c=: put the encoded config in the URL
         // immediately so copying the address bar always shares this exact
-        // report, then settle on the short ?r= form once minted.
-        window.history.replaceState(
-          null,
-          '',
-          `${window.location.pathname}?${SHARE_PARAM}=${encodeReportConfig(parsed)}`,
-        );
+        // report, then settle on the short #r= form once minted.
+        setReportParam(SHARE_PARAM, encodeReportConfig(parsed));
         settleShortUrl(parsed);
       } else {
         setConfigError('Invalid report configuration. Please start a new report.');
@@ -435,7 +447,17 @@ export default function ReportResultsPage() {
     } finally {
       setConfigReady(true);
     }
+    return leave;
   }, []);
+
+  useEffect(reloadOnReportLink, []);
+
+  // The server can't see what follows the #, so name the tab here.
+  useLayoutEffect(() => {
+    const name = config && reportName(config);
+    if (!name) return;
+    return keepTabTitle(`${name.where}: ${name.reforms} | Child Poverty Impact Dashboard`);
+  }, [config]);
 
   // Kick off the async legs once we have config. Each leg writes to its own
   // state so the tab shell stays interactive while they fly.
