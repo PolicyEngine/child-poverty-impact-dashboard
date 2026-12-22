@@ -23,9 +23,19 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 10
       matrix:
-        states: ["WY IN IL"]
+        states:
+          - "CA"
+          - "TX IA WV DE"
+          - "FL AL AR NV WY"
+          - "NY MN KS UT VT"
+          - "PA TN SC MS NM ND"
+          - "IL AZ MD LA HI MT"
+          - "OH MA CO CT ID RI"
+          - "NC WA WI OK NE SD"
+          - "GA NJ MO KY ME AK"
+          - "MI VA IN OR NH DC"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,6 +47,10 @@ jobs:
           uv pip install --python "$RUNNER_TEMP/venv/bin/python" \
             policyengine-us==2.147.3 policyengine-core==3.49.19 \
             spm-calculator==1.1.0 "numpy>=1.24.0" "pandas>=2.0.0" tables modal
+      - name: Add swap for the largest states
+        run: |
+          sudo fallocate -l 16G /swap-share && sudo chmod 600 /swap-share
+          sudo mkswap /swap-share && sudo swapon /swap-share; free -g
       - name: Download the public dataset
         run: |
           df -h / /mnt | cat; free -g
