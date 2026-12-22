@@ -127,6 +127,7 @@ export interface StateReformOptions {
   grocery_credit_options: ReformOption[];
   snap_options: ReformOption[];
   child_allowance_options: ReformOption[];
+  basic_income_options: ReformOption[];
   federal_options: ReformOption[];
 }
 

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { calculateImpact, calculateBaseline, runIncomeSweep } from '@/lib/household-api';
 import { runAnalysisFromOptions } from '@/lib/api';
+import { basicIncomeLabel, stateCtcRowLabel } from '@/lib/reforms';
 import type {
   HouseholdInput,
   HouseholdImpact,
@@ -839,6 +840,7 @@ export default function ReportResultsPage() {
               results={statewideResults}
               state={primaryState}
               year={config!.year}
+              basicIncomeName={basicIncomeLabel(config!.selectedReforms)}
             />
           ) : statewideError ? (
             <TabError message={statewideError} onRetry={retryLeg} />
@@ -1178,12 +1180,15 @@ function NetIncomeChangeTooltip({
   active,
   payload,
   visibleKeys,
+  stateCtcLabel,
 }: {
   active?: boolean;
   payload?: Array<{ payload: ChartPoint }>;
   /** Provisions the reform actually touches somewhere on the sweep; rows
    *  outside this set are hidden so untouched programs don't show as $0. */
   visibleKeys?: Set<string>;
+  /** Names the program whose payment the state CTC row includes. */
+  stateCtcLabel: string;
 }) {
   if (!active || !payload?.length) return null;
   const p = payload[0].payload;
@@ -1203,7 +1208,7 @@ function NetIncomeChangeTooltip({
       <div className="space-y-0.5 text-pe-gray-600">
         {rows.map((r) => (
           <div key={r.key} className="flex justify-between gap-3">
-            <span>{r.label}</span>
+            <span>{r.key === 'state_ctc_change' ? stateCtcLabel : r.label}</span>
             <span>{fmt(p[r.key])}</span>
           </div>
         ))}
@@ -1242,10 +1247,12 @@ function HouseholdOverviewTab({
     'cards',
   );
 
+  const stateCtcLabel = stateCtcRowLabel(config.selectedReforms);
+
   // Per-provision changes, shared by the cards grid and the waterfall.
   const provisionChanges = [
     ...PROVISION_FIELDS.map(({ key, label }) => {
-      // State CTC also includes the child allowance (basic income).
+      // State CTC also includes the child allowance or basic income.
       const reformVal =
         (reform[key] as number) +
         (key === 'state_ctc' ? reform.child_allowance ?? 0 : 0);
@@ -1253,7 +1260,7 @@ function HouseholdOverviewTab({
         (baselineHH[key] as number) +
         (key === 'state_ctc' ? baselineHH.child_allowance ?? 0 : 0);
       return {
-        label,
+        label: key === 'state_ctc' ? stateCtcLabel : label,
         change: reformVal - baseVal,
         sweepKey: key === 'snap_benefits' ? 'snap_change' : `${key}_change`,
       };
@@ -1507,7 +1514,12 @@ function HouseholdOverviewTab({
               />
               <ReferenceLine y={0} stroke="#9CA3AF" />
               <Tooltip
-                content={<NetIncomeChangeTooltip visibleKeys={touchedSweepKeys} />}
+                content={
+                  <NetIncomeChangeTooltip
+                    visibleKeys={touchedSweepKeys}
+                    stateCtcLabel={stateCtcLabel}
+                  />
+                }
               />
               <Line
                 type="monotone"
@@ -1617,7 +1629,7 @@ function HouseholdFiscalTab({
   const benefitChanges = [
     { name: 'Federal CTC', baseline: baseline.federal_ctc, reform: reform.federal_ctc },
     {
-      name: 'State CTC + Child Allowance',
+      name: stateCtcRowLabel(config.selectedReforms),
       baseline: baseline.state_ctc + (baseline.child_allowance ?? 0),
       reform: reform.state_ctc + (reform.child_allowance ?? 0),
     },

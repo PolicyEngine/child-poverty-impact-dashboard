@@ -272,6 +272,7 @@ export default function AnalyzePage() {
               <HouseholdResultsDisplay
                 baseline={baseline || undefined}
                 impact={impact || undefined}
+                selectedReforms={selectedReforms}
                 isLoading={calculating}
               />
 

@@ -5,7 +5,7 @@ import LayoutShell from './LayoutShell';
 const SITE_URL = 'https://policyengine.org/us/child-poverty-impact-dashboard';
 const SITE_TITLE = 'Child Poverty Impact Dashboard | PolicyEngine';
 const SITE_DESCRIPTION =
-  'Model how policy reforms affect child poverty in any US state or DC. Simulate CTC, EITC, SNAP, child allowance, and other reforms with PolicyEngine microsimulation.';
+  'Model how policy reforms affect child poverty in any US state or DC. Simulate CTC, EITC, SNAP, child allowance, universal basic income, and other reforms with PolicyEngine microsimulation.';
 
 export const metadata: Metadata = {
   title: {
@@ -27,6 +27,7 @@ export const metadata: Metadata = {
     'EITC',
     'SNAP',
     'child allowance',
+    'universal basic income',
     'microsimulation',
     'PolicyEngine',
     'poverty reduction',

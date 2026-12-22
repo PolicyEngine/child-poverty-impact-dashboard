@@ -300,7 +300,14 @@ export function StatewidePoverty({ results }: TabProps) {
 // FISCAL TAB - 3-card totals + program breakdown
 // ============================================================================
 
-export function StatewideFiscal({ results, year }: TabProps) {
+export function StatewideFiscal({
+  results,
+  year,
+  basicIncomeName,
+}: TabProps & {
+  /** The selected program behind ``ubi_cost_billions``; see basicIncomeLabel. */
+  basicIncomeName: string;
+}) {
   const { fiscal_cost } = results;
 
   // Net revenue impact = negative of cost (cost_billions is positive when it's
@@ -352,7 +359,7 @@ export function StatewideFiscal({ results, year }: TabProps) {
   const stackedBaseState =
     (fiscal_cost.stacked_base_state_billions ?? 0) - ubiCost;
   const nonCreditRows = [
-    { name: 'Child allowance', federal: 0, state: -ubiCost },
+    { name: basicIncomeName, federal: 0, state: -ubiCost },
     { name: 'SNAP', federal: -fiscal_cost.snap_cost_billions, state: 0 },
     {
       name: 'Grocery credit',
@@ -390,7 +397,7 @@ export function StatewideFiscal({ results, year }: TabProps) {
     { name: 'Federal EITC', value: fiscal_cost.eitc_cost_billions },
     { name: 'State CTC', value: fiscal_cost.state_ctc_cost_billions },
     { name: 'State EITC', value: fiscal_cost.state_eitc_cost_billions },
-    { name: 'Child allowance', value: fiscal_cost.ubi_cost_billions },
+    { name: basicIncomeName, value: fiscal_cost.ubi_cost_billions },
     { name: 'Grocery credit', value: fiscal_cost.grocery_credit_cost_billions ?? 0 },
     { name: 'SNAP', value: fiscal_cost.snap_cost_billions },
     { name: 'Dependent exemption', value: fiscal_cost.dependent_exemption_cost_billions },
@@ -569,8 +576,8 @@ export function StatewideFiscal({ results, year }: TabProps) {
         </div>
         {hasChildAllowance && (
           <p className="text-xs text-gray-500 italic mt-2">
-            The child allowance is modeled as a state-level program, so its
-            cost is included in the State card.
+            The {basicIncomeName.toLowerCase()} is modeled as a state-level
+            program, so its cost is included in the State card.
           </p>
         )}
       </div>

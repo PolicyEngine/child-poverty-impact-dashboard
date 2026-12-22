@@ -43,6 +43,9 @@ export const CHILD_ALLOWANCE_DEFAULT_PRESCHOOL = 1000; // ages 4–5
 export const CHILD_ALLOWANCE_DEFAULT_OLDER = 1000; //    ages 6 to cutoff
 export const CHILD_ALLOWANCE_DEFAULT_CUTOFF = 18; //     under 18 vs under 19
 
+// Universal basic income default (annual $ per person), the same at every age.
+export const UBI_DEFAULT_AMOUNT = 1000;
+
 // Optional AGI-based phase-out (turns the allowance into an income-tested
 // CTC). Rate is a percent in the UI; thresholds are AGI dollars by filing
 // status. Defaults: 5% above $100k single/HoH/separate, $200k joint/
@@ -60,6 +63,41 @@ const PO = 'gov.contrib.ubi_center.basic_income.phase_out';
 
 // CTC ARPA amount schedule: bracket [0] = under 6, [1] = 6–17.
 const BI_CTC_ARPA = 'gov.irs.credits.ctc.amount.arpa';
+
+/** Optional AGI phase-out for the options on the ubi_center basic-income
+ *  schedule: it turns the flat payment into an income-tested one. Off by
+ *  default (the rate stays 0). When on, the payment phases out at ``rate`` per
+ *  $1 of AGI above the filing-status threshold. ``taxable`` stays false (its
+ *  default) so the phase-out applies. */
+function applyBasicIncomePhaseOut(
+  reform: ReformDict,
+  pv: Record<string, number> | undefined,
+): void {
+  if (!pv?.phaseout_enabled) return;
+  const ratePct = pv?.phaseout_rate ?? CHILD_ALLOWANCE_DEFAULT_PHASEOUT_RATE;
+  const single =
+    pv?.phaseout_threshold_single ??
+    CHILD_ALLOWANCE_DEFAULT_THRESHOLD_SINGLE;
+  const hoh =
+    pv?.phaseout_threshold_hoh ??
+    CHILD_ALLOWANCE_DEFAULT_THRESHOLD_SINGLE;
+  const separate =
+    pv?.phaseout_threshold_separate ??
+    CHILD_ALLOWANCE_DEFAULT_THRESHOLD_SINGLE;
+  const joint =
+    pv?.phaseout_threshold_joint ??
+    CHILD_ALLOWANCE_DEFAULT_THRESHOLD_JOINT;
+  const survivingSpouse =
+    pv?.phaseout_threshold_surviving_spouse ??
+    CHILD_ALLOWANCE_DEFAULT_THRESHOLD_JOINT;
+  reform[`${PO}.by_rate`] = true;
+  reform[`${PO}.rate`] = ratePct / 100; // percent → /1
+  reform[`${PO}.threshold.SINGLE`] = single;
+  reform[`${PO}.threshold.HEAD_OF_HOUSEHOLD`] = hoh;
+  reform[`${PO}.threshold.SEPARATE`] = separate;
+  reform[`${PO}.threshold.JOINT`] = joint;
+  reform[`${PO}.threshold.SURVIVING_SPOUSE`] = survivingSpouse;
+}
 
 /** Apply a single reform option to the accumulating reform dict.
  *  Throws on an unrecognised / unwired ID so a placeholder option can
@@ -206,36 +244,23 @@ function applyReformOption(
       reform[`${BI}[2].amount`] = preschool; // ages 4–5
       reform[`${BI}[3].amount`] = older; // ages 6 to cutoff
 
-      // Optional AGI phase-out — turns the flat allowance into an
-      // income-tested credit. Off by default (rate stays 0). When on, the
-      // allowance phases out at `rate` per $1 of AGI above the filing-
-      // status threshold. taxable stays false (its default) so the
-      // phase-out applies.
-      if (pv?.phaseout_enabled) {
-        const ratePct = pv?.phaseout_rate ?? CHILD_ALLOWANCE_DEFAULT_PHASEOUT_RATE;
-        const single =
-          pv?.phaseout_threshold_single ??
-          CHILD_ALLOWANCE_DEFAULT_THRESHOLD_SINGLE;
-        const hoh =
-          pv?.phaseout_threshold_hoh ??
-          CHILD_ALLOWANCE_DEFAULT_THRESHOLD_SINGLE;
-        const separate =
-          pv?.phaseout_threshold_separate ??
-          CHILD_ALLOWANCE_DEFAULT_THRESHOLD_SINGLE;
-        const joint =
-          pv?.phaseout_threshold_joint ??
-          CHILD_ALLOWANCE_DEFAULT_THRESHOLD_JOINT;
-        const survivingSpouse =
-          pv?.phaseout_threshold_surviving_spouse ??
-          CHILD_ALLOWANCE_DEFAULT_THRESHOLD_JOINT;
-        reform[`${PO}.by_rate`] = true;
-        reform[`${PO}.rate`] = ratePct / 100; // percent → /1
-        reform[`${PO}.threshold.SINGLE`] = single;
-        reform[`${PO}.threshold.HEAD_OF_HOUSEHOLD`] = hoh;
-        reform[`${PO}.threshold.SEPARATE`] = separate;
-        reform[`${PO}.threshold.JOINT`] = joint;
-        reform[`${PO}.threshold.SURVIVING_SPOUSE`] = survivingSpouse;
-      }
+      applyBasicIncomePhaseOut(reform, pv);
+      return;
+    }
+    case 'universal_basic_income': {
+      // Pays every person, adults included. The amounts fill the schedule's
+      // own age bands (0, 6, 18, 25, 65), so no threshold moves: the two
+      // child bands share one amount, as do the two working-age bands.
+      const pv = parameterValues?.['universal_basic_income'];
+      const child = pv?.child_amount ?? UBI_DEFAULT_AMOUNT;
+      const adult = pv?.adult_amount ?? UBI_DEFAULT_AMOUNT;
+      const senior = pv?.senior_amount ?? UBI_DEFAULT_AMOUNT;
+      reform[`${BI}[0].amount`] = child; // under 6
+      reform[`${BI}[1].amount`] = child; // ages 6–17
+      reform[`${BI}[2].amount`] = adult; // ages 18–24
+      reform[`${BI}[3].amount`] = adult; // ages 25–64
+      reform[`${BI}[4].amount`] = senior; // ages 65+
+      applyBasicIncomePhaseOut(reform, pv);
       return;
     }
     case 'id_grocery_credit': {
@@ -349,6 +374,16 @@ export function buildReformDict(
   year: number,
   stateCode?: string,
 ): ReformDict {
+  // Both write the basic-income schedule, so together one would silently
+  // overwrite the other. The selector never sends both; a hand-built link can.
+  if (
+    reformOptionIds.includes('child_allowance') &&
+    reformOptionIds.includes('universal_basic_income')
+  ) {
+    throw new Error(
+      'Choose either the child allowance or the universal basic income, not both.',
+    );
+  }
   const reform: ReformDict = {};
   for (const id of reformOptionIds) {
     applyReformOption(reform, id, parameterValues, year, stateCode);
@@ -378,4 +413,22 @@ export function buildDependentExemptionSubReform(
   if (depIds.length === 0) return null;
   const dep = buildReformDict(depIds, parameterValues, year);
   return Object.keys(dep).length > 0 ? dep : null;
+}
+
+/** Name of the program behind the results' basic-income amounts. The child
+ *  allowance and the universal basic income use the same model output, so the
+ *  selected option decides which name the results show. */
+export function basicIncomeLabel(
+  selectedReforms: string[] | undefined,
+): 'Child allowance' | 'Universal basic income' {
+  return selectedReforms?.includes('universal_basic_income')
+    ? 'Universal basic income'
+    : 'Child allowance';
+}
+
+/** Household results add the basic-income amount to the state CTC row. */
+export function stateCtcRowLabel(selectedReforms: string[] | undefined): string {
+  return basicIncomeLabel(selectedReforms) === 'Universal basic income'
+    ? 'State CTC + Universal Basic Income'
+    : 'State CTC + Child Allowance';
 }
