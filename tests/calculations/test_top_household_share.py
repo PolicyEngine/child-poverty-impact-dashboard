@@ -129,6 +129,25 @@ def test_no_share_when_the_reported_net_is_zero():
     assert _share(np.full(3, 5), weight, np.arange(3), before, ~before) is None
 
 
+def test_no_share_when_only_rounding_leaves_a_net_lift():
+    # Every household lifts as many children as it pushes into poverty, but
+    # the float32 sums differ by 2**-23.
+    e = 2**-24
+    weight = np.array([1, e, e, e, e, 1], dtype=np.float32)
+    before = np.array([False, False, False, True, True, True])
+    args = np.full(6, 5), weight, np.array([1, 2, 3, 2, 3, 1]), before, ~before
+    assert _top_household_share(2**-23, *args) is None
+
+
+@pytest.mark.parametrize("blank", [None, np.nan, "nan", "None"])
+@pytest.mark.parametrize("column", ["household_spine", "household_source_id"])
+def test_a_household_without_a_survey_or_number_is_an_error(column, blank):
+    table = _table([1, 2, 3], ["asec_puf"] * 3, ["5", "6", "7"]).astype(object)
+    table.loc[[0, 1], column] = blank
+    with pytest.raises(ValueError, match="no survey or source number"):
+        _source_household_ids(table, np.array([1, 2, 3]))
+
+
 def test_no_reform():
     baseline = np.array([True, False])
     share = _share(
@@ -214,16 +233,20 @@ HOUSEHOLDS = pd.DataFrame(
         "congressional_district_geoid": ["5600"] * 4,
     }
 )
-PERSON_HOUSEHOLD = np.array([30, 20, 10, 40])
-AGE = np.array([4, 9, 2, 40])
-WEIGHT = np.array([3, 5, 4, 6], dtype=np.float32)
+# Household 20 has three children: two are lifted and one enters poverty.
+PERSON_HOUSEHOLD = np.array([30, 20, 20, 20, 10, 40])
+AGE = np.array([4, 9, 12, 1, 2, 40])
+WEIGHT = np.array([3, 5, 2, 1, 4, 6], dtype=np.float32)
+POOR_BEFORE = np.array([True, True, True, False, True, True])
+POOR_AFTER = np.array([False, False, False, True, False, False])
 REFORM = {"gov.contrib.ubi_center.basic_income.amount.person.flat": 2000}
 
 
 class _ReformSim:
-    """Lifts everyone out of poverty and changes nothing else."""
+    """Changes who is poor, and nothing else."""
 
     tax_benefit_system = SimpleNamespace(variables={})
+    poor = POOR_AFTER
 
     def __init__(self, dataset, reform=None):
         pass
@@ -231,6 +254,8 @@ class _ReformSim:
     def calculate(self, name, period, map_to=None):
         if name == "household_id":
             return HOUSEHOLDS["household_id"].to_numpy()
+        if name == "in_poverty":
+            return self.poor.astype(float)
         return np.zeros(len(PERSON_HOUSEHOLD if map_to == "person" else HOUSEHOLDS))
 
 
@@ -257,7 +282,7 @@ def report(monkeypatch):
         "hh_net_income": households,
         "age": AGE,
         "person_weight": WEIGHT,
-        "in_poverty": np.ones(len(AGE), dtype=bool),
+        "in_poverty": POOR_BEFORE,
         "in_deep_poverty": np.zeros(len(AGE), dtype=bool),
         "person_net_income": people,
         "person_hh_size": np.ones(len(AGE)),
@@ -266,13 +291,17 @@ def report(monkeypatch):
         "total_values": np.zeros(len(totals)),
     }
 
-    def run(dataset, reform=REFORM):
+    def run(dataset, reform=REFORM, poor=POOR_AFTER):
+        run.stored = []
+        monkeypatch.setattr(_ReformSim, "poor", poor)
         monkeypatch.setattr(policyengine_us, "Microsimulation", _ReformSim)
         monkeypatch.setattr(endpoint, "_state_slice_path", lambda state: "")
         monkeypatch.setattr(endpoint, "_load_slice", lambda path: dataset)
         monkeypatch.setattr(endpoint, "_baseline_for", lambda *a, **k: baseline)
         monkeypatch.setattr(endpoint, "_progress_put", lambda *a: None)
-        monkeypatch.setattr(endpoint, "_result_store_put", lambda *a: None)
+        monkeypatch.setattr(
+            endpoint, "_result_store_put", lambda kind, payload, r: run.stored.append(r)
+        )
         return endpoint.compute_economy({"state": "WY", "year": 2026, "reform": reform})
 
     return run
@@ -282,11 +311,24 @@ def _slice(table):
     return lambda: SimpleNamespace(household=table)
 
 
-def test_report_counts_copies_together(report):
-    poverty = report(_slice(HOUSEHOLDS))["poverty"]
-    assert poverty["children_lifted"] - poverty["children_entering"] == 12
-    # The largest single row of the table would be 5 of 12.
-    assert poverty["top_household_share"] == pytest.approx(7 / 12)
+def test_report_shares_out_the_net_and_counts_copies_together(report):
+    result = report(_slice(HOUSEHOLDS))
+    poverty = result["poverty"]
+    assert (poverty["children_lifted"], poverty["children_entering"]) == (14, 1)
+    # CPS household 7 lifts 3 + 4, and ACS household 7 lifts 5 + 2 - 1. Counting
+    # the copies apart would give 6 of 13, and the gross count 7 of 14.
+    assert poverty["top_household_share"] == pytest.approx(7 / 13)
+    assert report.stored == [result]
+
+
+def test_report_has_a_share_only_when_the_net_is_positive(report):
+    # Only the child in household 20 who starts above the line changes, then
+    # also one of the copies' children, so the net is -1, then +2.
+    enters = POOR_BEFORE.copy()
+    enters[3] = True
+    assert report(_slice(HOUSEHOLDS), poor=enters)["poverty"]["top_household_share"] is None
+    enters[0] = False
+    assert report(_slice(HOUSEHOLDS), poor=enters)["poverty"]["top_household_share"] == 1.5
 
 
 @pytest.mark.parametrize(
@@ -294,23 +336,50 @@ def test_report_counts_copies_together(report):
     [
         HOUSEHOLDS.drop(columns="household_spine"),
         HOUSEHOLDS.drop(columns="household_source_id"),
+        HOUSEHOLDS.assign(household_source_id=[7, None, None, 8]),
         pd.concat([HOUSEHOLDS, HOUSEHOLDS.head(1)]),
         HOUSEHOLDS.iloc[1:],
     ],
-    ids=["no spine", "no source id", "repeated household", "missing household"],
+    ids=["no spine", "no source id", "blank ids", "repeated household", "missing household"],
 )
 def test_report_survives_a_table_the_share_cannot_use(report, table):
     result = report(_slice(table))
+    assert report.stored == [result]
     assert result["poverty"].pop("top_household_share") is None
     expected = report(_slice(HOUSEHOLDS))
     del expected["poverty"]["top_household_share"]
     assert result["poverty"] == expected["poverty"]
 
 
-def test_report_with_no_reform_does_not_need_the_dataset(report):
-    def unavailable():
-        raise OSError("slice unavailable")
+def _opens(times):
+    """A slice that can be opened this many times, then fails."""
+    left = iter(range(times))
 
-    poverty = report(unavailable, reform=None)["poverty"]
+    def dataset():
+        if next(left, None) is None:
+            raise OSError("slice unavailable")
+        return SimpleNamespace(household=HOUSEHOLDS)
+
+    return dataset
+
+
+def test_the_share_never_opens_the_slice_again(report):
+    # Without the share, a report opens the slice twice: for the reform
+    # simulation and for the districts.
+    result = report(_opens(2))
+    assert result["poverty"]["top_household_share"] == pytest.approx(7 / 13)
+    assert [d["geoid"] for d in result["districts"]] == ["5600"]
+
+
+def test_a_report_without_the_household_table_is_returned_but_not_stored(report):
+    result = report(_opens(1))
+    assert result["poverty"]["children_lifted"] == 14
+    assert result["poverty"]["top_household_share"] is None
+    assert result["districts"] == []
+    assert report.stored == []
+
+
+def test_report_with_no_reform_has_no_share(report):
+    poverty = report(_opens(1), reform=None)["poverty"]
     assert poverty["children_lifted"] == 0
     assert poverty["top_household_share"] is None

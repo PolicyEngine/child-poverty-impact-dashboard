@@ -34,7 +34,8 @@ def main(folder):
         return [r for r in rows if r[key] > 0.5]
 
     # The dashboard shows the note unless the count of children rounds to zero.
-    noted = [r for r in above_half() if round(net(r)) != 0]
+    # JavaScript rounds 0.5 up to 1, and Python rounds it to 0.
+    noted = [r for r in above_half() if net(r) >= 0.5]
     print(json.dumps({
         **{k: rows[0][k] for k in STAMP[:3]},
         "run_dates_utc": sorted({r["run_date_utc"] for r in rows}),

@@ -46,7 +46,8 @@ Indiana and Illinois, all 858 values in the reports matched the live backend's
 on 2026-12-22 exactly.
 
 `measure.py` stops if a report comes back without a share. It cuts the slices in
-a temporary folder and writes only the JSON files to `--out`.
+a temporary folder and writes only the JSON files to `--out`, a folder it
+creates.
 
 These shares describe one reform. Another reform can have a different largest
 household in the same state.
@@ -54,9 +55,9 @@ household in the same state.
 ## Run it
 
 In Python 3.11 with the backend's pins, plus `tables` and `modal` (no Modal
-account needed). The national file is 9.8 GB:
+account needed). It downloads the national file, 9.8 GB, from Hugging Face:
 
 ```bash
-python analysis/top_household_share/measure.py --file populace_us_2024_acs_local.h5 --out out WY IN IL
+python analysis/top_household_share/measure.py --out out WY IN IL
 python analysis/top_household_share/summarize.py out   # needs all 51 states
 ```

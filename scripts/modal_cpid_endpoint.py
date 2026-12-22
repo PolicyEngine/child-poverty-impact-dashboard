@@ -1136,13 +1136,16 @@ def _source_household_ids(hh_table, person_hh_id):
 
     The dataset can hold several copies of one survey household, each under
     its own household_id. household_source_id is the survey's own number, so
-    it identifies a household only together with household_spine."""
+    it identifies a household only together with household_spine. A blank in
+    either is an error: households can't be told apart by it. The slice builder
+    writes blanks in text columns as "nan" or "None"."""
     import numpy as np
     import pandas as pd
 
-    source = hh_table.groupby(
-        ["household_spine", "household_source_id"], sort=False, dropna=False
-    ).ngroup()
+    keys = hh_table[["household_spine", "household_source_id"]]
+    if (keys.isna() | keys.astype(str).isin(["", "nan", "None", "<NA>"])).any(axis=None):
+        raise ValueError("a household has no survey or source number")
+    source = keys.groupby(list(keys), sort=False).ngroup()
     by_household = pd.Series(
         source.to_numpy(), index=hh_table["household_id"].astype(np.int64)
     )
@@ -1167,13 +1170,15 @@ def _top_household_share(
     """Largest household's share of net_lifted, possibly above one.
 
     net_lifted is the net count the report shows. It comes from float32
-    weights, so summing the households again here could give another total."""
+    weights, so summing the households again here could give another total:
+    rounding can even leave it above zero when no household lifts anyone."""
     if net_lifted <= 0:
         return None
     lifts = _household_net_lifts(
         age, person_weight, person_household, pov_baseline, pov_reform
     )
-    return float(lifts.max() / net_lifted)
+    top = lifts.max()
+    return float(top / net_lifted) if top > 0 else None
 
 
 @app.function(
@@ -1437,23 +1442,6 @@ def compute_economy(payload: dict) -> dict:
             ((~pov_bl_arr & pov_rf_arr) * person_weight * mask).sum()
         )
 
-    # Largest sampled household's share of the net children lifted. The slice's
-    # household table is read only when there is a net lift to share out.
-    top_household_share = None
-    net_children_lifted = _lifted(child_mask) - _entered(child_mask)
-    if net_children_lifted > 0:
-        try:
-            top_household_share = _top_household_share(
-                net_children_lifted,
-                age_arr,
-                person_weight,
-                _source_household_ids(_dataset().household, bl["person_hh_id"]),
-                pov_bl_arr,
-                pov_rf_arr,
-            )
-        except Exception as exc:  # never fail the request over the share
-            print(f"top household share failed: {exc!r}", flush=True)
-
     _log("poverty done")
 
     # ---- Distributional analysis: per-decile averages, winners/losers,
@@ -1652,6 +1640,7 @@ def compute_economy(payload: dict) -> dict:
     # districts until a 120th-Congress frame ships (swap district_congress
     # and the frontend geojson together at that point).
     district_rows: list = []
+    hh_table = None
     try:
         hh_table = _dataset().household
         geoid_raw = hh_table["congressional_district_geoid"].astype(str)
@@ -1716,6 +1705,21 @@ def compute_economy(payload: dict) -> dict:
     except Exception as exc:  # never fail the request over the CD extra
         print(f"district aggregation failed: {exc}", flush=True)
         district_rows = []
+
+    # Largest sampled household's share of the net children lifted. It uses the
+    # table the districts just read, so it never opens the slice again.
+    top_household_share = None
+    try:
+        top_household_share = _top_household_share(
+            _lifted(child_mask) - _entered(child_mask),
+            age_arr,
+            person_weight,
+            _source_household_ids(hh_table, bl["person_hh_id"]),
+            pov_bl_arr,
+            pov_rf_arr,
+        )
+    except Exception as exc:  # never fail the request over the share
+        print(f"top household share failed: {exc!r}", flush=True)
     _log("districts done")
 
     # Dependent exemption/credit cost — isolated. A dependent exemption only
@@ -1879,7 +1883,10 @@ def compute_economy(payload: dict) -> dict:
             "percent_unchanged": pct_unchanged_all,
         },
     }
-    _result_store_put("economy", payload, result)
+    # Stored reports don't expire. If the household table couldn't be read, this
+    # one has no districts and no share, so leave the next request to try again.
+    if hh_table is not None:
+        _result_store_put("economy", payload, result)
     return result
 
 
