@@ -8,7 +8,7 @@ allowance that issue uses.
 |---|---|
 | Model | policyengine-us 2.147.3 |
 | Data | `populace-us-2024-buildo-acs-local-766b7c7-20261017T030317Z` |
-| Run | 2026-12-22 (UTC), [GitHub Actions run 51093447643](https://github.com/PolicyEngine/child-poverty-impact-dashboard/actions/runs/51093447643) |
+| Run | 2026-12-22 (UTC), [GitHub Actions run 51133517508](https://github.com/PolicyEngine/child-poverty-impact-dashboard/actions/runs/51133517508) |
 
 ## Results
 
