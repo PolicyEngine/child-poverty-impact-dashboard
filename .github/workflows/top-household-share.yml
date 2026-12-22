@@ -1,7 +1,7 @@
 name: Top household share
 
 # Measures the share issue #130 asks about on the dashboard's public data.
-# Free hosted runners and public files only: no Modal, no secrets.
+# Free hosted runners and public files only: no Modal, no secrets. Re-run after #157.
 on:
   push:
     branches: [issue-130-share-measurement]
