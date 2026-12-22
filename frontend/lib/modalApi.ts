@@ -296,7 +296,8 @@ export async function createShareLink(config: unknown): Promise<string> {
 /** Resolve a short share id back to its report config. */
 export async function fetchShareLink<T = unknown>(id: string): Promise<T | null> {
   const base = modalCpidUrl();
-  if (!base) return null;
+  // Ids are short and plain. Never send the service anything else an address holds.
+  if (!base || !/^\w{1,20}$/.test(id)) return null;
   try {
     const resp = await fetch(`${base}/share/${encodeURIComponent(id)}`);
     if (!resp.ok) return null;
