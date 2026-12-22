@@ -16,6 +16,7 @@
  * ``[i]`` syntax.
  */
 
+import { buildCustomFederalReform, federalPresets } from './federal-credits';
 import {
   buildStateEitcReform,
   buildStateCtcReform,
@@ -177,6 +178,11 @@ function applyReformOption(
   }
 
   switch (id) {
+    case 'federal_ctc_custom':
+    case 'federal_eitc_custom': {
+      Object.assign(reform, buildCustomFederalReform(id, parameterValues?.[id], year));
+      return;
+    }
     case 'federal_ctc_expanded': {
       // Restore the 2021 (ARPA) expanded CTC: $3,600 for under-6, $3,000
       // for 6–17, fully refundable, with the ARPA phase-out structure
@@ -383,6 +389,11 @@ export function buildReformDict(
     throw new Error(
       'Choose either the child allowance or the universal basic income, not both.',
     );
+  }
+  for (const [custom, presets] of Object.entries(federalPresets)) {
+    if (reformOptionIds.includes(custom) && presets.some((id) => reformOptionIds.includes(id))) {
+      throw new Error('Choose the custom federal credit or its presets.');
+    }
   }
   const reform: ReformDict = {};
   for (const id of reformOptionIds) {
