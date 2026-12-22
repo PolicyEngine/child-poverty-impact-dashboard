@@ -167,7 +167,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Model Policy Reforms"
-              description="Apply federal CTC and EITC presets, change SNAP rules, create a child allowance or universal basic income, and adjust the credits and exemptions available in each state."
+              description="Customize the federal CTC and EITC or apply presets, change SNAP rules, create a child allowance or universal basic income, and adjust the credits and exemptions available in each state."
             />
 
             <FeatureCard
@@ -225,7 +225,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Child Tax Credit (CTC)"
-              description="Apply a federal preset, or change the amounts, age limits, and phase-outs of many existing state credits."
+              description="Change amounts, age limits and phase-outs for the federal credit and many state credits."
             />
 
             <ReformCard
@@ -236,7 +236,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Earned Income Tax Credit"
-              description="Apply a federal preset, adjust a state's credit, or create a refundable one in some states that have none."
+              description="Adjust the federal and state credits or create a refundable credit in some states that have none."
             />
 
             <ReformCard
@@ -280,7 +280,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Federal CTC & EITC"
-              description="Preset federal reforms: the 2021 expanded CTC, the American Family Act, the Tax Cuts for Workers Act, and the Working Parents Tax Relief Act."
+              description="Start with current law and edit either credit, or choose from four federal presets."
             />
           </div>
         </div>

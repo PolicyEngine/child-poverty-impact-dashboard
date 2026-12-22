@@ -685,7 +685,7 @@ export default function ReportResultsPage() {
                             <span className="font-semibold">{name}</span>
                             {params &&
                               params.split(', ').map((p, j, arr) => (
-                                <span key={j} className="whitespace-nowrap">
+                                <span key={j} className="max-w-full">
                                   {p}
                                   {j < arr.length - 1 && (
                                     <span className="text-pe-teal-300 ml-1.5">
