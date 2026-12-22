@@ -338,7 +338,7 @@ export default function ReportBuilderPage() {
     trackEvent('report_created', reportEventParams(payload));
     // The encoded config in the URL makes the results page shareable as a
     // deep link; sessionStorage stays as the same-tab fallback.
-    router.push(`/report/results?${SHARE_PARAM}=${encodeReportConfig(payload)}`);
+    router.push(`/report/results#${SHARE_PARAM}=${encodeReportConfig(payload)}`);
   };
 
   // Running requires at least one reform that actually changes policy —
