@@ -6,10 +6,23 @@ A specialized analytical interface for modeling and comparing policy reforms acr
 
 ### Policy Reforms
 
-Each reform below is wired end-to-end to a real PolicyEngine-US parameter,
-so selecting it produces an actual microsimulated impact. Options that
-don't yet map to a PE-US lever are not offered (no zero-impact placeholders).
+Custom federal credits start at current law for 2026, 2027 or 2028. The
+dashboard sends only changed parameters. A state match based on the current
+federal credit follows the change, subject to the state's own rules. A match
+based on an earlier year's schedule can stay the same.
 
+- **Custom federal CTC** replaces either CTC preset (the 2021 expansion or
+  the American Family Act). Set the annual amount per child, oldest eligible
+  age, earnings threshold, phase-in rate, refundable maximum, phase-out
+  thresholds by filing status and phase-out rate. Full refundability removes
+  the earnings test and refund cap. The base credit has one child amount.
+  The model's separate under-six amount requires the 2021 phase-out rules.
+- **Custom federal EITC** replaces the Tax Cuts for Workers Act and Working
+  Parents Tax Relief Act presets, which can also be used together. Set the
+  maximum, phase-in rate, phase-out start and phase-out rate separately for
+  zero, one, two or three or more qualifying children. Joint filers keep
+  their current-law addition to the phase-out start. The age limits apply
+  to workers without qualifying children, including students.
 - **Restore 2021 expanded CTC** (federal): $3,600 for children under 6,
   $3,000 for ages 6–17, fully refundable, with the ARPA phase-out
   structure (`gov.irs.credits.ctc.amount.arpa`,
@@ -49,7 +62,6 @@ don't yet map to a PE-US lever are not offered (no zero-impact placeholders).
 
 **Fully wired**: SNAP reforms (gross income limit, net income test,
 minimum benefit, earned-income deduction) are live, adjustable levers.
-The 50% federal EITC expansion remains greyed out pending a PE-US lever.
 
 ### Results Display
 - Fiscal costs (federal and state)

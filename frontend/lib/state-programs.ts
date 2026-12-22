@@ -8,6 +8,7 @@
  * edit it directly when those values change.
  */
 
+import { customFederalOption } from './federal-credits';
 import statePrograms from '@/data/state-programs.json';
 import eitcReforms from '@/data/eitc-reforms.json';
 import dependentExemptionReforms from '@/data/dependent-exemption-reforms.json';
@@ -1683,8 +1684,7 @@ function buildGroceryCreditOptions(stateCode: string): ReformOption[] {
   ];
 }
 
-function buildFederalOptions(stateCode?: string): ReformOption[] {
-  // KNOWN UPSTREAM BUG (policyengine-us): ok_federal_ctc does
+function buildFederalOptions(year: number): ReformOption[] {
   return [
     {
       id: 'federal_ctc_expanded',
@@ -1692,6 +1692,7 @@ function buildFederalOptions(stateCode?: string): ReformOption[] {
       description:
         '$3,600 for children under 6, $3,000 for ages 6–17, fully refundable.',
       category: 'federal_ctc',
+      exclusive_with: ['federal_ctc_custom'],
     },
     {
       id: 'federal_afa',
@@ -1699,7 +1700,9 @@ function buildFederalOptions(stateCode?: string): ReformOption[] {
       description:
         "Sen. Bennet's American Family Act: a fully-refundable CTC of $3,600/child (1.2× for under-6), with a baby bonus in the first month and income phase-out.",
       category: 'federal_ctc',
+      exclusive_with: ['federal_ctc_custom'],
     },
+    customFederalOption('federal_ctc_custom', year),
     {
       // ID must not end in `_eitc` (that routes to the state-EITC builder).
       id: 'federal_tax_cuts_for_workers',
@@ -1707,6 +1710,7 @@ function buildFederalOptions(stateCode?: string): ReformOption[] {
       description:
         'EITC expansion for workers without qualifying children: roughly doubles the maximum credit (to ~$1,500), raises the phase-in and phase-out rates to 15.3%, and broadens age eligibility to 19+ with no upper limit.',
       category: 'federal_eitc',
+      exclusive_with: ['federal_eitc_custom'],
     },
     {
       id: 'federal_working_parents_tax_relief',
@@ -1714,7 +1718,9 @@ function buildFederalOptions(stateCode?: string): ReformOption[] {
       description:
         "McDonald-Rivet's Working Parents Tax Relief Act boosts the EITC for parents of children under 4, with a higher credit percentage per young child and a larger phase-out threshold.",
       category: 'federal_eitc',
+      exclusive_with: ['federal_eitc_custom'],
     },
+    customFederalOption('federal_eitc_custom', year),
   ];
 }
 
@@ -2928,7 +2934,7 @@ function buildReformOptionsForState(
       snap_options: buildSnapOptions(stateCode),
       child_allowance_options: buildChildAllowanceOptions(),
       basic_income_options: buildBasicIncomeOptions(),
-      federal_options: buildFederalOptions(stateCode),
+      federal_options: buildFederalOptions(year),
     };
   }
 
@@ -2948,7 +2954,7 @@ function buildReformOptionsForState(
     snap_options: buildSnapOptions(programs.state_code),
     child_allowance_options: buildChildAllowanceOptions(),
     basic_income_options: buildBasicIncomeOptions(),
-    federal_options: buildFederalOptions(programs.state_code),
+    federal_options: buildFederalOptions(year),
   };
 }
 

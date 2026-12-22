@@ -174,13 +174,13 @@ export default function ReformOptionsSelector({
       id: 'fedctc',
       label: 'Federal CTC',
       options: federalCtc,
-      note: 'Choose one federal CTC reform. These are competing proposals, so only one can be active at a time.',
+      note: 'Choose a custom CTC or one CTC preset. Selecting one clears the others.',
     },
     {
       id: 'fedeitc',
       label: 'Federal EITC',
       options: federalEitc,
-      note: 'You can combine both EITC bills because they target different filers: the Tax Cuts for Workers Act expands the credit for childless workers, while the Working Parents Tax Relief Act boosts it for families with young children.',
+      note: 'Choose a custom EITC or one or both EITC presets. Selecting a preset clears the custom option.',
     },
   ];
 
@@ -333,7 +333,7 @@ export default function ReformOptionsSelector({
                 // Configuring a wizard reform auto-includes it, so the user
                 // doesn't have to also click the card to select it.
                 if (!selectedOptions.includes(option.id)) {
-                  onSelectionChange([...selectedOptions, option.id]);
+                  toggleOption(option.id);
                 }
                 // The credit itself caps its refund, so a refundable portion
                 // above the credit amount is incoherent — raising it past the
@@ -411,10 +411,11 @@ function ReformOptionCard({
   // real reform. Surface the no-op state so "selected" isn't mistaken
   // for "changing policy".
   const isNoOp = isSelected && !selectionChangesPolicy(option, parameterValues);
-  // Child allowance, basic income + state CTC tabs have a single option, so show its
-  // inputs as a wizard immediately (no card-click to expand) and use typed
-  // input boxes rather than sliders.
+  // These cards show typed inputs immediately. Editing one selects it
+  // through the same exclusivity checks as clicking the card.
   const wizardMode =
+    option.category === 'federal_ctc' ||
+    option.category === 'federal_eitc' ||
     option.category === 'child_allowance' ||
     option.category === 'basic_income' ||
     option.category === 'state_ctc' ||
@@ -500,7 +501,11 @@ function ReformOptionCard({
 
       {/* Adjustable Parameters - shown when selected, or always in wizard mode */}
       {!inDevelopment && (isSelected || wizardMode) && hasAdjustableParams && (
-        <div className="mt-4 pt-4 border-t border-pe-gray-200 space-y-4">
+        <div className={`mt-4 pt-4 border-t border-pe-gray-200 ${
+          option.category === 'federal_eitc'
+            ? 'grid md:grid-cols-2 gap-x-8 gap-y-4'
+            : 'space-y-4'
+        }`}>
           {option.adjustable_params!.map((param) => {
             // Hide params gated behind a toggle that's currently off.
             if (param.depends_on && !(parameterValues[param.depends_on] ?? 0)) {
@@ -547,7 +552,7 @@ function ReformOptionCard({
                     {param.label}
                   </label>
                   {/* Bordered box with the $ / % sign inside it. */}
-                  <div className={`flex items-center border border-gray-300 rounded px-2 bg-white focus-within:ring-2 focus-within:ring-pe-teal-500 ${wizardMode ? 'w-32' : 'w-24'}`}>
+                  <div className={`flex items-center shrink-0 border border-gray-300 rounded px-2 bg-white focus-within:ring-2 focus-within:ring-pe-teal-500 ${wizardMode ? 'w-32' : 'w-24'}`}>
                     {param.unit === '$' && (
                       <span className="text-sm text-gray-500 mr-1">$</span>
                     )}

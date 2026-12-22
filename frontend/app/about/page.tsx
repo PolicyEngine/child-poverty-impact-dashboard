@@ -54,17 +54,22 @@ export default function AboutPage() {
           <div>
             <h3 className="font-semibold text-gray-800">Federal Child Tax Credit (CTC)</h3>
             <p className="text-gray-600">
-              Apply one of two presets: the 2021 expanded CTC (its amounts, age limit,
-              full refundability, and phase-out) or the American Family Act. You
-              can&apos;t change their settings.
+              Choose the 2021 expanded CTC, the American Family Act or a custom federal CTC.
+              Start with the selected year’s credit and change the amount per child, top age,
+              earnings threshold, phase-in rate, refundable maximum, phase-out thresholds by
+              filing status and phase-out rate. Full refundability removes the earnings test.
+              State matches tied to the current federal CTC follow these changes.
             </p>
           </div>
           <div>
             <h3 className="font-semibold text-gray-800">Federal Earned Income Tax Credit (EITC)</h3>
             <p className="text-gray-600">
-              Apply one or both of two presets: the Tax Cuts for Workers Act, which expands
-              the credit for workers without qualifying children, and the Working Parents Tax
-              Relief Act, which raises it for parents of children under 4.
+              Choose the Tax Cuts for Workers Act for workers without qualifying children,
+              the Working Parents Tax Relief Act for parents of children under 4, or both.
+              A custom federal EITC replaces these presets. Adjust the maximum, phase-in rate,
+              phase-out start and phase-out rate by number of qualifying children, plus the
+              minimum and maximum ages for workers without qualifying children. State matches
+              tied to the current federal EITC follow these changes.
             </p>
           </div>
           <div>

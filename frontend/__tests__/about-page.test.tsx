@@ -152,44 +152,48 @@ describe('Methodology page', () => {
     page = render(<AboutPage />).container;
   });
 
-  it.each(YEARS)('describes the federal presets in %i', (year) => {
+  it.each(YEARS)('describes federal presets and custom credits in %i', (year) => {
     expect(section('Federal Child Tax Credit (CTC)')).toBe(
-      'Apply one of two presets: the 2021 expanded CTC (its amounts, age ' +
-        'limit, full refundability, and phase-out) or the American Family Act. ' +
-        "You can't change their settings.",
+      'Choose the 2021 expanded CTC, the American Family Act or a custom federal CTC. ' +
+      'Start with the selected year’s credit and change the amount per child, top age, ' +
+      'earnings threshold, phase-in rate, refundable maximum, phase-out thresholds by ' +
+      'filing status and phase-out rate. Full refundability removes the earnings test. ' +
+      'State matches tied to the current federal CTC follow these changes.',
     );
     expect(section('Federal Earned Income Tax Credit (EITC)')).toBe(
-      'Apply one or both of two presets: the Tax Cuts for Workers Act, ' +
-        'which expands the credit for workers without qualifying children, ' +
-        'and the Working Parents Tax Relief Act, which raises it for parents ' +
-        'of children under 4.',
+      'Choose the Tax Cuts for Workers Act for workers without qualifying children, ' +
+      'the Working Parents Tax Relief Act for parents of children under 4, or both. ' +
+      'A custom federal EITC replaces these presets. Adjust the maximum, phase-in rate, ' +
+      'phase-out start and phase-out rate by number of qualifying children, plus the ' +
+      'minimum and maximum ages for workers without qualifying children. State matches ' +
+      'tied to the current federal EITC follow these changes.',
     );
-    // One federal CTC preset at a time; both EITC presets together.
     expect(SINGLE_SELECT_CATEGORIES.has('federal_ctc')).toBe(true);
     expect(SINGLE_SELECT_CATEGORIES.has('federal_eitc')).toBe(false);
     for (const s of jurisdictions(year)) {
       const fed = picks(s.federal_options);
-      const inCategory = (c: string) => fed.filter((o) => o.category === c);
-      expect(inCategory('federal_ctc').map((o) => o.name)).toEqual([
-        'Restore 2021 expanded CTC',
-        'American Family Act',
+      const ctc = fed.filter((o) => o.category === 'federal_ctc');
+      const eitc = fed.filter((o) => o.category === 'federal_eitc');
+      expect(ctc.map((o) => o.name)).toEqual([
+        'Restore 2021 expanded CTC', 'American Family Act', 'Custom federal CTC',
       ]);
-      const eitc = inCategory('federal_eitc');
       expect(eitc.map((o) => o.name)).toEqual([
-        'Tax Cuts for Workers Act',
-        'Working Parents Tax Relief Act',
+        'Tax Cuts for Workers Act', 'Working Parents Tax Relief Act', 'Custom federal EITC',
       ]);
-      expect(fed).toHaveLength(4);
+      expect(fed).toHaveLength(6);
       expect(eitc[1].description).toContain('parents of children under 4');
-      for (const o of fed) {
-        expect(params(o)).toEqual([]);
-        expect(buildReformDict([o.id], {}, year, s.state_code)).not.toEqual({});
-      }
-      const ids = eitc.map((o) => o.id);
-      for (const o of eitc) {
-        expect(
-          (o.exclusive_with ?? []).filter((id) => ids.includes(id)),
-        ).toEqual([]);
+      for (const [first, second, custom] of [ctc, eitc]) {
+        expect(custom.exclusive_with).toEqual([first.id, second.id]);
+        expect(buildReformDict([custom.id], {}, year, s.state_code)).toEqual({});
+        expect(params(custom).length).toBeGreaterThan(0);
+        for (const p of params(custom)) {
+          expect(works(custom, p.name, s, year), p.name).toBe(true);
+        }
+        for (const preset of [first, second]) {
+          expect(preset.exclusive_with).toEqual([custom.id]);
+          expect(params(preset)).toEqual([]);
+          expect(buildReformDict([preset.id], {}, year, s.state_code)).not.toEqual({});
+        }
       }
     }
   });

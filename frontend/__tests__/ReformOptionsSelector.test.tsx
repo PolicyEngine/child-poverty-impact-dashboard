@@ -261,3 +261,32 @@ describe('ReformOptionsSelector', () => {
     ).toBeInTheDocument();
   });
 });
+
+describe('custom federal credits', () => {
+  it.each([
+    ['Federal CTC', 'federal_ctc_custom', 'federal_afa', 'American Family Act', 'Amount per child'],
+    ['Federal CTC', 'federal_ctc_custom', 'federal_ctc_expanded', 'Restore 2021 expanded CTC', 'Amount per child'],
+    ['Federal EITC', 'federal_eitc_custom', 'federal_tax_cuts_for_workers', 'Tax Cuts for Workers Act', '1 child · Maximum credit'],
+    ['Federal EITC', 'federal_eitc_custom', 'federal_working_parents_tax_relief', 'Working Parents Tax Relief Act', '1 child · Maximum credit'],
+  ])('swaps %s edits with %s and %s in both directions', (tab, custom, preset, name, field) => {
+    const onSelectionChange = vi.fn();
+    const selector = (id: string) => (
+      <ReformOptionsSelector
+        stateCode="OK"
+        reformOptions={getReformOptionsForState('OK', 2027) as StateReformOptions}
+        selectedOptions={['snap_reform', id]}
+        onSelectionChange={onSelectionChange}
+      />
+    );
+    const { rerender } = render(selector(preset));
+    fireEvent.click(screen.getByText(tab));
+    expect(screen.getByText(/State matches based on the current federal/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(field), { target: { value: 5000 } });
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['snap_reform', custom]);
+    fireEvent.click(screen.getByText(`Custom federal ${tab.split(' ')[1]}`));
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['snap_reform', custom]);
+    rerender(selector(custom));
+    fireEvent.click(screen.getByText(name));
+    expect(onSelectionChange).toHaveBeenLastCalledWith(['snap_reform', preset]);
+  });
+});
