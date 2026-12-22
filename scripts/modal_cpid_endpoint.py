@@ -1143,7 +1143,8 @@ def _source_household_ids(hh_table, person_hh_id):
     import pandas as pd
 
     keys = hh_table[["household_spine", "household_source_id"]]
-    if (keys.isna() | keys.astype(str).isin(["", "nan", "None", "<NA>"])).any(axis=None):
+    text = keys.astype(str).apply(lambda column: column.str.strip())
+    if (keys.isna() | text.isin(["", "nan", "None", "<NA>"])).any(axis=None):
         raise ValueError("a household has no survey or source number")
     source = keys.groupby(list(keys), sort=False).ngroup()
     by_household = pd.Series(

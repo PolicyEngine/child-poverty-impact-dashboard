@@ -10,10 +10,13 @@ from unittest.mock import MagicMock
 import numpy as np
 import pandas as pd
 import pytest
-from hypothesis import given
+from hypothesis import given, settings
 from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
 
+
+# A busy runner can take longer than Hypothesis's 200 ms limit on one example.
+untimed = settings(deadline=None)
 
 ENDPOINT = Path(__file__).resolve().parents[2] / "scripts" / "modal_cpid_endpoint.py"
 NAMES = ("_source_household_ids", "_household_net_lifts", "_top_household_share")
@@ -102,6 +105,7 @@ def test_a_person_whose_household_is_not_in_the_table_is_an_error():
         _source_household_ids(_table([1], ["asec_puf"], [7]), np.array([1, 2]))
 
 
+@untimed
 @given(st.lists(st.tuples(st.sampled_from("ab"), st.integers(0, 5)), min_size=1), st.data())
 def test_source_ids_match_exactly_when_survey_and_number_do(keys, data):
     n = len(keys)
@@ -139,7 +143,7 @@ def test_no_share_when_only_rounding_leaves_a_net_lift():
     assert _top_household_share(2**-23, *args) is None
 
 
-@pytest.mark.parametrize("blank", [None, np.nan, "nan", "None"])
+@pytest.mark.parametrize("blank", [None, np.nan, "nan", "None", "", " "])
 @pytest.mark.parametrize("column", ["household_spine", "household_source_id"])
 def test_a_household_without_a_survey_or_number_is_an_error(column, blank):
     table = _table([1, 2, 3], ["asec_puf"] * 3, ["5", "6", "7"]).astype(object)
@@ -184,6 +188,7 @@ def populations(draw):
     return age, weight, ids, baseline, reform
 
 
+@untimed
 @given(populations())
 def test_conservation_definition_and_bounds(population):
     age, weight, ids, baseline, reform = population
@@ -205,6 +210,7 @@ def test_conservation_definition_and_bounds(population):
         assert share >= positive.max() / positive.sum() > 0
 
 
+@untimed
 @given(populations(), st.data(), st.integers(1, 1000))
 def test_household_order_scale_and_adults_do_not_matter(population, data, scale):
     age, weight, ids, baseline, reform = population
@@ -236,7 +242,7 @@ HOUSEHOLDS = pd.DataFrame(
 # Household 20 has three children: two are lifted and one enters poverty.
 PERSON_HOUSEHOLD = np.array([30, 20, 20, 20, 10, 40])
 AGE = np.array([4, 9, 12, 1, 2, 40])
-WEIGHT = np.array([3, 5, 2, 1, 4, 6], dtype=np.float32)
+WEIGHT = np.array([3, 5, 2, 5, 4, 6], dtype=np.float32)
 POOR_BEFORE = np.array([True, True, True, False, True, True])
 POOR_AFTER = np.array([False, False, False, True, False, False])
 REFORM = {"gov.contrib.ubi_center.basic_income.amount.person.flat": 2000}
@@ -314,21 +320,21 @@ def _slice(table):
 def test_report_shares_out_the_net_and_counts_copies_together(report):
     result = report(_slice(HOUSEHOLDS))
     poverty = result["poverty"]
-    assert (poverty["children_lifted"], poverty["children_entering"]) == (14, 1)
-    # CPS household 7 lifts 3 + 4, and ACS household 7 lifts 5 + 2 - 1. Counting
-    # the copies apart would give 6 of 13, and the gross count 7 of 14.
-    assert poverty["top_household_share"] == pytest.approx(7 / 13)
+    assert (poverty["children_lifted"], poverty["children_entering"]) == (14, 5)
+    # CPS household 7 lifts 3 + 4, and ACS household 7 lifts 5 + 2 - 5. Counting
+    # the copies apart would give 4 of 9, and the gross count 7 of 14.
+    assert poverty["top_household_share"] == pytest.approx(7 / 9)
     assert report.stored == [result]
 
 
 def test_report_has_a_share_only_when_the_net_is_positive(report):
-    # Only the child in household 20 who starts above the line changes, then
-    # also one of the copies' children, so the net is -1, then +2.
-    enters = POOR_BEFORE.copy()
-    enters[3] = True
-    assert report(_slice(HOUSEHOLDS), poor=enters)["poverty"]["top_household_share"] is None
-    enters[0] = False
-    assert report(_slice(HOUSEHOLDS), poor=enters)["poverty"]["top_household_share"] == 1.5
+    # A child in household 20 enters poverty. One copy's child is lifted, then
+    # the other copy's too, so the net is 3 - 5, then 3 + 4 - 5.
+    poor = POOR_BEFORE.copy()
+    poor[3], poor[0] = True, False
+    assert report(_slice(HOUSEHOLDS), poor=poor)["poverty"]["top_household_share"] is None
+    poor[4] = False
+    assert report(_slice(HOUSEHOLDS), poor=poor)["poverty"]["top_household_share"] == 3.5
 
 
 @pytest.mark.parametrize(
@@ -367,7 +373,7 @@ def test_the_share_never_opens_the_slice_again(report):
     # Without the share, a report opens the slice twice: for the reform
     # simulation and for the districts.
     result = report(_opens(2))
-    assert result["poverty"]["top_household_share"] == pytest.approx(7 / 13)
+    assert result["poverty"]["top_household_share"] == pytest.approx(7 / 9)
     assert [d["geoid"] for d in result["districts"]] == ["5600"]
 
 
