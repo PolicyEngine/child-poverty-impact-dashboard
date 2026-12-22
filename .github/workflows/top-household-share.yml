@@ -51,17 +51,13 @@ jobs:
         run: |
           sudo fallocate -l 16G /swap-share && sudo chmod 600 /swap-share
           sudo mkswap /swap-share && sudo swapon /swap-share; free -g
-      - name: Download the public dataset
+      - name: Measure
+        env:
+          HF_HOME: ${{ runner.temp }}/hf
         run: |
           df -h / /mnt | cat; free -g
-          release=$(sed -n 's/^MICROCOSM_RELEASE = "\(.*\)"/\1/p' scripts/modal_cpid_endpoint.py)
-          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/national.h5" \
-            "https://huggingface.co/datasets/policyengine/populace-us/resolve/$release/populace_us_2024_acs_local.h5"
-          ls -l "$RUNNER_TEMP/national.h5"
-      - name: Measure
-        run: |
           "$RUNNER_TEMP/venv/bin/python" analysis/top_household_share/measure.py \
-            --file "$RUNNER_TEMP/national.h5" --out "$RUNNER_TEMP/out" ${{ matrix.states }}
+            --out "$RUNNER_TEMP/out" ${{ matrix.states }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
