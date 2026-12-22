@@ -28,7 +28,7 @@ export const SHORT_PARAM = 'r';
 /** Absolute short share URL for a minted slug (or legacy numeric id). The id
  *  goes in the ? part so the server can name the report in link previews; the
  *  page moves it after the # when it opens. Only for reports with no
- *  household: anyone can open a short link by its number. */
+ *  household. */
 export function shortShareUrl(id: string | number): string {
   return `${window.location.origin}${BASE_PATH}/report/results?${SHORT_PARAM}=${id}`;
 }

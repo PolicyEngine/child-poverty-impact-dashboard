@@ -362,8 +362,7 @@ export default function ReportResultsPage() {
     // on #r=<id> (deduped server-side, so repeat visits reuse the same
     // id). The long #c= form stays in place until the mint returns, and
     // permanently if the share store is unavailable. It also stays for a
-    // report with a household, which must not go into the share store:
-    // anyone can open a stored report by its number.
+    // report with a household, whose link carries the settings itself.
     const settleShortUrl = (cfg: ReportConfig) => {
       if (cfg.household) return;
       createShareLink(cfg)
@@ -379,8 +378,8 @@ export default function ReportResultsPage() {
       fetchShareLink<ReportConfig>(shortId).then((fromStore) => {
         if (fromStore && adopt(fromStore)) {
           sessionStorage.setItem('reportConfig', JSON.stringify(fromStore));
-          // An older short link can lead to a household. Pass on the household
-          // itself instead of its number in the store.
+          // An older short link can lead to a household. The address then
+          // carries the settings itself.
           if (fromStore.household) {
             setReportParam(SHARE_PARAM, encodeReportConfig(fromStore));
           }
