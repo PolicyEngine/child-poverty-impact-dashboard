@@ -1,0 +1,55 @@
+name: Top household share
+
+# Measures the share issue #130 asks about on the dashboard's public data.
+# Free hosted runners and public files only: no Modal, no secrets.
+on:
+  push:
+    branches: [issue-130-share-measurement]
+    paths:
+      - analysis/top_household_share/measure.py
+      - .github/workflows/top-household-share.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: top-household-share
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: ${{ matrix.states }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 6
+      matrix:
+        states: ["WY IN IL"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v6
+      - name: Install the backend's pins
+        run: |
+          uv venv --python 3.11 "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv/bin/python" \
+            policyengine-us==2.147.3 policyengine-core==3.49.19 \
+            spm-calculator==1.1.0 "numpy>=1.24.0" "pandas>=2.0.0" tables modal
+      - name: Download the public dataset
+        run: |
+          df -h / /mnt | cat; free -g
+          release=$(sed -n 's/^MICROCOSM_RELEASE = "\(.*\)"/\1/p' scripts/modal_cpid_endpoint.py)
+          curl -sSfL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/national.h5" \
+            "https://huggingface.co/datasets/policyengine/populace-us/resolve/$release/populace_us_2024_acs_local.h5"
+          ls -l "$RUNNER_TEMP/national.h5"
+      - name: Measure
+        run: |
+          "$RUNNER_TEMP/venv/bin/python" analysis/top_household_share/measure.py \
+            --file "$RUNNER_TEMP/national.h5" --out "$RUNNER_TEMP/out" ${{ matrix.states }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: share-${{ strategy.job-index }}
+          path: ${{ runner.temp }}/out/*.json
