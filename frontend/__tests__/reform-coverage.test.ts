@@ -70,7 +70,6 @@ describe.each(states)('reform options for %s', (state) => {
         [option.id],
         defaultParamValues(option),
         COVERAGE_YEAR,
-  buildManifest,
       );
       assertValidReformDict(reform);
     },
@@ -87,7 +86,6 @@ describe.each(states)('reform options for %s', (state) => {
           [option.id],
           editedParamValues(option),
           COVERAGE_YEAR,
-  buildManifest,
         );
         assertValidReformDict(reform);
       },
@@ -101,7 +99,6 @@ describe.each(states)('reform options for %s', (state) => {
       ids,
       mergedDefaultParamValues(combo),
       COVERAGE_YEAR,
-  buildManifest,
     );
     assertValidReformDict(reform);
   });
