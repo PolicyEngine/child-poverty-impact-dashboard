@@ -4,6 +4,8 @@
  * leaves it out. It does record the ? part, where older links keep them.
  */
 
+import { withBasePath } from './base-path';
+
 /**
  * Move an older link's report after the #. Campaign tags stay, because
  * Analytics needs them. The results page runs this as an inline script before
@@ -20,7 +22,7 @@ export function moveReportOutOfQuery(): void {
   if (!report.toString()) return;
   // A newer link already has its report after the #. Anything else in the
   // query, such as a newsletter's own tag, must not replace it.
-  const moved = hash.includes('=') ? hash : `#${report}`;
+  const moved = /[#&][cr]=/.test(hash) ? hash : `#${report}`;
   const query = campaign.toString();
   // Analytics can wrap history.replaceState, which would show it the old address.
   window.History.prototype.replaceState.call(
@@ -34,10 +36,23 @@ export function moveReportOutOfQuery(): void {
 /** The report in the address: its settings (`c`) or its short id (`r`). */
 export const reportParams = () => new URLSearchParams(window.location.hash.slice(1));
 
-/** Put a report in the address. */
+/** Put a report in the address. Keeps the router's own state, which Back needs. */
 export function setReportParam(name: string, value: string): void {
   const { pathname, search } = window.location;
-  window.history.replaceState(null, '', `${pathname}${search}#${name}=${value}`);
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${pathname}${search}#${name}=${value}`,
+  );
+}
+
+/**
+ * Open the results page for a new report. This loads the page afresh, because
+ * the router remembers the results page's last address, report included, and
+ * would add the new report after the old one.
+ */
+export function openReport(encoded: string): void {
+  window.location.assign(withBasePath(`/report/results#c=${encoded}`));
 }
 
 /**

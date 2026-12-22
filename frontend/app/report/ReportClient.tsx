@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import HouseholdForm from '@/components/HouseholdForm';
 import ReformOptionsSelector from '@/components/ReformOptionsSelector';
@@ -13,7 +12,8 @@ import type {
 import type { ParameterValues } from '@/components/ReformOptionsSelector';
 import { selectionChangesPolicy } from '@/components/ReformOptionsSelector';
 import { US_STATES } from '@/lib/household-types';
-import { SHARE_PARAM, encodeReportConfig } from '@/lib/share-link';
+import { openReport } from '@/lib/report-address';
+import { encodeReportConfig } from '@/lib/share-link';
 import { reportEventParams, trackEvent } from '@/lib/analytics';
 import {
   getStatePrograms,
@@ -80,7 +80,6 @@ const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
 ];
 
 export default function ReportBuilderPage() {
-  const router = useRouter();
   const [step, setStep] = useState<Step>('state');
   // Deep scroll positions don't carry meaning across steps — after
   // configuring reforms far down the page, the household step would
@@ -338,7 +337,7 @@ export default function ReportBuilderPage() {
     trackEvent('report_created', reportEventParams(payload));
     // The encoded config in the URL makes the results page shareable as a
     // deep link; sessionStorage stays as the same-tab fallback.
-    router.push(`/report/results#${SHARE_PARAM}=${encodeReportConfig(payload)}`);
+    openReport(encodeReportConfig(payload));
   };
 
   // Running requires at least one reform that actually changes policy —

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Page from '@/app/report/results/page';
 import { createShareLink, fetchShareLink } from '@/lib/modalApi';
-import { reloadOnReportLink } from '@/lib/report-address';
+import { openReport, reloadOnReportLink } from '@/lib/report-address';
 import { decodeReportConfig, encodeReportConfig } from '@/lib/share-link';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -73,6 +73,7 @@ describe('the script the results page runs first', () => {
     ['a short link from a campaign', '?r=82&utm_source=mailchimp', '?utm_source=mailchimp#r=82'],
     ['a newer link', '#c=abc', '#c=abc'],
     ['a newer link with an unknown tag', '?mc_cid=1#c=abc', '#c=abc'],
+    ['an older link with something else after the #', '?r=82#a=1', '#r=82'],
     ['a page with no report', '', ''],
   ])('%s ends with its report only after the #', (_label, opened, expected) => {
     open(PATH + opened);
@@ -122,9 +123,12 @@ describe('a report with no household', () => {
     open(`${PATH}#c=${encodeReportConfig(STATEWIDE)}`);
     await show();
     await waitFor(() => expect(address()).toBe(`${PATH}#r=82`));
-    expect(document.title).toBe(
-      'Alabama (2026): Alabama EITC: Match rate 0% → 20% | Child Poverty Impact Dashboard',
-    );
+    const title =
+      'Alabama (2026): Alabama EITC: Match rate 0% → 20% | Child Poverty Impact Dashboard';
+    expect(document.title).toBe(title);
+    // Next can write the page's general title after the report has loaded.
+    document.title = 'Report Results | Child Poverty Impact Dashboard';
+    await waitFor(() => expect(document.title).toBe(title));
     // The copied link keeps its id in the ? part, for link previews.
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Share' })); });
     expect(new URL(copied()!).search).toBe('?r=82');
@@ -132,13 +136,52 @@ describe('a report with no household', () => {
   });
 });
 
-it('reloads when another report link opens in the same tab', async () => {
-  // jsdom can't reload, and says so.
-  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-  const stop = reloadOnReportLink();
-  const changed = new Promise((r) => window.addEventListener('hashchange', r, { once: true }));
-  window.location.hash = 'r=83';
-  await changed;
-  await waitFor(() => expect(String(error.mock.lastCall)).toMatch(/navigation/));
-  stop();
+it("keeps the router's state, which Back needs", async () => {
+  sessionStorage.setItem('reportConfig', JSON.stringify(HOUSEHOLD));
+  window.history.replaceState({ __NA: true }, '', PATH);
+  await show();
+  expect(linked()).toEqual(HOUSEHOLD);
+  expect(window.history.state).toEqual({ __NA: true });
+});
+
+describe('loads the page afresh', () => {
+  // jsdom can't load a page, and says so.
+  const asked = () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    return () => waitFor(() => expect(String(error.mock.lastCall)).toMatch(/navigation/));
+  };
+
+  it('for a new report', async () => {
+    const loads = asked();
+    openReport(encodeReportConfig(HOUSEHOLD));
+    await loads();
+  });
+
+  it('when another report link opens in the same tab', async () => {
+    const loads = asked();
+    const stop = reloadOnReportLink();
+    const changed = new Promise((r) => window.addEventListener('hashchange', r, { once: true }));
+    window.location.hash = 'r=83';
+    await changed;
+    await loads();
+    stop();
+  });
+});
+
+it('asks the share service only for an id', async () => {
+  const { fetchShareLink: fetchReal } =
+    await vi.importActual<typeof import('@/lib/modalApi')>('@/lib/modalApi');
+  vi.stubEnv('NEXT_PUBLIC_MODAL_CPID_URL', 'https://share.test');
+  const service = vi.fn(async () => new Response(JSON.stringify({ config: STATEWIDE })));
+  vi.stubGlobal('fetch', service);
+  expect(await fetchReal('82')).toEqual(STATEWIDE);
+  expect(await fetchReal('1a2b3c4d5e')).toEqual(STATEWIDE);
+  expect(await fetchReal(`82#c=${encodeReportConfig(HOUSEHOLD)}`)).toBeNull();
+  expect(await fetchReal(encodeReportConfig(HOUSEHOLD))).toBeNull();
+  expect(service.mock.calls.map(([url]) => url)).toEqual([
+    'https://share.test/share/82',
+    'https://share.test/share/1a2b3c4d5e',
+  ]);
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });

@@ -9,6 +9,20 @@ export interface TitledReport {
   selectedReforms?: string[];
 }
 
+/**
+ * Name the tab after its report. Next writes the page's general title when it
+ * finishes loading, which can be later, so put the report's back when it does.
+ */
+export function keepTabTitle(title: string): () => void {
+  const keep = () => {
+    if (document.title !== title) document.title = title;
+  };
+  keep();
+  const observer = new MutationObserver(keep);
+  observer.observe(document.head, { childList: true, characterData: true, subtree: true });
+  return () => observer.disconnect();
+}
+
 /** What a report covers, for its title. Never uses the household. */
 export function reportName(
   config: TitledReport,

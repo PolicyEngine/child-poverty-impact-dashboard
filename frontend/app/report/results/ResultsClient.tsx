@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { calculateImpact, calculateBaseline, runIncomeSweep } from '@/lib/household-api';
@@ -19,7 +19,7 @@ import {
   reportParams,
   setReportParam,
 } from '@/lib/report-address';
-import { reportName } from '@/lib/report-title';
+import { keepTabTitle, reportName } from '@/lib/report-title';
 import { createShareLink, fetchShareLink } from '@/lib/modalApi';
 import { reportEventParams, trackEvent } from '@/lib/analytics';
 import { US_STATES } from '@/lib/household-types';
@@ -342,11 +342,6 @@ export default function ReportResultsPage() {
       const parsedStates = normaliseStates(parsed);
       if (parsedStates.length === 0) return false;
       setConfig(parsed);
-      // The server can't see what follows the #, so name the tab here.
-      const name = reportName(parsed);
-      if (name) {
-        document.title = `${name.where}: ${name.reforms} | Child Poverty Impact Dashboard`;
-      }
       if (parsedStates.length >= 2) {
         setActiveTab('compare');
       } else if (parsed.populationType === 'household' && parsed.household) {
@@ -445,6 +440,13 @@ export default function ReportResultsPage() {
   }, []);
 
   useEffect(reloadOnReportLink, []);
+
+  // The server can't see what follows the #, so name the tab here.
+  useLayoutEffect(() => {
+    const name = config && reportName(config);
+    if (!name) return;
+    return keepTabTitle(`${name.where}: ${name.reforms} | Child Poverty Impact Dashboard`);
+  }, [config]);
 
   // Kick off the async legs once we have config. Each leg writes to its own
   // state so the tab shell stays interactive while they fly.
