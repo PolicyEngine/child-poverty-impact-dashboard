@@ -1,9 +1,10 @@
 """Measure poverty.top_household_share by state on the dashboard's data (#130).
 
 Reform: $2,000 for each child under 4 in 2026, the allowance issue #130 uses.
-Every calculation comes from scripts/modal_cpid_endpoint.py: this script only
-cuts the state slices, as scripts/build_populace_state_slices.py does, but in
-row ranges so the national file fits on a small machine.
+Each state's report comes from compute_economy in scripts/modal_cpid_endpoint.py,
+run here instead of on Modal. This script only cuts the state slices, as
+scripts/build_populace_state_slices.py does, but in row ranges so the national
+file fits on a small machine.
 
     python analysis/top_household_share/measure.py --file FILE --out DIR WY IN IL
 """
@@ -96,44 +97,60 @@ def cut_slices(path, states, fips, out_dir, rows_at_once=900_000):
 
 
 def measure(endpoint, state, path):
-    from policyengine_core.reforms import Reform
-    from policyengine_us import Microsimulation
+    """The dashboard's report for one state, and what lies behind its share."""
+    seen = {}
 
-    dataset = endpoint._load_slice(path)
-    base = endpoint._compute_baseline(state, YEAR, dataset)
-    reform = Reform.from_dict(endpoint._build_core_reform_dict(REFORM, YEAR))
-    sim = Microsimulation(dataset=dataset(), reform=reform)
-    if not np.array_equal(np.asarray(sim.calculate("household_id", period=YEAR)), base["hh_id"]):
-        raise ValueError(f"{state}: baseline and reform order households differently")
-    after = np.asarray(sim.calculate("in_poverty", period=YEAR, map_to="person")).astype(bool)
-    before, child, weight = base["in_poverty"], base["age"] < 18, base["person_weight"]
+    def source_ids(hh_table, person_hh_id):
+        seen["household"] = person_hh_id
+        seen["households"] = len(hh_table)
+        seen["copies"] = int(
+            hh_table.duplicated(["household_spine", "household_source_id"]).sum()
+        )
+        return source_ids.original(hh_table, person_hh_id)
 
-    # One key per source household. Source ids are only unique within a
-    # source survey, so the key includes it.
-    table = dataset().household
-    key = table["household_spine"].astype(str) + ":" + table["household_source_id"].astype(str)
-    code = pd.Series(pd.factorize(key)[0], index=table["household_id"].astype(np.int64))
-    source = code.loc[base["person_hh_id"]].to_numpy()
+    def top_share(age, weight, household, before, after):
+        lifts = endpoint._household_net_lifts(age, weight, household, before, after)
+        seen["lifting"] = int((lifts > 0).sum())
+        seen["apart"] = top_share.original(age, weight, seen["household"], before, after)
+        return top_share.original(age, weight, household, before, after)
 
-    def share(ids):
-        return endpoint._top_household_share(base["age"], weight, ids, before, after)
-
-    lifts = endpoint._household_net_lifts(
-        base["age"], weight, base["person_hh_id"], before, after
-    )
-    return {
-        "state": state,
-        "households": len(base["hh_id"]),
-        "source_households": int(code.nunique()),
-        "child_poverty_baseline_pct": float(weight[child & before].sum() / weight[child].sum() * 100),
-        # The two counts below are the endpoint's children_lifted and
-        # children_entering, computed the same way.
-        "children_lifted": float(((before & ~after) * weight * child).sum()),
-        "children_entering": float(((~before & after) * weight * child).sum()),
-        "households_lifting": int((lifts > 0).sum()),
-        "top_household_share": share(base["person_hh_id"]),
-        "top_source_household_share": share(source),
+    source_ids.original = endpoint._source_household_ids
+    top_share.original = endpoint._top_household_share
+    patched = {
+        "_source_household_ids": source_ids,
+        "_top_household_share": top_share,
+        "_state_slice_path": lambda _: path,
+        # No Modal volume, result store or progress feed outside Modal.
+        "_baseline_for": lambda s, y, d, log=print: endpoint._compute_baseline(s, y, d),
+        "_result_store_put": lambda *_: None,
+        "_progress_put": lambda *_: None,
     }
+    originals = {name: getattr(endpoint, name) for name in patched}
+    try:
+        vars(endpoint).update(patched)
+        report = endpoint.compute_economy.local(
+            {
+                "reform": REFORM,
+                "year": YEAR,
+                "state": state,
+                "region": "us",
+                "dependent_exemption_reform": None,
+            }
+        )
+    finally:
+        vars(endpoint).update(originals)
+    poverty = report["poverty"]
+    row = {
+        "state": state,
+        "children_lifted": poverty["children_lifted"],
+        "children_entering": poverty["children_entering"],
+        "top_household_share": poverty["top_household_share"],
+        "top_share_counting_copies_apart": seen["apart"],
+        "sampled_households_lifting": seen["lifting"],
+        "households": seen["households"],
+        "copies": seen["copies"],
+    }
+    return row, report
 
 
 def main():
@@ -150,7 +167,7 @@ def main():
     paths = cut_slices(args.file, args.states, fips, args.out)
     for state in args.states:
         t = time.perf_counter()
-        row = measure(endpoint, state, paths[state])
+        row, report = measure(endpoint, state, paths[state])
         row |= {
             "year": YEAR,
             "policyengine_us": version("policyengine-us"),
@@ -158,6 +175,7 @@ def main():
             "run_date_utc": time.strftime("%Y-%m-%d", time.gmtime()),
         }
         (args.out / f"{state}.json").write_text(json.dumps(row, indent=1) + "\n")
+        (args.out / f"{state}-report.json").write_text(json.dumps(report) + "\n")
         Path(paths[state]).unlink()
         print(json.dumps(row), f"{time.perf_counter() - t:.0f}s", flush=True)
 
