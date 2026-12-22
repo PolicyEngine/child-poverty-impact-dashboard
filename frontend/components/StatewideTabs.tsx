@@ -303,10 +303,10 @@ export function StatewidePoverty({ results }: TabProps) {
 export function StatewideFiscal({
   results,
   year,
-  basicIncomeName = 'Child allowance',
+  basicIncomeName,
 }: TabProps & {
   /** The selected program behind ``ubi_cost_billions``; see basicIncomeLabel. */
-  basicIncomeName?: string;
+  basicIncomeName: string;
 }) {
   const { fiscal_cost } = results;
 
