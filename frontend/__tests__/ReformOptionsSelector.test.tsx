@@ -154,6 +154,29 @@ describe('ReformOptionsSelector', () => {
     ]);
   });
 
+  it.each([
+    ['child_allowance', 'Basic Income', 'universal_basic_income'],
+    ['universal_basic_income', 'Child Allowance', 'child_allowance'],
+  ])('editing an amount swaps %s out, like clicking the card', (selected, tab, edited) => {
+    const onSelectionChange = vi.fn();
+    const onParameterChange = vi.fn();
+    render(
+      <ReformOptionsSelector
+        stateCode="NV"
+        reformOptions={getReformOptionsForState('NV') as StateReformOptions}
+        selectedOptions={[selected, 'snap_reform']}
+        onSelectionChange={onSelectionChange}
+        onParameterChange={onParameterChange}
+      />,
+    );
+    fireEvent.click(screen.getByText(tab));
+    const amount = screen.getAllByRole('spinbutton')[0];
+    fireEvent.change(amount, { target: { value: '1200' } });
+    fireEvent.blur(amount);
+    expect(onSelectionChange).toHaveBeenCalledWith(['snap_reform', edited]);
+    expect(onParameterChange).toHaveBeenCalledWith(edited, expect.any(String), 1200);
+  });
+
   it('renders an in-development option greyed-out and non-selectable', () => {
     const onSelectionChange = vi.fn();
     const snap: ReformOption = {

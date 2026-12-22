@@ -331,7 +331,8 @@ export default function ReformOptionsSelector({
               parameterValues={parameterValues[option.id] || {}}
               onParameterChange={(paramName, value) => {
                 // Configuring a wizard reform auto-includes it, so the user
-                // doesn't have to also click the card to select it.
+                // doesn't have to also click the card to select it. Go through
+                // toggleOption so it also drops any reform this one excludes.
                 if (!selectedOptions.includes(option.id)) {
                   toggleOption(option.id);
                 }
