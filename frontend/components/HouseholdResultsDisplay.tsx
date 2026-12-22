@@ -1,16 +1,19 @@
 'use client';
 
 import type { HouseholdResults, HouseholdImpact } from '@/lib/household-types';
+import { stateCtcRowLabel } from '@/lib/reforms';
 
 interface HouseholdResultsDisplayProps {
   baseline?: HouseholdResults;
   impact?: HouseholdImpact;
+  selectedReforms?: string[];
   isLoading?: boolean;
 }
 
 export default function HouseholdResultsDisplay({
   baseline,
   impact,
+  selectedReforms,
   isLoading = false,
 }: HouseholdResultsDisplayProps) {
   if (isLoading) {
@@ -186,7 +189,7 @@ export default function HouseholdResultsDisplay({
               format={formatCurrency}
             />
             <ResultRow
-              label="State CTC + Child Allowance"
+              label={stateCtcRowLabel(selectedReforms)}
               baseline={baselineResults.state_ctc + (baselineResults.child_allowance ?? 0)}
               reform={
                 impact

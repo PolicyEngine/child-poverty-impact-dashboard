@@ -60,7 +60,7 @@ export default function ReformOptionsSelector({
   isLoading = false,
 }: ReformOptionsSelectorProps) {
   const [activeTab, setActiveTab] = useState<
-    'ctc' | 'eitc' | 'depexempt' | 'grocery' | 'snap' | 'allowance' | 'fedctc' | 'fedeitc'
+    'ctc' | 'eitc' | 'depexempt' | 'grocery' | 'snap' | 'allowance' | 'ubi' | 'fedctc' | 'fedeitc'
   >('eitc');
 
   const toggleOption = (optionId: string) => {
@@ -76,6 +76,7 @@ export default function ReformOptionsSelector({
           ...reformOptions.grocery_credit_options,
           ...reformOptions.snap_options,
           ...reformOptions.child_allowance_options,
+          ...reformOptions.basic_income_options,
           ...reformOptions.federal_options,
         ]
       : [];
@@ -123,7 +124,7 @@ export default function ReformOptionsSelector({
     );
   }
 
-  type TabId = 'ctc' | 'eitc' | 'depexempt' | 'grocery' | 'snap' | 'allowance' | 'fedctc' | 'fedeitc';
+  type TabId = 'ctc' | 'eitc' | 'depexempt' | 'grocery' | 'snap' | 'allowance' | 'ubi' | 'fedctc' | 'fedeitc';
   const federalCtc = reformOptions.federal_options.filter(
     (o) => o.category === 'federal_ctc',
   );
@@ -163,6 +164,12 @@ export default function ReformOptionsSelector({
       : []),
     { id: 'snap', label: 'SNAP', options: reformOptions.snap_options },
     { id: 'allowance', label: 'Child Allowance', options: reformOptions.child_allowance_options },
+    {
+      id: 'ubi',
+      label: 'Basic Income',
+      options: reformOptions.basic_income_options,
+      note: 'You can select a child allowance or a universal basic income, but not both.',
+    },
     {
       id: 'fedctc',
       label: 'Federal CTC',
@@ -324,9 +331,10 @@ export default function ReformOptionsSelector({
               parameterValues={parameterValues[option.id] || {}}
               onParameterChange={(paramName, value) => {
                 // Configuring a wizard reform auto-includes it, so the user
-                // doesn't have to also click the card to select it.
+                // doesn't have to also click the card to select it. Go through
+                // toggleOption so it also drops any reform this one excludes.
                 if (!selectedOptions.includes(option.id)) {
-                  onSelectionChange([...selectedOptions, option.id]);
+                  toggleOption(option.id);
                 }
                 // The credit itself caps its refund, so a refundable portion
                 // above the credit amount is incoherent — raising it past the
@@ -404,11 +412,12 @@ function ReformOptionCard({
   // real reform. Surface the no-op state so "selected" isn't mistaken
   // for "changing policy".
   const isNoOp = isSelected && !selectionChangesPolicy(option, parameterValues);
-  // Child allowance + state CTC tabs have a single option, so show its
+  // Child allowance, basic income + state CTC tabs have a single option, so show its
   // inputs as a wizard immediately (no card-click to expand) and use typed
   // input boxes rather than sliders.
   const wizardMode =
     option.category === 'child_allowance' ||
+    option.category === 'basic_income' ||
     option.category === 'state_ctc' ||
     option.category === 'state_dependent_exemption';
 

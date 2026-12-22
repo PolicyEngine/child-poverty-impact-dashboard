@@ -22,6 +22,11 @@ don't yet map to a PE-US lever are not offered (no zero-impact placeholders).
   An optional **AGI phase-out** (toggle + rate + thresholds by filing
   status, via `…basic_income.phase_out`) income-tests it into a CTC-style
   credit — so states with no CTC can use this rather than a bespoke one.
+- **Universal basic income** (available in every state): annual cash payment
+  to every person, adults without children included, via the same ubi_center
+  basic income. Three amounts: under 18, ages 18-64, and 65 and over, plus the
+  same optional AGI phase-out. It can't be combined with the child allowance,
+  because both set the same parameters. Poverty results still cover children.
 - **State EITC** (40 states + DC): adjustable match rate as a percentage
   of the federal EITC; creates, expands, or converts-to-refundable
   depending on the state's current law.

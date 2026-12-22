@@ -4,9 +4,10 @@ Reform: $2,000 for each child under 4 in 2026, the allowance issue #130 uses.
 Each state's report comes from compute_economy in scripts/modal_cpid_endpoint.py,
 run here instead of on Modal. This script only cuts the state slices, as
 scripts/build_populace_state_slices.py does, but in row ranges so the national
-file fits on a small machine.
+file fits on a small machine. It downloads the release the backend pins, so the
+release each result names is the one it was measured on.
 
-    python analysis/top_household_share/measure.py --file FILE --out DIR WY IN IL
+    python analysis/top_household_share/measure.py --out NEW_DIR WY IN IL
 """
 
 import argparse
@@ -18,6 +19,7 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from huggingface_hub import hf_hub_download
 
 ROOT = Path(__file__).resolve().parents[2]
 GROUPS = ("tax_unit", "spm_unit", "family", "marital_unit")
@@ -164,15 +166,20 @@ def measure(endpoint, state, path):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--file", required=True)
-    parser.add_argument("--out", required=True, type=Path)
+    parser.add_argument("--out", required=True, type=Path, help="a folder to create")
     parser.add_argument("states", nargs="+")
     args = parser.parse_args()
-    args.out.mkdir(parents=True, exist_ok=True)
+    args.out.mkdir(parents=True)  # an existing folder may hold another run
     endpoint = load_script("modal_cpid_endpoint")
+    path = hf_hub_download(
+        endpoint.MICROCOSM_REPO,
+        endpoint.MICROCOSM_FILE,
+        repo_type="dataset",
+        revision=endpoint.MICROCOSM_RELEASE,
+    )
     fips = load_script("build_populace_state_slices").STATE_FIPS
     with tempfile.TemporaryDirectory() as slices:
-        run(endpoint, cut_slices(args.file, args.states, fips, Path(slices)), args.out)
+        run(endpoint, cut_slices(path, args.states, fips, Path(slices)), args.out)
 
 
 def run(endpoint, paths, out):
