@@ -9,7 +9,9 @@ A specialized analytical interface for modeling and comparing policy reforms acr
 Custom federal credits start at current law for 2026, 2027 or 2028. The
 dashboard sends only changed parameters. A state match based on the current
 federal credit follows the change, subject to the state's own rules. A match
-based on an earlier year's schedule can stay the same.
+based on an earlier year's schedule can stay the same. The
+[federal credit reference](frontend/FEDERAL_CREDITS.md) lists every control,
+its PolicyEngine parameter and its default for each year.
 
 - **Custom federal CTC** replaces either CTC preset (the 2021 expansion or
   the American Family Act). Set the annual amount per child, oldest eligible
@@ -43,13 +45,15 @@ based on an earlier year's schedule can stay the same.
 - **State EITC** (40 states + DC): adjustable match rate as a percentage
   of the federal EITC; creates, expands, or converts-to-refundable
   depending on the state's current law.
-- **State CTC** (current law, 14 states): when the selected state has a
+- **State CTC** controls vary by state. When the selected state has a
   Child Tax Credit, its existing parameters — credit amount, age limit,
   and phase-out (threshold(s)/rate) — appear as typed input boxes so the
   credit can be modified. Only parameters you change from current law are
   sent, so an unmodified selection is a no-op.
-  - Flat-amount: **CA** (young-child), **DC**, **GA**, **IL** (% of state
-    EITC), **MD**, **MN**, **OR**, **UT**, **VT**.
+  - **OK** uses the larger of its federal CTC and dependent care credit
+    matches. **IL** bases its credit on the state EITC.
+  - **CA** (young children), **GA**, **MD**, **MN**, **OR**, **UT** and **VT**
+    have flat amounts.
   - Income-bracketed amount (per-tier inputs): **CO**, **NE**, **NJ**, **NM**.
   - **NY** (Empire State Child Credit): by-age amounts + phase-out by
     filing status. Its 2025–2027 structure reverts after 2027, so for
@@ -57,8 +61,7 @@ based on an earlier year's schedule can stay the same.
     age-based credit, off reverts to the regular 33%-of-federal credit.
 
   States with no current-law CTC can use the federal child allowance above
-  instead. (Excluded: NC — repealed; WV — its credit is for seniors, not
-  children; ID — dormant; OK — childcare hybrid.)
+  instead. DC and Idaho have options to restore expired or repealed credits.
 
 **Fully wired**: SNAP reforms (gross income limit, net income test,
 minimum benefit, earned-income deduction) are live, adjustable levers.
