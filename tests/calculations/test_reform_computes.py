@@ -51,6 +51,8 @@ from policyengine_us import Simulation
 REPO_ROOT = Path(__file__).resolve().parents[2]
 MANIFEST_PATH = REPO_ROOT / "frontend" / "__generated__" / "reform-manifest.json"
 
+CUSTOM_FEDERAL_IDS = ("federal_ctc_custom", "federal_eitc_custom")
+
 # One reform per dispatch branch / mechanism in buildReformDict — enough to
 # prove the end-to-end compute path for each kind of option.
 REPRESENTATIVE_IDS = [
@@ -58,6 +60,7 @@ REPRESENTATIVE_IDS = [
     "federal_afa",
     "federal_tax_cuts_for_workers",
     "federal_working_parents_tax_relief",
+    *CUSTOM_FEDERAL_IDS,
     "child_allowance",
     "universal_basic_income",
     "ca_ctc",  # state CTC builder
@@ -296,7 +299,9 @@ _KNOWN_BROKEN_STATES: dict[tuple, list] = {}
 def _national_entries() -> list[dict]:
     by_dict: dict[str, list] = {}
     for e in _NONEMPTY:
-        if e["kind"] != "single":
+        # Custom credits have empty single entries at current law.
+        kind = "single-edited" if e["ids"][0] in CUSTOM_FEDERAL_IDS else "single"
+        if e["kind"] != kind:
             continue
         by_dict.setdefault(
             json.dumps(e["reform"], sort_keys=True), []
@@ -454,3 +459,30 @@ def test_state_eitc_slider_actually_moves_credit(state: str) -> None:
         f"{state} EITC slider produced no change (base={base:.2f}, "
         f"reform={reformed:.2f}) -- the option is inert."
     )
+
+
+@pytest.mark.parametrize(
+    "option_id,state,credit",
+    [
+        ("federal_ctc_custom", "OK", "ok_child_care_child_tax_credit"),
+        ("federal_eitc_custom", "MA", "ma_eitc"),
+    ],
+)
+def test_custom_federal_credit_changes_state_match(
+    option_id: str, state: str, credit: str
+) -> None:
+    """Full refundability and a faster EITC phase-in raise these state matches."""
+    entry = next(
+        e
+        for e in _NONEMPTY
+        if e["state"] == state
+        and e["ids"] == [option_id]
+        and e["kind"] == "single-edited"
+    )
+    year = int(entry["year"])
+    situation = _low_income_eitc_household(state, year)
+    base = Simulation(situation=situation).calculate(credit, year)[0]
+    core = _build_core_reform_dict(entry["reform"], year)
+    reform = Reform.from_dict(core, country_id="us")
+    changed = Simulation(situation=situation, reform=reform).calculate(credit, year)[0]
+    assert changed > base, f"{option_id} did not raise {credit}: {base} → {changed}"
