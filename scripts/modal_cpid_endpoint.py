@@ -1162,15 +1162,18 @@ def _household_net_lifts(age, person_weight, person_household, pov_baseline, pov
 
 
 def _top_household_share(
-    age, person_weight, person_household, pov_baseline, pov_reform
+    net_lifted, age, person_weight, person_household, pov_baseline, pov_reform
 ) -> float | None:
-    """Largest household share of net children lifted, possibly above one."""
+    """Largest household's share of net_lifted, possibly above one.
+
+    net_lifted is the net count the report shows. It comes from float32
+    weights, so summing the households again here could give another total."""
+    if net_lifted <= 0:
+        return None
     lifts = _household_net_lifts(
         age, person_weight, person_household, pov_baseline, pov_reform
     )
-    net = lifts.sum()
-    # A positive total implies at least one positive household contribution.
-    return float(lifts.max() / net) if net > 0 else None
+    return float(lifts.max() / net_lifted)
 
 
 @app.function(
@@ -1434,6 +1437,23 @@ def compute_economy(payload: dict) -> dict:
             ((~pov_bl_arr & pov_rf_arr) * person_weight * mask).sum()
         )
 
+    # Largest sampled household's share of the net children lifted. The slice's
+    # household table is read only when there is a net lift to share out.
+    top_household_share = None
+    net_children_lifted = _lifted(child_mask) - _entered(child_mask)
+    if net_children_lifted > 0:
+        try:
+            top_household_share = _top_household_share(
+                net_children_lifted,
+                age_arr,
+                person_weight,
+                _source_household_ids(_dataset().household, bl["person_hh_id"]),
+                pov_bl_arr,
+                pov_rf_arr,
+            )
+        except Exception as exc:  # never fail the request over the share
+            print(f"top household share failed: {exc!r}", flush=True)
+
     _log("poverty done")
 
     # ---- Distributional analysis: per-decile averages, winners/losers,
@@ -1624,10 +1644,6 @@ def compute_economy(payload: dict) -> dict:
 
     _log("distributional done")
 
-    # The slice's household table: source ids for top_household_share below,
-    # and districts.
-    hh_table = _dataset().household
-
     # ---- Congressional-district impacts. The ACS-local frame carries
     # each household's district (dataset column congressional_district_geoid,
     # 119th-Congress boundaries — the frame is calibrated to all 436 CD
@@ -1637,6 +1653,7 @@ def compute_economy(payload: dict) -> dict:
     # and the frontend geojson together at that point).
     district_rows: list = []
     try:
+        hh_table = _dataset().household
         geoid_raw = hh_table["congressional_district_geoid"].astype(str)
         # Normalize to 4-digit STATEFP+CD (e.g. '0639'; at-large '5600').
         hh_geoid_by_id = {
@@ -1841,13 +1858,7 @@ def compute_economy(payload: dict) -> dict:
             # counts. Absent on results cached before 2026-09-11.
             "children_entering": _entered(child_mask),
             "young_children_entering": _entered(young_child_mask),
-            "top_household_share": _top_household_share(
-                age_arr,
-                person_weight,
-                _source_household_ids(hh_table, bl["person_hh_id"]),
-                pov_bl_arr,
-                pov_rf_arr,
-            ),
+            "top_household_share": top_household_share,
         },
         "districts": district_rows,
         "district_congress": 119,
