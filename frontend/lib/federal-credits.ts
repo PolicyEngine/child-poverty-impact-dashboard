@@ -66,7 +66,7 @@ function ctcParams(year: number): CreditParam[] {
     field('max_age', 'Oldest eligible age', `${CTC}.amount.base[1].threshold`, 16, 'yr',
       'Children qualify through this age.', 24),
     {
-      name: 'fully_refundable', label: 'Fully refundable, no earnings test',
+      name: 'fully_refundable', label: 'Fully refundable (no earnings test)',
       path: `${CTC}.refundable.fully_refundable`, control: 'toggle',
       min_value: 0, max_value: 1, default_value: 0, step: 1, unit: '',
       description: 'Pay the full credit even with no earnings. The income phase-out still applies.',

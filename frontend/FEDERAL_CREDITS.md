@@ -21,7 +21,7 @@ Prefix each parameter with `gov.irs.credits.ctc.` and each file with
 |---|---|---|---:|---:|---:|---|
 | Amount per child | `amount.base[0].amount` | USD | 2,200 | 2,300 | 2,300 | `amount/base.yaml` 4–13, 57–61 |
 | Oldest eligible age | `amount.base[1].threshold` | Years → first excluded age | 16 → 17 | 16 → 17 | 16 → 17 | `amount/base.yaml` 45–49, 54–61 |
-| Fully refundable, no earnings test | `refundable.fully_refundable` | Switch → boolean | Off | Off | Off | `refundable/fully_refundable.yaml` 2–8 |
+| Fully refundable (no earnings test) | `refundable.fully_refundable` | Switch → boolean | Off | Off | Off | `refundable/fully_refundable.yaml` 2–8 |
 | Phase-in rate | `refundable.phase_in.rate` | % → fraction | 15 | 15 | 15 | `refundable/phase_in/rate.yaml` 2–6 |
 | Earnings threshold | `refundable.phase_in.threshold` | USD | 2,500 | 2,500 | 2,500 | `refundable/phase_in/threshold.yaml` 2–7 |
 | Refundable maximum per child | `refundable.individual_max` | USD | 1,700 | 1,800 | 1,800 | `refundable/individual_max.yaml` 13–21 |

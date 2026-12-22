@@ -39,7 +39,7 @@ it('shares only active federal edits and uses them for household results and the
   edit('Oldest eligible age', 17);
   edit('Oldest eligible age', 16);
   edit('Earnings threshold', 500);
-  click('Fully refundable, no earnings test');
+  click('Fully refundable (no earnings test)');
   expect(screen.queryByLabelText('Earnings threshold')).toBeNull();
   expect(screen.queryByLabelText('Refundable maximum per child')).toBeNull();
   click('Federal EITC');
@@ -68,7 +68,7 @@ it('shares only active federal edits and uses them for household results and the
     federal_eitc_custom: { max_2: 8000, phase_in_rate_0: 10.25 },
   });
   expect(shared.reformLabels).toEqual([
-    'Custom federal CTC: Amount per child $2,300 → $3,000, Fully refundable, no earnings test',
+    'Custom federal CTC: Amount per child $2,300 → $3,000, Fully refundable (no earnings test)',
     'Custom federal EITC: No children · Phase-in rate 7.65% → 10.25%, 2 children · Maximum credit $7,728 → $8,000',
   ]);
 
