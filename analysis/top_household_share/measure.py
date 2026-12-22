@@ -12,6 +12,7 @@ file fits on a small machine.
 import argparse
 import importlib.util
 import json
+import tempfile
 import time
 from pathlib import Path
 
@@ -53,10 +54,12 @@ def read_rows(store, entity, keep, rows_at_once):
     n = store.get_storer(entity).group.axis1.shape[0]
     parts, values = [], {}
     for start in range(0, n, rows_at_once):
-        frame = store.select(entity, start=start, stop=min(start + rows_at_once, n))
+        # Left on, pandas 3's string inference can type one row range of an
+        # object column as text and turn its None into NaN, which is truthy.
+        with pd.option_context("future.infer_string", False):
+            frame = store.select(entity, start=start, stop=min(start + rows_at_once, n))
         for col in frame.columns[frame.dtypes == object]:
-            if len(values.setdefault(col, set())) <= 2:
-                values[col] |= set(frame[col].dropna().unique()[:3])
+            values[col] = values.get(col, set()) | set(frame[col].dropna().unique()[:3])
         parts.append(frame[keep(frame)].copy())
         del frame
     out = pd.concat(parts)
@@ -108,11 +111,13 @@ def measure(endpoint, state, path):
         )
         return source_ids.original(hh_table, person_hh_id)
 
-    def top_share(age, weight, household, before, after):
+    def top_share(net, age, weight, household, before, after):
         lifts = endpoint._household_net_lifts(age, weight, household, before, after)
         seen["lifting"] = int((lifts > 0).sum())
-        seen["apart"] = top_share.original(age, weight, seen["household"], before, after)
-        return top_share.original(age, weight, household, before, after)
+        seen["apart"] = top_share.original(
+            net, age, weight, seen["household"], before, after
+        )
+        return top_share.original(net, age, weight, household, before, after)
 
     source_ids.original = endpoint._source_household_ids
     top_share.original = endpoint._top_household_share
@@ -140,6 +145,10 @@ def measure(endpoint, state, path):
     finally:
         vars(endpoint).update(originals)
     poverty = report["poverty"]
+    # The report skips the share when no children are lifted on net, and goes
+    # on without it if the lookup fails. A measurement can't use either.
+    if poverty["top_household_share"] is None:
+        raise RuntimeError(f"{state}: the report has no top_household_share")
     row = {
         "state": state,
         "children_lifted": poverty["children_lifted"],
@@ -160,23 +169,27 @@ def main():
     parser.add_argument("states", nargs="+")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    from importlib.metadata import version
-
     endpoint = load_script("modal_cpid_endpoint")
     fips = load_script("build_populace_state_slices").STATE_FIPS
-    paths = cut_slices(args.file, args.states, fips, args.out)
-    for state in args.states:
+    with tempfile.TemporaryDirectory() as slices:
+        run(endpoint, cut_slices(args.file, args.states, fips, Path(slices)), args.out)
+
+
+def run(endpoint, paths, out):
+    from importlib.metadata import version
+
+    for state, path in paths.items():
         t = time.perf_counter()
-        row, report = measure(endpoint, state, paths[state])
+        row, report = measure(endpoint, state, path)
         row |= {
             "year": YEAR,
             "policyengine_us": version("policyengine-us"),
             "dataset_release": endpoint.MICROCOSM_RELEASE,
             "run_date_utc": time.strftime("%Y-%m-%d", time.gmtime()),
         }
-        (args.out / f"{state}.json").write_text(json.dumps(row, indent=1) + "\n")
-        (args.out / f"{state}-report.json").write_text(json.dumps(report) + "\n")
-        Path(paths[state]).unlink()
+        (out / f"{state}.json").write_text(json.dumps(row, indent=1) + "\n")
+        (out / f"{state}-report.json").write_text(json.dumps(report) + "\n")
+        Path(path).unlink()
         print(json.dumps(row), f"{time.perf_counter() - t:.0f}s", flush=True)
 
 

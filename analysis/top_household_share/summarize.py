@@ -30,21 +30,24 @@ def main(folder):
     def net(r):
         return r["children_lifted"] - r["children_entering"]
 
-    def flagged(key="top_household_share", at_least=0):
-        return [r["state"] for r in rows if (r[key] or 0) > 0.5 and net(r) >= at_least]
+    def above_half(key="top_household_share"):
+        return [r for r in rows if r[key] > 0.5]
 
-    shares = [r["top_household_share"] for r in rows if r["top_household_share"] is not None]
+    # The dashboard shows the note unless the count of children rounds to zero.
+    noted = [r for r in above_half() if round(net(r)) != 0]
     print(json.dumps({
         **{k: rows[0][k] for k in STAMP[:3]},
         "run_dates_utc": sorted({r["run_date_utc"] for r in rows}),
         "net_children_lifted_51_states": round(sum(map(net, rows))),
-        "median_top_household_share": round(statistics.median(shares), 4),
-        "states_without_a_share": [r["state"] for r in rows if r["top_household_share"] is None],
+        "median_top_household_share": round(statistics.median(r["top_household_share"] for r in rows), 4),
         "median_sampled_households_lifting": statistics.median(r["sampled_households_lifting"] for r in rows),
-        "states_flagged": flagged(),
-        "states_flagged_counting_copies_apart": flagged("top_share_counting_copies_apart"),
+        "states_above_half": [r["state"] for r in above_half()],
+        "states_above_half_counting_copies_apart": [
+            r["state"] for r in above_half("top_share_counting_copies_apart")
+        ],
+        "states_with_the_note": [r["state"] for r in noted],
         "states_lifting_1000_or_more": sum(net(r) >= 1000 for r in rows),
-        "flagged_among_those": flagged(at_least=1000),
+        "with_the_note_among_those": sum(net(r) >= 1000 for r in noted),
     }, indent=1))
 
 
