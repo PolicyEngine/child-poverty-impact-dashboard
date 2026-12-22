@@ -109,6 +109,15 @@ export default function ReportBuilderPage() {
 
   // Running state
   const [isRunning, setIsRunning] = useState(false);
+  // Back can show this page as the browser kept it, with its run buttons still
+  // off from the report just made.
+  useEffect(() => {
+    const shown = (e: PageTransitionEvent) => {
+      if (e.persisted) setIsRunning(false);
+    };
+    window.addEventListener('pageshow', shown);
+    return () => window.removeEventListener('pageshow', shown);
+  }, []);
 
   // Animation
   const [isVisible, setIsVisible] = useState(false);

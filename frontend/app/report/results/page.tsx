@@ -24,7 +24,7 @@ export async function generateMetadata({
   // best-effort, so an unreachable store just yields the generic title.
   const shortRaw = params[SHORT_PARAM];
   const shortId = typeof shortRaw === 'string' ? shortRaw : undefined;
-  if (!config && shortId && process.env.NEXT_PUBLIC_MODAL_CPID_URL) {
+  if (!config && shortId && /^\w{1,20}$/.test(shortId) && process.env.NEXT_PUBLIC_MODAL_CPID_URL) {
     try {
       const resp = await fetch(
         `${process.env.NEXT_PUBLIC_MODAL_CPID_URL}/share/${encodeURIComponent(shortId)}`,

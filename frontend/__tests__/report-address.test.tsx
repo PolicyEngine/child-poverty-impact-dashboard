@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Page from '@/app/report/results/page';
 import { createShareLink, fetchShareLink } from '@/lib/modalApi';
-import { openReport, reloadOnReportLink } from '@/lib/report-address';
+import { reloadOnReportLink } from '@/lib/report-address';
 import { decodeReportConfig, encodeReportConfig } from '@/lib/share-link';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
@@ -119,6 +119,14 @@ describe('a report with a household', () => {
 });
 
 describe('a report with no household', () => {
+  it('names the tab when a label has extra spaces', async () => {
+    open(`${PATH}#c=${encodeReportConfig({ ...STATEWIDE, reformLabels: [' CTC  NY '] })}`);
+    // Without the fix, this never ends.
+    await show();
+    document.title = 'Report Results | Child Poverty Impact Dashboard';
+    await waitFor(() => expect(document.title).toMatch(/^Alabama \(2026\): CTC NY \|/));
+  });
+
   it('settles on a short link and names the tab', async () => {
     open(`${PATH}#c=${encodeReportConfig(STATEWIDE)}`);
     await show();
@@ -136,6 +144,22 @@ describe('a report with no household', () => {
   });
 });
 
+it.each([
+  ['its number is looked up', '#r=6'],
+  ['its short link is made', `#c=${encodeReportConfig(STATEWIDE)}`],
+])('leaves the next page alone when the visitor goes while %s', async (_label, opened) => {
+  const answers: (() => void)[] = [];
+  const late = <T,>(value: T) => new Promise<T>((done) => { answers.push(() => done(value)); });
+  vi.mocked(fetchShareLink).mockReturnValue(late(HOUSEHOLD));
+  vi.mocked(createShareLink).mockReturnValue(late('82'));
+  open(PATH + opened);
+  await show();
+  cleanup();
+  open('/report');
+  await act(async () => { answers.forEach((answer) => answer()); });
+  expect(address()).toBe('/report');
+});
+
 it("keeps the router's state, which Back needs", async () => {
   sessionStorage.setItem('reportConfig', JSON.stringify(HOUSEHOLD));
   window.history.replaceState({ __NA: true }, '', PATH);
@@ -151,10 +175,16 @@ describe('loads the page afresh', () => {
     return () => waitFor(() => expect(String(error.mock.lastCall)).toMatch(/navigation/));
   };
 
-  it('for a new report', async () => {
-    const loads = asked();
-    openReport(encodeReportConfig(HOUSEHOLD));
-    await loads();
+  it('for a new report, at the app\'s own path', async () => {
+    const assign = vi.fn();
+    vi.stubEnv('NEXT_PUBLIC_BASE_PATH', '/us/child-poverty-impact-dashboard');
+    vi.resetModules();
+    const { openReport } = await import('@/lib/report-address');
+    vi.stubGlobal('location', { assign });
+    openReport('abc');
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    expect(assign).toHaveBeenCalledWith(`${PATH}#c=abc`);
   });
 
   it('when another report link opens in the same tab', async () => {

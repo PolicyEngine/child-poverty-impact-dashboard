@@ -13,7 +13,9 @@ export interface TitledReport {
  * Name the tab after its report. Next writes the page's general title when it
  * finishes loading, which can be later, so put the report's back when it does.
  */
-export function keepTabTitle(title: string): () => void {
+export function keepTabTitle(text: string): () => void {
+  // The browser drops extra spaces from a title, so compare without them.
+  const title = text.replace(/[\t\n\f\r ]+/g, ' ').trim();
   const keep = () => {
     if (document.title !== title) document.title = title;
   };

@@ -350,6 +350,13 @@ export default function ReportResultsPage() {
       return true;
     };
 
+    // An answer can come after the visitor has left for another page, whose
+    // address must not get this report.
+    let left = false;
+    const leave = () => {
+      left = true;
+    };
+
     moveReportOutOfQuery();
     const search = reportParams();
 
@@ -361,7 +368,9 @@ export default function ReportResultsPage() {
     const settleShortUrl = (cfg: ReportConfig) => {
       if (cfg.household) return;
       createShareLink(cfg)
-        .then((id) => setReportParam(SHORT_PARAM, id))
+        .then((id) => {
+          if (!left) setReportParam(SHORT_PARAM, id);
+        })
         .catch(() => {
           // Long link keeps working; nothing to do.
         });
@@ -371,6 +380,7 @@ export default function ReportResultsPage() {
     const shortId = search.get(SHORT_PARAM);
     if (shortId) {
       fetchShareLink<ReportConfig>(shortId).then((fromStore) => {
+        if (left) return;
         if (fromStore && adopt(fromStore)) {
           sessionStorage.setItem('reportConfig', JSON.stringify(fromStore));
           // An older short link can lead to a household. The address then
@@ -387,7 +397,7 @@ export default function ReportResultsPage() {
         }
         setConfigReady(true);
       });
-      return;
+      return leave;
     }
 
     const encoded = search.get(SHARE_PARAM);
@@ -399,7 +409,7 @@ export default function ReportResultsPage() {
         sessionStorage.setItem('reportConfig', JSON.stringify(fromUrl));
         settleShortUrl(fromUrl);
         setConfigReady(true);
-        return;
+        return leave;
       }
       // A present-but-unreadable link is an ERROR, not a cue to show
       // whatever report this browser happened to view last: falling
@@ -437,6 +447,7 @@ export default function ReportResultsPage() {
     } finally {
       setConfigReady(true);
     }
+    return leave;
   }, []);
 
   useEffect(reloadOnReportLink, []);
