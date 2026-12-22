@@ -6,10 +6,25 @@ A specialized analytical interface for modeling and comparing policy reforms acr
 
 ### Policy Reforms
 
-Each reform below is wired end-to-end to a real PolicyEngine-US parameter,
-so selecting it produces an actual microsimulated impact. Options that
-don't yet map to a PE-US lever are not offered (no zero-impact placeholders).
+Custom federal credits start at current law for 2026, 2027 or 2028. The
+dashboard sends only changed parameters. A state match based on the current
+federal credit follows the change, subject to the state's own rules. A match
+based on an earlier year's schedule can stay the same. The
+[federal credit reference](frontend/FEDERAL_CREDITS.md) lists every control,
+its PolicyEngine parameter and its default for each year.
 
+- **Custom federal CTC** replaces either CTC preset (the 2021 expansion or
+  the American Family Act). Set the annual amount per child, oldest eligible
+  age, earnings threshold, phase-in rate, refundable maximum, phase-out
+  thresholds by filing status and phase-out rate. Full refundability removes
+  the earnings test and refund cap. The base credit has one child amount.
+  The model's separate under-six amount requires the 2021 phase-out rules.
+- **Custom federal EITC** replaces the Tax Cuts for Workers Act and Working
+  Parents Tax Relief Act presets, which can also be used together. Set the
+  maximum, phase-in rate, phase-out start and phase-out rate separately for
+  zero, one, two or three or more qualifying children. Joint filers keep
+  their current-law addition to the phase-out start. The age limits apply
+  to workers without qualifying children, including students.
 - **Restore 2021 expanded CTC** (federal): $3,600 for children under 6,
   $3,000 for ages 6–17, fully refundable, with the ARPA phase-out
   structure (`gov.irs.credits.ctc.amount.arpa`,
@@ -30,13 +45,15 @@ don't yet map to a PE-US lever are not offered (no zero-impact placeholders).
 - **State EITC** (40 states + DC): adjustable match rate as a percentage
   of the federal EITC; creates, expands, or converts-to-refundable
   depending on the state's current law.
-- **State CTC** (current law, 14 states): when the selected state has a
+- **State CTC** controls vary by state. When the selected state has a
   Child Tax Credit, its existing parameters — credit amount, age limit,
   and phase-out (threshold(s)/rate) — appear as typed input boxes so the
   credit can be modified. Only parameters you change from current law are
   sent, so an unmodified selection is a no-op.
-  - Flat-amount: **CA** (young-child), **DC**, **GA**, **IL** (% of state
-    EITC), **MD**, **MN**, **OR**, **UT**, **VT**.
+  - **OK** uses the larger of its federal CTC and dependent care credit
+    matches. **IL** bases its credit on the state EITC.
+  - **CA** (young children), **GA**, **MD**, **MN**, **OR**, **UT** and **VT**
+    have flat amounts.
   - Income-bracketed amount (per-tier inputs): **CO**, **NE**, **NJ**, **NM**.
   - **NY** (Empire State Child Credit): by-age amounts + phase-out by
     filing status. Its 2025–2027 structure reverts after 2027, so for
@@ -44,12 +61,10 @@ don't yet map to a PE-US lever are not offered (no zero-impact placeholders).
     age-based credit, off reverts to the regular 33%-of-federal credit.
 
   States with no current-law CTC can use the federal child allowance above
-  instead. (Excluded: NC — repealed; WV — its credit is for seniors, not
-  children; ID — dormant; OK — childcare hybrid.)
+  instead. DC and Idaho have options to restore expired or repealed credits.
 
 **Fully wired**: SNAP reforms (gross income limit, net income test,
 minimum benefit, earned-income deduction) are live, adjustable levers.
-The 50% federal EITC expansion remains greyed out pending a PE-US lever.
 
 ### Results Display
 - Fiscal costs (federal and state)

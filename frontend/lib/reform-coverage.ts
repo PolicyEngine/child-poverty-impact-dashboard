@@ -86,20 +86,16 @@ export function editedParamValues(option: ReformOption): ParamValues {
   };
 }
 
-/** Params whose INCREASE makes the reform less generous: phase-out /
- *  reduction speeds. Everything else numeric (amounts, rates, matches,
- *  thresholds, phase-out starts/widths, age limits) is more generous when
- *  raised. Toggles are direction-ambiguous (repeal switches, structure
- *  flips), so the generosity bump never touches them. */
-function reducesGenerosityWhenRaised(name: string): boolean {
+/** Hold phase-out and reduction speeds fixed in the generosity check. */
+function isReductionSpeed(name: string): boolean {
   return (
     /(phase.?out|reduction)/i.test(name) &&
-    /(rate|step|increment)/i.test(name)
+    /(?:^|_)(rate|step|increment)/i.test(name)
   );
 }
 
 /** A strictly-MORE-GENEROUS edit for an option: every numeric param bumped
- *  up one step (clamped to its max), phase-out speeds and toggles held at
+ *  one step toward more generous rules, phase-out speeds and toggles held at
  *  their defaults. Returns ``null`` when no param can be bumped (toggle-only
  *  or non-configurable options) — those options get no behavior entry and
  *  are listed in the behavior test's skip report instead.
@@ -115,11 +111,20 @@ export function generosityParamValues(
   let bumped = false;
   const values: Record<string, number> = {};
   for (const p of params) {
-    if (p.control === 'toggle' || reducesGenerosityWhenRaised(p.name)) {
+    if (p.control === 'toggle' || isReductionSpeed(p.name)) {
       values[p.name] = p.default_value;
       continue;
     }
-    if (p.default_value < p.max_value) {
+    // Lowering the earnings floor or minimum age expands eligibility.
+    // Keep the CTC earnings controls active here: the single-edited
+    // case turns on full refundability, which bypasses all three.
+    if (
+      (option.id === 'federal_ctc_custom' && p.name === 'phase_in_threshold') ||
+      (option.id === 'federal_eitc_custom' && p.name === 'min_age')
+    ) {
+      values[p.name] = p.default_value - p.step;
+      bumped = true;
+    } else if (p.default_value < p.max_value) {
       values[p.name] = Math.min(p.max_value, p.default_value + p.step);
       bumped = true;
     } else {
