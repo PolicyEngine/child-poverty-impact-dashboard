@@ -1131,24 +1131,42 @@ def compute_household_sweep(payload: dict) -> dict:
 # --- statewide economy --------------------------------------------------
 
 
-def _household_net_lifts(age, person_weight, person_hh_id, pov_baseline, pov_reform):
+def _source_household_ids(hh_table, person_hh_id):
+    """Number each person's sampled household, so that its copies share a number.
+
+    The dataset can hold several copies of one survey household, each under
+    its own household_id. household_source_id is the survey's own number, so
+    it identifies a household only together with household_spine."""
+    import numpy as np
+    import pandas as pd
+
+    source = hh_table.groupby(
+        ["household_spine", "household_source_id"], sort=False, dropna=False
+    ).ngroup()
+    by_household = pd.Series(
+        source.to_numpy(), index=hh_table["household_id"].astype(np.int64)
+    )
+    return by_household.loc[person_hh_id].to_numpy()
+
+
+def _household_net_lifts(age, person_weight, person_household, pov_baseline, pov_reform):
     """Net children lifted per household with any child crossing the poverty line."""
     import numpy as np
 
     changed = (age < 18) & (pov_baseline != pov_reform)
     # Only changed children contribute. Those poor at baseline were lifted,
-    # and the others entered poverty. Household IDs need not be contiguous.
+    # and the others entered poverty. Household numbers need not be contiguous.
     signed_weights = person_weight[changed] * np.where(pov_baseline[changed], 1, -1)
-    _, household = np.unique(person_hh_id[changed], return_inverse=True)
+    _, household = np.unique(person_household[changed], return_inverse=True)
     return np.bincount(household, weights=signed_weights)
 
 
 def _top_household_share(
-    age, person_weight, person_hh_id, pov_baseline, pov_reform
+    age, person_weight, person_household, pov_baseline, pov_reform
 ) -> float | None:
     """Largest household share of net children lifted, possibly above one."""
     lifts = _household_net_lifts(
-        age, person_weight, person_hh_id, pov_baseline, pov_reform
+        age, person_weight, person_household, pov_baseline, pov_reform
     )
     net = lifts.sum()
     # A positive total implies at least one positive household contribution.
@@ -1606,6 +1624,10 @@ def compute_economy(payload: dict) -> dict:
 
     _log("distributional done")
 
+    # The slice's household table: source ids for top_household_share below,
+    # and districts.
+    hh_table = _dataset().household
+
     # ---- Congressional-district impacts. The ACS-local frame carries
     # each household's district (dataset column congressional_district_geoid,
     # 119th-Congress boundaries — the frame is calibrated to all 436 CD
@@ -1615,7 +1637,6 @@ def compute_economy(payload: dict) -> dict:
     # and the frontend geojson together at that point).
     district_rows: list = []
     try:
-        hh_table = _dataset().household
         geoid_raw = hh_table["congressional_district_geoid"].astype(str)
         # Normalize to 4-digit STATEFP+CD (e.g. '0639'; at-large '5600').
         hh_geoid_by_id = {
@@ -1821,7 +1842,11 @@ def compute_economy(payload: dict) -> dict:
             "children_entering": _entered(child_mask),
             "young_children_entering": _entered(young_child_mask),
             "top_household_share": _top_household_share(
-                age_arr, person_weight, bl["person_hh_id"], pov_bl_arr, pov_rf_arr
+                age_arr,
+                person_weight,
+                _source_household_ids(hh_table, bl["person_hh_id"]),
+                pov_bl_arr,
+                pov_rf_arr,
             ),
         },
         "districts": district_rows,

@@ -4,10 +4,14 @@ import ast
 from pathlib import Path
 
 import numpy as np
+import pandas as pd
 import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 from hypothesis.extra.numpy import arrays
+
+
+NAMES = ("_source_household_ids", "_household_net_lifts", "_top_household_share")
 
 
 def _load_helpers():
@@ -18,14 +22,14 @@ def _load_helpers():
         node
         for node in tree.body
         if isinstance(node, ast.FunctionDef)
-        and node.name in {"_household_net_lifts", "_top_household_share"}
+        and node.name in NAMES
     ]
     ns = {}
-    exec(compile(tree, str(path), "exec"), ns)  # noqa: S102 - only the two local helpers
-    return ns["_household_net_lifts"], ns["_top_household_share"]
+    exec(compile(tree, str(path), "exec"), ns)  # noqa: S102 - only the local helpers
+    return [ns[name] for name in NAMES]
 
 
-_household_net_lifts, _top_household_share = _load_helpers()
+_source_household_ids, _household_net_lifts, _top_household_share = _load_helpers()
 
 
 def _net_children_lifted(age, weight, baseline, reform):
@@ -58,6 +62,47 @@ def test_entries_can_cancel_lifts_or_make_share_exceed_one(entering, expected):
         np.array([False, True]),
     )
     assert share == expected
+
+
+def _table(ids, spines, sources):
+    return pd.DataFrame(
+        {
+            "household_id": ids,
+            "household_spine": spines,
+            "household_source_id": sources,
+        }
+    )
+
+
+def test_copies_of_one_sampled_household_count_together():
+    # Households 30 and 10 copy CPS household 7. Household 20 is a different
+    # household that happens to carry the same number in the ACS.
+    table = _table([10, 20, 30], ["asec_puf", "acs_2024_1yr", "asec_puf"], [7, 7, 7])
+    ids = np.array([30, 20, 10, 30])
+    source = _source_household_ids(table, ids)
+    assert source[0] == source[2] == source[3] != source[1]
+
+    age, weight = np.array([4, 9, 2, 40]), np.array([3, 5, 4, 3])
+    before, after = np.ones(4, dtype=bool), np.zeros(4, dtype=bool)
+    assert _top_household_share(age, weight, ids, before, after) == pytest.approx(5 / 12)
+    assert _top_household_share(age, weight, source, before, after) == pytest.approx(7 / 12)
+
+
+def test_a_person_whose_household_is_not_in_the_table_is_an_error():
+    with pytest.raises(KeyError):
+        _source_household_ids(_table([1], ["asec_puf"], [7]), np.array([1, 2]))
+
+
+@given(st.lists(st.tuples(st.sampled_from("ab"), st.integers(0, 5)), min_size=1), st.data())
+def test_source_ids_match_exactly_when_survey_and_number_do(keys, data):
+    n = len(keys)
+    household = np.array(data.draw(st.permutations(range(100, 100 + n))))
+    table = _table(household, [k[0] for k in keys], [k[1] for k in keys])
+    rows = np.array(data.draw(st.lists(st.integers(0, n - 1), min_size=1)))
+    source = _source_household_ids(table, household[rows])
+    for i, a in zip(rows, source):
+        for j, b in zip(rows, source):
+            assert (a == b) == (keys[i] == keys[j])
 
 
 def test_no_reform():
