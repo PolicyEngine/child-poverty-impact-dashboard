@@ -70,7 +70,7 @@ jobs:
       # Keep policyengine-us, policyengine-core and spm-calculator in sync
       # with pyproject.toml and scripts/modal_cpid_endpoint.py.
       - name: Install policyengine-us (pinned to match Modal)
-        run: pip install "policyengine-us==2.147.3" "policyengine-core==3.49.19" "spm-calculator==1.1.0" pytest requests pyyaml
+        run: pip install "policyengine-us==2.147.3" "policyengine-core==3.49.19" "spm-calculator==1.1.0" pytest requests pyyaml fastapi httpx
       # Fast gate: resolve every option's parameter paths against pinned PE-US
       # (all entries) + a representative end-to-end compute per dispatch branch
       # + one behavioral (net-income-moves) check per option category
@@ -82,7 +82,7 @@ jobs:
       # The scorecard script and "Reform scores" workflow tests answer every HTTP
       # request with a fake, so they send nothing; they need requests and pyyaml.
       - name: Validate reform paths + representative computes + behavior + anchors + scorecard scripts
-        run: pytest tests/calculations/test_reform_computes.py tests/calculations/test_household_behavior.py tests/calculations/test_default_anchors.py tests/analysis/test_score_reforms_public_api.py tests/analysis/test_reform_scores_workflow.py tests/analysis/test_pe_us_drift.py tests/analysis/test_baseline_cache_coverage.py tests/calculations/test_household_poverty.py -q
+        run: pytest tests/calculations/test_reform_computes.py tests/calculations/test_household_behavior.py tests/calculations/test_default_anchors.py tests/analysis/test_score_reforms_public_api.py tests/analysis/test_reform_scores_workflow.py tests/analysis/test_pe_us_drift.py tests/analysis/test_baseline_cache_coverage.py tests/calculations/test_household_poverty.py tests/analysis/test_share_store.py -q
 
   reform-compute-full:
     name: Reform compute (full, shard ${{ matrix.shard }})

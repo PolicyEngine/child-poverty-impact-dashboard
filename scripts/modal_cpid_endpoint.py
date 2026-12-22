@@ -242,12 +242,18 @@ def _share_hash_canonical(config: dict):
     return strip_nulls(c)
 
 
+def _share_has_household(config: dict) -> bool:
+    """Whether a report config holds the household someone entered."""
+    return bool(config.get("household"))
+
+
 def _share_create(config: dict):
     """Store a share config under a short numeric id; returns it.
 
     Sequential ids by product choice — short memorable links (?r=6)
-    beat unguessability here; the stored configs are synthetic policy
-    scenarios, not personal data. The hash slug is still written and
+    beat unguessability here, so anyone can read a stored config by
+    counting. A config with a household holds personal data (ages,
+    income, family), so /share refuses it. The hash slug is still written and
     still resolves, so links minted while slugs were the default keep
     working. Deduped by canonicalized config hash (see
     _share_hash_canonical), so the same report always mints the same id.
@@ -294,7 +300,11 @@ def _share_create(config: dict):
 
 
 def _share_fetch(link_id: str):
-    """Config for a share slug (or a legacy numeric id), or None."""
+    """Config for a share slug or numeric id, or None.
+
+    Configs with a household were stored until /share began refusing them.
+    Those open only by slug, because anyone can count through the ids.
+    """
     cfg = _supabase_cfg()
     if cfg is None:
         return None
@@ -303,9 +313,8 @@ def _share_fetch(link_id: str):
         import requests
 
         ident = str(link_id).strip()
-        # Legacy links used the sequential integer primary key; new links
-        # use the hash slug. Both keep resolving.
-        field = "id" if ident.isdigit() else "slug"
+        by_id = ident.isdigit()
+        field = "id" if by_id else "slug"
         resp = requests.get(
             f"{url}/rest/v1/cpid_share_links",
             params={field: f"eq.{ident}", "select": "config"},
@@ -316,7 +325,10 @@ def _share_fetch(link_id: str):
             timeout=5,
         )
         rows = resp.json() if resp.ok else []
-        return rows[0]["config"] if rows else None
+        config = rows[0]["config"] if rows else None
+        if config and by_id and _share_has_household(config):
+            return None
+        return config
     except Exception:
         return None
 
@@ -1943,6 +1955,12 @@ def web():
         config = payload.get("config")
         if not isinstance(config, dict):
             raise HTTPException(status_code=422, detail="config required")
+        if _share_has_household(config):
+            # The page falls back to a long link that carries the config.
+            raise HTTPException(
+                status_code=422,
+                detail="A report with a household can't be stored.",
+            )
         link_id = _share_create(config)
         if link_id is None:
             raise HTTPException(
