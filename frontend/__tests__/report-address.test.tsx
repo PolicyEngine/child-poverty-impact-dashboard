@@ -172,7 +172,9 @@ it('asks the share service only for an id', async () => {
   const { fetchShareLink: fetchReal } =
     await vi.importActual<typeof import('@/lib/modalApi')>('@/lib/modalApi');
   vi.stubEnv('NEXT_PUBLIC_MODAL_CPID_URL', 'https://share.test');
-  const service = vi.fn(async () => new Response(JSON.stringify({ config: STATEWIDE })));
+  const service = vi.fn(
+    async (_url: string) => new Response(JSON.stringify({ config: STATEWIDE }))
+  );
   vi.stubGlobal('fetch', service);
   expect(await fetchReal('82')).toEqual(STATEWIDE);
   expect(await fetchReal('1a2b3c4d5e')).toEqual(STATEWIDE);
