@@ -44,4 +44,21 @@ describe.each([
     expect(screen.getByText('100')).toBeInTheDocument();
     expect(screen.queryByText(note) !== null).toBe(visible);
   });
+
+  it('shows no note when the count rounds to zero', async () => {
+    // Alaska's under-4 allowance on the October 2026 data: a near-zero weight.
+    vi.mocked(runEconomyOnModal).mockResolvedValue({
+      poverty: {
+        child_baseline_rate: 15,
+        child_reform_rate: 15,
+        children_lifted: 0.00004,
+        children_entering: 0,
+        top_household_share: 1,
+      },
+    } as EconomyImpactResult);
+    const results = await runAnalysisFromOptions('AK', 2026, []);
+    render(<Tab results={results} state="AK" year={2026} />);
+
+    expect(screen.queryByText(note)).toBeNull();
+  });
 });

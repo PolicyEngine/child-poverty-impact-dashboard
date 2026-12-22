@@ -109,11 +109,14 @@ interface TabProps {
   year: number;
 }
 
-function HouseholdShareNote({ share, className }: {
-  share?: number | null;
+function HouseholdShareNote({ impact, className }: {
+  impact: TabProps['results']['poverty_impact'];
   className: string;
 }) {
+  const share = impact.top_household_share;
   if (share == null || share <= 0.5) return null;
+  // The count beside the note reads 0, so there is no estimate to qualify.
+  if (Math.round(impact.children_lifted_out_of_poverty) === 0) return null;
 
   return (
     <p className={`${className} text-xs text-gray-500 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200`}>
@@ -162,7 +165,7 @@ export function StatewideOverview({ results, state, year }: TabProps) {
           }
           positive={poverty_impact.children_lifted_out_of_poverty > 0}
         />
-        <HouseholdShareNote share={poverty_impact.top_household_share} className="sm:col-span-2" />
+        <HouseholdShareNote impact={poverty_impact} className="sm:col-span-2" />
         <HeadlineCard
           label="Total cost"
           value={formatBillions(fiscal_cost.total_cost_billions).replace(/^\+/, '')}
@@ -231,7 +234,7 @@ export function StatewidePoverty({ results }: TabProps) {
             {Math.abs(Math.round(poverty_impact.children_lifted_out_of_poverty)).toLocaleString()}
           </p>
           <p className="text-xs text-gray-500 mt-1">Ages 0–17</p>
-          <HouseholdShareNote share={poverty_impact.top_household_share} className="mt-3" />
+          <HouseholdShareNote impact={poverty_impact} className="mt-3" />
         </div>
         <div className="rounded-lg p-6 border" style={{ backgroundColor: poverty_impact.young_children_lifted_out_of_poverty >= 0 ? `${COLORS.primaryDark}08` : '#4B556308', borderColor: poverty_impact.young_children_lifted_out_of_poverty >= 0 ? COLORS.primaryDark : '#4B5563' }}>
           <p className="text-sm text-gray-700 mb-2">
