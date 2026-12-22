@@ -167,7 +167,7 @@ export default function HomePage() {
                 </svg>
               }
               title="Model Policy Reforms"
-              description="Apply federal CTC and EITC presets, change SNAP rules, create a child allowance, and adjust the credits and exemptions available in each state."
+              description="Apply federal CTC and EITC presets, change SNAP rules, create a child allowance or universal basic income, and adjust the credits and exemptions available in each state."
             />
 
             <FeatureCard
@@ -246,8 +246,8 @@ export default function HomePage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 </svg>
               }
-              title="Child Allowance"
-              description="Per-child cash payments by age tier, with optional income phaseouts."
+              title="Child Allowance or Basic Income"
+              description="Cash payments per child by age tier, or to every person including adults, with optional income phaseouts."
             />
 
             <ReformCard

@@ -199,6 +199,7 @@ export default function ReportBuilderPage() {
           ...reformOptions.grocery_credit_options,
           ...reformOptions.snap_options,
           ...reformOptions.child_allowance_options,
+          ...reformOptions.basic_income_options,
           ...reformOptions.federal_options,
         ]
       : [];
@@ -352,6 +353,7 @@ export default function ReportBuilderPage() {
         ...reformOptions.grocery_credit_options,
         ...reformOptions.snap_options,
         ...reformOptions.child_allowance_options,
+        ...reformOptions.basic_income_options,
         ...reformOptions.federal_options,
       ]
     : [];

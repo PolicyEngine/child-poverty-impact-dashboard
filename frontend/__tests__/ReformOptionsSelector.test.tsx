@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import ReformOptionsSelector from '@/components/ReformOptionsSelector';
 import type { ReformOption, StateReformOptions } from '@/lib/household-types';
+import { getReformOptionsForState } from '@/lib/state-programs';
 
 const eitcOption: ReformOption = {
   id: 'ny_eitc',
@@ -36,6 +37,7 @@ const reformOptions: StateReformOptions = {
   grocery_credit_options: [],
   snap_options: [],
   child_allowance_options: [],
+  basic_income_options: [],
   federal_options: [],
 };
 
@@ -132,6 +134,24 @@ describe('ReformOptionsSelector', () => {
     fireEvent.click(screen.getByText('Child allowance'));
     // baby_bonus is dropped because child_allowance excludes it.
     expect(onSelectionChange).toHaveBeenCalledWith(['child_allowance']);
+  });
+
+  it('swaps the child allowance for the universal basic income', () => {
+    const onSelectionChange = vi.fn();
+    render(
+      <ReformOptionsSelector
+        stateCode="NV"
+        reformOptions={getReformOptionsForState('NV') as StateReformOptions}
+        selectedOptions={['child_allowance', 'snap_reform']}
+        onSelectionChange={onSelectionChange}
+      />,
+    );
+    fireEvent.click(screen.getByText('Basic Income'));
+    fireEvent.click(screen.getByText('Universal basic income'));
+    expect(onSelectionChange).toHaveBeenCalledWith([
+      'snap_reform',
+      'universal_basic_income',
+    ]);
   });
 
   it('renders an in-development option greyed-out and non-selectable', () => {

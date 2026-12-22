@@ -26,6 +26,7 @@ Category → test households (single parent, kids 3 and 8, varying earnings):
                        need binding tax; CA's zero-tax threshold is high)
 * ``snap_reform``      $15k and $30k (earned-income-deduction bump raises SNAP)
 * ``child_allowance``  $18k (universal payment)
+* ``universal_basic_income``  $18k, one adult and no children
 * ``id_grocery_credit`` $18k and $40k
 * federal switches     $18k and $35k
 
@@ -64,6 +65,7 @@ REPRESENTATIVE_IDS = [
     "ri_dependent_exemption",
     "snap_reform",
     "child_allowance",
+    "universal_basic_income",
     "id_grocery_credit",
     "federal_ctc_expanded",
 ]
@@ -82,6 +84,8 @@ def _category(option_id: str) -> str:
         return "snap"
     if option_id == "child_allowance":
         return "allowance"
+    if option_id == "universal_basic_income":
+        return "ubi"
     if option_id == "id_grocery_credit":
         return "grocery"
     return "federal"
@@ -93,6 +97,7 @@ _CATEGORY_INCOMES: dict[str, tuple[int, ...]] = {
     "depex": (80_000, 120_000),
     "snap": (15_000, 30_000),
     "allowance": (18_000,),
+    "ubi": (18_000,),
     "grocery": (18_000, 40_000),
     "federal": (18_000, 35_000),
 }
@@ -129,6 +134,9 @@ _STRUCTURALLY_UNAVAILABLE: dict[tuple[str, str], str] = {}
 # range sees hundreds of dollars.
 _CHILDLESS_OPTIONS: dict[str, tuple[int, ...]] = {
     "federal_tax_cuts_for_workers": (12_000, 16_000),
+    # Adults without children must be paid too; that is what separates it from
+    # the child allowance.
+    "universal_basic_income": (18_000,),
 }
 
 
@@ -289,6 +297,27 @@ _FULL = _sharded([e for e in _ENTRIES if e not in _REPRESENTATIVE])
 def test_option_moves_household(entry: dict) -> None:
     """Exhaustive: every configurable option's generosity bump must land."""
     _assert_raises_net_income(entry)
+
+
+def test_universal_basic_income_pays_by_age() -> None:
+    """Each person gets the amount for their age, adults included."""
+    entry = next(
+        e
+        for e in _ENTRIES
+        if e["ids"] == ["universal_basic_income"]
+    )
+    year = int(entry["year"])
+    amounts = (500, 500, 1_200, 1_200, 800)  # bands from 0, 6, 18, 25 and 65
+    paths = sorted(p for p in entry["reform"] if p.endswith("].amount"))
+    assert len(paths) == len(amounts)
+    reform = Reform.from_dict(
+        _build_core_reform_dict(dict(zip(paths, amounts)), year), country_id="us"
+    )
+    for age, paid in {0: 500, 17: 500, 18: 1_200, 64: 1_200, 65: 800}.items():
+        situation = _situation("NV", 0, year, childless=True)
+        situation["people"]["head"]["age"] = {str(year): age}
+        sim = Simulation(situation=situation, reform=reform)
+        assert float(sim.calculate("basic_income", year)[0]) == paid, age
 
 
 def _single_edited_entry(state: str, option_id: str) -> dict | None:

@@ -82,6 +82,15 @@ export default function AboutPage() {
             </p>
           </div>
           <div>
+            <h3 className="font-semibold text-gray-800">Universal Basic Income</h3>
+            <p className="text-gray-600">
+              Pay every person, including adults without children. Set separate amounts for
+              people under 18, ages 18 to 64, and 65 and older, with an optional income
+              phaseout. You can&apos;t combine it with the child allowance. Poverty results
+              still cover children only.
+            </p>
+          </div>
+          <div>
             <h3 className="font-semibold text-gray-800">State CTCs</h3>
             <p className="text-gray-600">
               Adjust the existing Child Tax Credits in 15 states, restore DC&apos;s
@@ -173,8 +182,8 @@ export default function AboutPage() {
           <p>
             <strong>Fiscal Cost:</strong> The cost is the change in federal income tax,
             state income tax, and benefit spending between current law and your reform.
-            The State total includes the child allowance, and the Federal total includes
-            other benefit changes. The cost tables leave out rows where neither the federal
+            The State total includes the child allowance and the universal basic income,
+            and the Federal total includes other benefit changes. The cost tables leave out rows where neither the federal
             nor the state change exceeds $1 million.
           </p>
         </div>

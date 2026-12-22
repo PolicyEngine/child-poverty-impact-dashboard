@@ -247,6 +247,32 @@ describe('Methodology page', () => {
     }
   });
 
+  it.each(YEARS)('describes the universal basic income in %i', (year) => {
+    expect(section('Universal Basic Income')).toBe(
+      'Pay every person, including adults without children. Set separate ' +
+        'amounts for people under 18, ages 18 to 64, and 65 and older, with ' +
+        "an optional income phaseout. You can't combine it with the child " +
+        'allowance. Poverty results still cover children only.',
+    );
+    for (const s of jurisdictions(year)) {
+      const [ubi, ...more] = picks(s.basic_income_options);
+      expect(more).toEqual([]);
+      for (const name of [
+        'child_amount',
+        'adult_amount',
+        'senior_amount',
+        'phaseout_enabled',
+      ]) {
+        expect(works(ubi, name, s, year), `${s.state_code} UBI ${name}`).toBe(
+          true,
+        );
+      }
+      const [allowance] = picks(s.child_allowance_options);
+      expect(ubi.exclusive_with).toEqual([allowance.id]);
+      expect(allowance.exclusive_with).toEqual([ubi.id]);
+    }
+  });
+
   it.each(YEARS)('describes the state CTC cards in %i', (year) => {
     const existing = names(2026, (s) => hasCtc(s) && ctcCard(s));
     expect(section('State CTCs')).toBe(

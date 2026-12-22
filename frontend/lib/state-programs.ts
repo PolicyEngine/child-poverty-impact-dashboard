@@ -615,6 +615,7 @@ export type ReformCategory =
   | 'federal_eitc'
   | 'snap'
   | 'child_allowance'
+  | 'basic_income'
   | 'state_grocery_credit';
 
 export interface AdjustableParameter {
@@ -669,6 +670,7 @@ export interface StateReformOptions {
   grocery_credit_options: ReformOption[];
   snap_options: ReformOption[];
   child_allowance_options: ReformOption[];
+  basic_income_options: ReformOption[];
   federal_options: ReformOption[];
 }
 
@@ -1221,6 +1223,94 @@ function buildDependentExemptionOptions(
   ];
 }
 
+/** The optional AGI phase-out shared by the two options that use the
+ *  ubi_center basic-income schedule (child allowance and universal basic
+ *  income). See applyBasicIncomePhaseOut in lib/reforms.ts. */
+function basicIncomePhaseOutParams(
+  toggleDescription: string,
+): AdjustableParameter[] {
+  return [
+    {
+      name: 'phaseout_enabled',
+      label: 'Phase out by income',
+      control: 'toggle',
+      min_value: 0,
+      max_value: 1,
+      default_value: 0,
+      step: 1,
+      unit: '',
+      description: toggleDescription,
+    },
+    {
+      name: 'phaseout_rate',
+      label: 'Phase-out rate',
+      depends_on: 'phaseout_enabled',
+      min_value: 0,
+      max_value: 50,
+      default_value: 5,
+      step: 1,
+      unit: '%',
+      description: 'Reduction per $1 of AGI above the threshold.',
+    },
+    {
+      name: 'phaseout_threshold_single',
+      label: 'Threshold (single)',
+      depends_on: 'phaseout_enabled',
+      min_value: 0,
+      max_value: 1000000,
+      default_value: 100000,
+      step: 5000,
+      unit: '$',
+      description: 'AGI where the phase-out begins for single filers.',
+    },
+    {
+      name: 'phaseout_threshold_hoh',
+      label: 'Threshold (head of household)',
+      depends_on: 'phaseout_enabled',
+      min_value: 0,
+      max_value: 1000000,
+      default_value: 100000,
+      step: 5000,
+      unit: '$',
+      description: 'AGI where the phase-out begins for heads of household.',
+    },
+    {
+      name: 'phaseout_threshold_separate',
+      label: 'Threshold (married filing separately)',
+      depends_on: 'phaseout_enabled',
+      min_value: 0,
+      max_value: 1000000,
+      default_value: 100000,
+      step: 5000,
+      unit: '$',
+      description:
+        'AGI where the phase-out begins for married-filing-separately.',
+    },
+    {
+      name: 'phaseout_threshold_joint',
+      label: 'Threshold (married filing jointly)',
+      depends_on: 'phaseout_enabled',
+      min_value: 0,
+      max_value: 1000000,
+      default_value: 200000,
+      step: 5000,
+      unit: '$',
+      description: 'AGI where the phase-out begins for joint filers.',
+    },
+    {
+      name: 'phaseout_threshold_surviving_spouse',
+      label: 'Threshold (surviving spouse)',
+      depends_on: 'phaseout_enabled',
+      min_value: 0,
+      max_value: 1000000,
+      default_value: 200000,
+      step: 5000,
+      unit: '$',
+      description: 'AGI where the phase-out begins for surviving spouses.',
+    },
+  ];
+}
+
 /** Federal, age-tiered unconditional child allowance, implemented through
  *  the ubi_center basic-income schedule (see lib/reforms.ts). Four tiers
  *  (under 1, ages 1–3, ages 4–5, ages 6 to an adjustable cutoff) that all
@@ -1236,6 +1326,7 @@ function buildChildAllowanceOptions(): ReformOption[] {
       category: 'child_allowance',
       is_configurable: true,
       creates_program: true,
+      exclusive_with: ['universal_basic_income'],
       adjustable_params: [
         {
           name: 'infant_amount',
@@ -1288,85 +1379,63 @@ function buildChildAllowanceOptions(): ReformOption[] {
           description:
             'People under this age are eligible (18 = children under 18). The oldest band runs from age 6 up to this cutoff.',
         },
+        ...basicIncomePhaseOutParams(
+          'Income-test the allowance (turns it into a CTC-style credit). Phases out against adjusted gross income (AGI) above the thresholds below.',
+        ),
+      ],
+    },
+  ];
+}
+
+/** Universal basic income: a payment to every person, adults included, through
+ *  the same ubi_center basic-income schedule as the child allowance. It keeps
+ *  the schedule's own age bands (under 18, 18-64, 65 and over), and the two
+ *  options exclude each other because they write the same parameters. */
+function buildBasicIncomeOptions(): ReformOption[] {
+  return [
+    {
+      id: 'universal_basic_income',
+      name: 'Universal basic income',
+      description:
+        'Annual cash payment to every person, including adults without children. Set the three amounts equal to pay everyone the same, or vary them by age. Payments to adults can lower child poverty by raising the income of the families children live in. The poverty results still cover children only.',
+      category: 'basic_income',
+      is_configurable: true,
+      creates_program: true,
+      exclusive_with: ['child_allowance'],
+      adjustable_params: [
         {
-          name: 'phaseout_enabled',
-          label: 'Phase out by income',
-          control: 'toggle',
+          name: 'child_amount',
+          label: 'Under 18',
           min_value: 0,
-          max_value: 1,
-          default_value: 0,
-          step: 1,
-          unit: '',
-          description:
-            'Income-test the allowance (turns it into a CTC-style credit). Phases out against adjusted gross income (AGI) above the thresholds below.',
-        },
-        {
-          name: 'phaseout_rate',
-          label: 'Phase-out rate',
-          depends_on: 'phaseout_enabled',
-          min_value: 0,
-          max_value: 50,
-          default_value: 5,
-          step: 1,
-          unit: '%',
-          description: 'Reduction per $1 of AGI above the threshold.',
-        },
-        {
-          name: 'phaseout_threshold_single',
-          label: 'Threshold (single)',
-          depends_on: 'phaseout_enabled',
-          min_value: 0,
-          max_value: 1000000,
-          default_value: 100000,
-          step: 5000,
+          max_value: 24000,
+          default_value: 1000,
+          step: 100,
           unit: '$',
-          description: 'AGI where the phase-out begins for single filers.',
+          description: 'Annual amount per person under age 18.',
         },
         {
-          name: 'phaseout_threshold_hoh',
-          label: 'Threshold (head of household)',
-          depends_on: 'phaseout_enabled',
+          name: 'adult_amount',
+          label: 'Ages 18–64',
           min_value: 0,
-          max_value: 1000000,
-          default_value: 100000,
-          step: 5000,
+          max_value: 24000,
+          default_value: 1000,
+          step: 100,
           unit: '$',
-          description: 'AGI where the phase-out begins for heads of household.',
+          description: 'Annual amount per person age 18 through 64.',
         },
         {
-          name: 'phaseout_threshold_separate',
-          label: 'Threshold (married filing separately)',
-          depends_on: 'phaseout_enabled',
+          name: 'senior_amount',
+          label: 'Ages 65+',
           min_value: 0,
-          max_value: 1000000,
-          default_value: 100000,
-          step: 5000,
+          max_value: 24000,
+          default_value: 1000,
+          step: 100,
           unit: '$',
-          description:
-            'AGI where the phase-out begins for married-filing-separately.',
+          description: 'Annual amount per person age 65 or older.',
         },
-        {
-          name: 'phaseout_threshold_joint',
-          label: 'Threshold (married filing jointly)',
-          depends_on: 'phaseout_enabled',
-          min_value: 0,
-          max_value: 1000000,
-          default_value: 200000,
-          step: 5000,
-          unit: '$',
-          description: 'AGI where the phase-out begins for joint filers.',
-        },
-        {
-          name: 'phaseout_threshold_surviving_spouse',
-          label: 'Threshold (surviving spouse)',
-          depends_on: 'phaseout_enabled',
-          min_value: 0,
-          max_value: 1000000,
-          default_value: 200000,
-          step: 5000,
-          unit: '$',
-          description: 'AGI where the phase-out begins for surviving spouses.',
-        },
+        ...basicIncomePhaseOutParams(
+          'Income-test the payment. Phases out against adjusted gross income (AGI) above the thresholds below. Leave this off for a universal payment.',
+        ),
       ],
     },
   ];
@@ -2829,6 +2898,7 @@ function withCurrentLawText(
     grocery_credit_options: fill(options.grocery_credit_options),
     snap_options: fill(options.snap_options),
     child_allowance_options: fill(options.child_allowance_options),
+    basic_income_options: fill(options.basic_income_options),
     federal_options: fill(options.federal_options),
   };
 }
@@ -2857,6 +2927,7 @@ function buildReformOptionsForState(
       grocery_credit_options: buildGroceryCreditOptions(stateCode),
       snap_options: buildSnapOptions(stateCode),
       child_allowance_options: buildChildAllowanceOptions(),
+      basic_income_options: buildBasicIncomeOptions(),
       federal_options: buildFederalOptions(stateCode),
     };
   }
@@ -2876,6 +2947,7 @@ function buildReformOptionsForState(
     grocery_credit_options: buildGroceryCreditOptions(programs.state_code),
     snap_options: buildSnapOptions(programs.state_code),
     child_allowance_options: buildChildAllowanceOptions(),
+    basic_income_options: buildBasicIncomeOptions(),
     federal_options: buildFederalOptions(programs.state_code),
   };
 }
