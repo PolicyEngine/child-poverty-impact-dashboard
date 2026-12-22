@@ -3,13 +3,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import ReportBuilderPage from '@/app/report/ReportClient';
 import { calculateImpact, runIncomeSweep } from '@/lib/household-api';
 import type { HouseholdInput } from '@/lib/household-types';
-import { decodeReportConfig, SHARE_PARAM } from '@/lib/share-link';
+import { openReport } from '@/lib/report-address';
+import { decodeReportConfig } from '@/lib/share-link';
 
-const { push, sweep } = vi.hoisted(() => ({
-  push: vi.fn(),
+const { sweep } = vi.hoisted(() => ({
   sweep: vi.fn(async () => ({ data_points: [{}] })),
 }));
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+vi.mock('@/lib/report-address', () => ({ openReport: vi.fn() }));
 vi.mock('@/lib/modalApi', () => ({
   modalConfigured: () => true,
   runHouseholdSweepOnModal: sweep,
@@ -51,14 +51,13 @@ it('shares only active federal edits and uses them for household results and the
   click('Continue');
   click('Run analysis');
 
-  const url = new URL(push.mock.calls[0][0], window.location.origin);
   const shared = decodeReportConfig<{
     selectedReforms: string[];
     parameterValues: Record<string, Record<string, number>>;
     reformLabels: string[];
     household: HouseholdInput;
     year: number;
-  }>(url.searchParams.get(SHARE_PARAM)!)!;
+  }>(vi.mocked(openReport).mock.lastCall![0])!;
   expect(shared).toEqual(JSON.parse(sessionStorage.getItem('reportConfig')!));
   expect(shared.year).toBe(2028);
   expect(shared.household.year).toBe(2028);
