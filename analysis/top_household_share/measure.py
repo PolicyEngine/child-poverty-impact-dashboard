@@ -13,6 +13,7 @@ release each result names is the one it was measured on.
 import argparse
 import importlib.util
 import json
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -35,6 +36,10 @@ REFORM = {
     f"{BI}[2].amount": 0,
     f"{BI}[3].amount": 0,
 }
+
+
+# The endpoint imports a module of its own from the same folder.
+sys.path.insert(0, str(ROOT / "scripts"))
 
 
 def load_script(name):

@@ -66,6 +66,7 @@ image = (
     # Cache-bust marker, and part of every results-cache and baseline-cache
     # key: bump it whenever the pins, the dataset or the compute code change.
     .env({"CPID_BUILD_REV": "2026-12-17b-pe-us-2.147.3+766b7c7"})
+    .add_local_python_source("number_inputs")
 )
 
 # Dataset: Build O of Microcosm's ACS-local arm (the dense local-area
@@ -571,6 +572,102 @@ def _baseline_for(state: str, year: int, dataset_factory, log=print) -> dict:
     return data
 
 
+# --- request numbers ----------------------------------------------------
+
+
+def _number(value, field: str):
+    """Return a request value as a finite number, or say which field isn't one."""
+    import math
+
+    from number_inputs import NumberInputError, parse_number_text
+
+    number = parse_number_text(value) if isinstance(value, str) else value
+    try:
+        finite = math.isfinite(number)
+    except (TypeError, OverflowError):
+        finite = False
+    if not finite:
+        raise NumberInputError(f"`{field}` must be a number.")
+    return number
+
+
+def _read_reform(reform, field: str) -> dict:
+    """Return a request's reform with its values as numbers and its dates checked."""
+    from number_inputs import NumberInputError
+
+    if not isinstance(reform, dict):
+        raise NumberInputError(f"`{field}` must hold parameters and their values.")
+    read: dict = {}
+    for path, spec in reform.items():
+        name = f"{field}/{path}"
+        if not isinstance(spec, dict):
+            read[path] = _number(spec, name)
+            continue
+        # Loading the engine takes a moment, so only values given by date do it.
+        from policyengine_core.periods import period
+
+        try:
+            for dates in spec:
+                for date in dates.split("."):
+                    period(date)
+        except ValueError as error:
+            raise NumberInputError(
+                f"`{name}` must give its values by date, such as 2026-01-01."
+            ) from error
+        read[path] = {
+            dates: _number(value, f"{name}/{dates}") for dates, value in spec.items()
+        }
+    return read
+
+
+def _read_request(payload: dict) -> dict:
+    """Return a copy of a request with its year and reform values as numbers.
+
+    A field that isn't there is left to the job."""
+    read = dict(payload)
+    if "year" in payload:
+        read["year"] = _number(payload["year"], "year")
+    for field in ("reform", "dependent_exemption_reform"):
+        if payload.get(field):
+            read[field] = _read_reform(payload[field], field)
+    return read
+
+
+def _read_household_request(payload: dict) -> dict:
+    """Return a copy of a household request with its number inputs as numbers."""
+    from number_inputs import NumberInputError
+
+    read = _read_request(payload)
+    for field in ("income_range", "dependent_ages"):
+        if field in payload:
+            if not isinstance(payload[field], list):
+                raise NumberInputError(f"`{field}` must be a list of numbers.")
+            read[field] = [
+                _number(value, f"{field}/{index}")
+                for index, value in enumerate(payload[field])
+            ]
+
+    always = ["head_age"]
+    # A blank one of these counts as not given.
+    unless_blank = [
+        "self_employment_income",
+        "social_security",
+        "unemployment_compensation",
+        "taxable_pension_income",
+        "long_term_capital_gains",
+        "qualified_dividend_income",
+        "taxable_interest_income",
+    ]
+    if payload.get("married"):
+        always.append("spouse_employment_income")
+        unless_blank.append("spouse_age")
+    given = [field for field in always if field in payload]
+    given += [field for field in unless_blank if payload.get(field)]
+    for field in given:
+        read[field] = _number(payload[field], field)
+    return read
+
+
 def _build_core_reform_dict(reform: dict | None, year: int) -> dict | None:
     """Coerce the frontend's flat reform dict into the
     ``{param.path: {date: value}}`` shape PolicyEngine-core's
@@ -966,6 +1063,7 @@ def compute_household_sweep(payload: dict) -> dict:
     """Run a household income sweep on Modal."""
     import time
     import numpy as np
+    from number_inputs import read_number_inputs
     from policyengine_core.reforms import Reform
     from policyengine_us import Simulation
 
@@ -975,6 +1073,8 @@ def compute_household_sweep(payload: dict) -> dict:
         print(f"[{time.perf_counter() - t0:6.2f}s] {stage}", flush=True)
         _progress_put(stage)
 
+    # The result is stored under the request as it was sent.
+    sent, payload = payload, _read_household_request(payload)
     year = int(payload["year"])
     incomes = list(payload.get("income_range", []))
     if not incomes:
@@ -999,7 +1099,10 @@ def compute_household_sweep(payload: dict) -> dict:
 
     if len(incomes) == 1:
         # Single household point — no sweep.
-        situation = _build_household_situation(payload, incomes[0])
+        situation = read_number_inputs(
+            _build_household_situation(payload, incomes[0]),
+            Simulation.default_tax_benefit_system_instance,
+        )
         sim_b = Simulation(situation=situation, spm=HOUSEHOLD_SPM)
         sim_r = (
             Simulation(situation=situation, reform=reform, spm=HOUSEHOLD_SPM)
@@ -1024,8 +1127,11 @@ def compute_household_sweep(payload: dict) -> dict:
     else:
         # Vectorised sweep: ONE Simulation with an employment_income axis
         # computes every income point at once (≫ faster than per-point sims).
-        situation = _build_household_situation(
-            payload, 0.0, sweep=(incomes[0], incomes[-1], len(incomes))
+        situation = read_number_inputs(
+            _build_household_situation(
+                payload, 0.0, sweep=(incomes[0], incomes[-1], len(incomes))
+            ),
+            Simulation.default_tax_benefit_system_instance,
         )
         sim_b = Simulation(situation=situation, spm=HOUSEHOLD_SPM)
         sim_r = (
@@ -1135,7 +1241,7 @@ def compute_household_sweep(payload: dict) -> dict:
         "data_points": data_points,
         "baseline_data_points": baseline_data_points,
     }
-    _result_store_put("household", payload, result)
+    _result_store_put("household", sent, result)
     return result
 
 
@@ -1218,6 +1324,8 @@ def compute_economy(payload: dict) -> dict:
         print(f"[{time.perf_counter() - t0:6.2f}s] {stage}", flush=True)
         _progress_put(stage)
 
+    # The result is stored under the request as it was sent.
+    sent, payload = payload, _read_request(payload)
     year = int(payload["year"])
     state_code = payload.get("state")
     if not state_code:
@@ -1898,7 +2006,7 @@ def compute_economy(payload: dict) -> dict:
     # Stored reports don't expire. If the household table couldn't be read, this
     # one has no districts and no share, so leave the next request to try again.
     if hh_table is not None:
-        _result_store_put("economy", payload, result)
+        _result_store_put("economy", sent, result)
     return result
 
 
@@ -1973,6 +2081,9 @@ def warm_baselines(years: str = "2026", states: str = ""):
 def web():
     from fastapi import FastAPI, HTTPException
     from fastapi.middleware.cors import CORSMiddleware
+    from fastapi.responses import JSONResponse
+
+    from number_inputs import NumberInputError
 
     api = FastAPI()
     api.add_middleware(
@@ -1983,6 +2094,10 @@ def web():
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    @api.exception_handler(NumberInputError)
+    def number_input_error(request, error):
+        return JSONResponse({"detail": str(error)}, status_code=400)
 
     # NOTE: `payload: dict` (not a Pydantic model) — matches the
     # refundable-credit-conversion shape so FastAPI's body-vs-query
@@ -1998,6 +2113,7 @@ def web():
             # without recomputing. Upsert semantics make repeats cheap.
             _supabase_put(key, "economy", payload, cached)
             return {"job_id": f"cache:{key}"}
+        _read_request(payload)  # answers other text with a 400
         call = compute_economy.spawn(payload)
         return {"job_id": call.object_id}
 
@@ -2008,6 +2124,7 @@ def web():
         if cached is not None:
             _supabase_put(key, "household", payload, cached)
             return {"job_id": f"cache:{key}"}
+        _read_household_request(payload)  # answers other text with a 400
         call = compute_household_sweep.spawn(payload)
         return {"job_id": call.object_id}
 
@@ -2068,6 +2185,8 @@ def web():
             if stage:
                 return {"status": "computing", "stage": stage}
             return {"status": "computing"}
+        except NumberInputError:
+            raise
         except Exception as exc:
             return {"status": "error", "message": str(exc)}
 
