@@ -208,18 +208,19 @@ export default function AboutPage() {
             dashboard.
           </p>
           <p>
-            <strong>State child poverty:</strong> we compare each state&apos;s simulated child SPM rate with the 2023–25 average that
-            the Census Bureau publishes for that state from the Current Population
-            Survey. How closely the two match varies by state, and some states differ
-            substantially in either direction. For example, our 2026 rates exceed
-            Census&apos;s in Georgia, New Hampshire and the District of Columbia and
-            fall short of them in Louisiana, Mississippi and Hawaii. Our estimates for
-            2024, the middle of those years, run low: 10.5% nationally, against the
-            Census Bureau&apos;s 13.5%, and about 2.5 percentage points below its
-            state rates on average. At the median, our <em>2026</em> rates are
-            about 5% below the same state rates. The 2026 baselines apply 2026 law,
-            including the $2,200 Child Tax Credit, so policy changes since then also
-            affect the difference.
+            <strong>State child poverty:</strong> we compare each state&apos;s simulated
+            child SPM rate with the 2023–25 average that the Census Bureau publishes for
+            that state from the Current Population Survey. We don&apos;t fit our data to
+            poverty rates, and the two are measured differently. The Census Bureau
+            relies mainly on the income and benefits that families report to its survey.
+            We add income from tax records, calculate taxes and benefits from program
+            rules, and weight families to match published totals such as SNAP benefits.
+            For 2024, the middle of those years, we estimate that 10.5% of children
+            nationally are in SPM poverty, against 13.5% in the Census Bureau&apos;s
+            figures. The difference varies by state: our 2026 rates exceed the Census
+            Bureau&apos;s in Georgia, New Hampshire and the District of Columbia and fall
+            below them in Louisiana, Mississippi and Hawaii. The 2026 baselines also
+            apply 2026 law, including the $2,200 Child Tax Credit.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong> state EITC
@@ -252,15 +253,16 @@ export default function AboutPage() {
             the December 19, 2026 release of the same dataset, which is also weighted
             to the Census Bureau&apos;s population estimates by age in each state. The
             October release counted about 11% more children nationally than the Census
-            Bureau estimates, and the new one matches within 0.2% in every state. We
-            now estimate 2026 baseline child poverty at 12.8% nationally, down from
-            14.9% on the October release. Most states&apos; rates moved by more than a
-            percentage point, though in most of those states the change is within
-            sampling error. The typical state&apos;s 90% sampling margin is now about ±1.7
-            percentage points, down from ±5.0. For 2024, our state rates average 2.5
-            points below the Census Bureau&apos;s 2023–25 averages, against 1.2 points
-            on the October release. Reform costs and impacts changed too, so results
-            from before the update are not comparable.
+            Bureau estimates, and the new one matches within 0.2% in every state. Its
+            survey incomes come from 2023 to 2025, where the October release&apos;s
+            came from 2022 to 2024. We now estimate 2026 baseline child poverty at
+            12.8% nationally, down from 14.9% on the October release. For 2024, our
+            estimate fell from 12.4% to 10.5%, and the change in survey years accounts
+            for about 1.4 points of that. Most states&apos; 2026 rates moved by more
+            than a percentage point, though in most of those states the change is
+            within sampling error. The typical state&apos;s 90% sampling margin is now
+            about ±1.7 percentage points, down from ±5.0. Reform costs and impacts
+            changed too, so results from before the update are not comparable.
           </p>
         </div>
       </section>
