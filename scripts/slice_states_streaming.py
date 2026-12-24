@@ -4,7 +4,7 @@ A slice holds one state's households (by state_fips) and every person, tax
 unit, SPM unit, family and marital unit in them, weights unchanged, in the
 "table" format scripts/modal_cpid_endpoint.py reads. Numeric blocks are read
 in row chunks and object blocks whole, so all 51 states fit in a few passes
-on a free GitHub runner. The 19 December 2026 file (13.7 GB) peaked at 9.0
+on a free GitHub runner. The 19 December 2026 file (13.7 GB) peaked at 9.2
 GiB. Plain pandas / PyTables / numpy: no Modal, no policyengine-us.
 
     python scripts/slice_states_streaming.py NATIONAL.h5 --states ALL \
@@ -21,9 +21,10 @@ scripts/upload_state_slices.py puts the result on the Modal Volume.
 
 Rows, order, columns and values match what build_slices in
 scripts/build_populace_state_slices.py wrote for the October 2026 release
-(compared for WY, IN and CA), with one deliberate difference: a True/False
-column that has missing values keeps them missing (1.0 / 0.0 / NaN).
-build_slices cast such a column with astype(bool), which stores NaN as True.
+(compared for WY, IN and CA). That file has no object columns, which this
+script treats differently on purpose: a missing value stays missing, where
+build_slices stores it as True, False or text, and 0/1 codes stay numbers,
+where build_slices stores them as True/False.
 """
 
 from __future__ import annotations
@@ -36,6 +37,8 @@ import os
 import resource
 import sys
 import time
+from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 
 import numpy as np
@@ -81,10 +84,12 @@ def peak_rss_gib() -> float:
 
 # --- normalization -------------------------------------------------------
 # Spine bookkeeping columns (source ids and the like) load as mixed-dtype
-# objects that HDF "table" format refuses to save. Every object column
-# becomes str, and True/False ones become bool, or 1.0 / 0.0 / NaN when some
-# values are missing. Missing values stay missing in every case. Bytes are
-# decoded, not str()-ed. This runs over whole national object blocks, so the
+# objects that HDF "table" format refuses to save. A column of only True and
+# False becomes bool. One that holds nothing but True, False, 1 and 0, or has
+# missing values among them, becomes 1.0 / 0.0 / NaN, never text: a model
+# input stored as the text "0.0" fails to load, or reads as True. Any other
+# column becomes str, with bytes decoded, not str()-ed. Missing values stay
+# missing in every case. This runs over whole national object blocks, so the
 # choice of type is the same in every state.
 def _to_str(v):
     return v.decode("utf-8") if isinstance(v, bytes) else str(v)
@@ -95,13 +100,12 @@ def normalize_object_columns(df: pd.DataFrame) -> list:
     for col in df.columns:
         if df[col].dtype == object:
             missing = df[col].isna()
-            # Real True/False values only: codes 0 and 1 equal False and True in
-            # Python, but they are text here like any other code.
-            if pd.api.types.infer_dtype(df[col], skipna=True) in ("boolean", "empty"):
-                if missing.any():
-                    df[col] = df[col].where(~missing, np.nan).astype(float)
-                else:
-                    df[col] = df[col].astype(bool)
+            values = df[col][~missing]
+            if set(values.unique()) <= {True, False}:  # 1 and 0 equal them
+                whole = not missing.any() and (
+                    pd.api.types.infer_dtype(values) in ("boolean", "empty")
+                )
+                df[col] = df[col].where(~missing, np.nan).astype(bool if whole else float)
             else:
                 df[col] = df[col].where(~missing, np.nan).map(_to_str, na_action="ignore")
             converted.append(col)
@@ -148,12 +152,14 @@ def _same_values(want: pd.Series, got: pd.Series) -> bool:
 def check_saved(file_path: str, frames: dict, rows: int = 50_000) -> None:
     """Read a slice back and compare every value with what was meant to be
     saved. The table format can change text without an error: it drops a
-    zero byte at the end, so two distinct ids can become one."""
+    zero byte at the end, so two distinct ids can become one. This proves the
+    slice for the pandas version in the report; pandas 3.0 reads the text "nan"
+    as missing from the same file."""
     with pd.HDFStore(file_path, "r") as f:
         for name in TABLE_NAMES:
             want = frames[name]
             if f.get_storer(name).nrows != len(want):
-                raise ValueError(f"{file_path}: {name} lost rows when saved")
+                raise ValueError(f"{file_path}: {name} lost or gained rows when saved")
             for a in range(0, len(want), rows):
                 got = f.select(name, start=a, stop=a + rows)
                 part = want.iloc[a:a + rows]
@@ -438,27 +444,42 @@ def plan_passes(counts: dict, states: list, max_households: int) -> list:
     return passes
 
 
+def in_fresh_process(fn, *args):
+    """Run fn(*args) in a new process, so its memory is returned afterwards.
+    A worker that is killed is an error here; multiprocessing.Pool would wait
+    for it forever."""
+    context = multiprocessing.get_context("spawn")
+    with ProcessPoolExecutor(max_workers=1, mp_context=context) as pool:
+        try:
+            return pool.submit(fn, *args).result()
+        except BrokenProcessPool as exc:
+            raise RuntimeError(
+                "a worker was killed, most likely for memory: lower --max-households"
+            ) from exc
+
+
 def cut_in_passes(path: str, states: list, out_dir: str, chunk_bytes: int,
                   max_households: int) -> dict:
-    """Cut the states pass by pass, each in a fresh process so its memory is
-    returned before the next, and merge the reports."""
+    """Cut the states pass by pass, each in a fresh process, and merge the
+    reports. Slices these states already have in out_dir are removed first, so
+    a failed run leaves none from an earlier file."""
+    for st in states:
+        Path(out_dir, f"{st}.h5").unlink(missing_ok=True)
     passes = plan_passes(household_counts(path), states, max_households)
     log(f"{len(states)} states in {len(passes)} passes: "
         + "; ".join(",".join(p) for p in passes))
     merged: dict = {"slices": {}, "passes": []}
-    context = multiprocessing.get_context("spawn")
-    with context.Pool(1, maxtasksperchild=1) as pool:
-        for group in passes:
-            report = pool.apply(cut, (path, group, out_dir, chunk_bytes))
-            merged["slices"].update(report["states"])
-            merged["passes"].append({
-                "states": group,
-                "seconds": report["seconds"],
-                "peak_rss_gib": report["peak_rss_gib"],
-            })
-            for key in ("coverage", "national_rows", "object_columns_normalized",
-                        "pandas", "tables", "numpy"):
-                merged[key] = report[key]
+    for group in passes:
+        report = in_fresh_process(cut, path, group, out_dir, chunk_bytes)
+        merged["slices"].update(report["states"])
+        merged["passes"].append({
+            "states": group,
+            "seconds": report["seconds"],
+            "peak_rss_gib": report["peak_rss_gib"],
+        })
+        for key in ("coverage", "national_rows", "object_columns_normalized",
+                    "pandas", "tables", "numpy"):
+            merged[key] = report[key]
     if set(merged["slices"]) != set(states):
         raise ValueError(f"missing slices: {sorted(set(states) - set(merged['slices']))}")
     if set(states) == set(STATE_FIPS):
@@ -477,7 +498,7 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True, help="output folder for <ST>.h5")
     p.add_argument("--chunk-mb", type=int, default=256, help="numeric rows per read, in MB")
     p.add_argument("--max-households", type=int, default=385_000,
-                   help="most sample households per pass (385,000 peaked at 9.0 GiB)")
+                   help="most sample households per pass (385,000 peaked at 9.2 GiB)")
     p.add_argument("--report", help="write the JSON report here")
     args = p.parse_args(argv)
     if args.states.strip().upper() == "ALL":

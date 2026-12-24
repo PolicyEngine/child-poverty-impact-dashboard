@@ -77,12 +77,24 @@ def check_on_volume(tag: str, file: str, want: str, folder: Path) -> None:
         raise RuntimeError(f"/{tag}/{file} on the Volume has sha256 {got}, not {want}")
 
 
+def check_tag_names_source(tag: str, source: dict) -> None:
+    """15dab735d-1219 must hold the build ...-15dab735d-20261219T..., so a
+    mistyped run id can't fill it with another release's slices."""
+    build, day = tag.split("-")
+    name = f"{source['revision']}/{source['file_path']}"
+    print(f"/{tag} is to hold slices of {name}", flush=True)
+    if not re.search(rf"-{build}-\d{{4}}{day}T", name):
+        raise RuntimeError(f"/{tag} does not name the file that was sliced: {name}")
+
+
 def upload(run_id: str, tag: str) -> None:
     with tempfile.TemporaryDirectory(prefix="state-slices-") as tmp:
         folder = Path(tmp)
         download_artifact(run_id, "slice-manifest", folder)
         manifest_path = folder / "manifest.json"
-        slices = json.loads(manifest_path.read_text())["slices"]
+        manifest = json.loads(manifest_path.read_text())
+        check_tag_names_source(tag, manifest["source_file"])
+        slices = manifest["slices"]
         if sorted(slices) != STATES:
             odd = sorted(set(slices) ^ set(STATES))
             raise RuntimeError(f"the manifest does not list the 51 states: {odd}")

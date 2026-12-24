@@ -35,9 +35,15 @@ class Fake:
         self.puts = []
         self.most_local_slices = 0
         self.corrupt_upload = None
-        self.manifest = json.dumps({"slices": {
-            s: {"sha256": hashlib.sha256(self.slices[f"{s}.h5"]).hexdigest()} for s in STATES
-        }}).encode()
+        self.manifest = json.dumps({
+            "source_file": {
+                "revision": "0" * 40,
+                "file_path": "releases/x/x-acs-local-abc1234-20270101T010203Z/x.h5",
+            },
+            "slices": {
+                s: {"sha256": hashlib.sha256(self.slices[f"{s}.h5"]).hexdigest()} for s in STATES
+            },
+        }).encode()
 
     def __call__(self, *args):
         if args[:3] == ("gh", "run", "download"):
@@ -157,6 +163,20 @@ def test_a_manifest_without_every_state_is_refused(fake):
     with pytest.raises(RuntimeError, match="does not list the 51 states"):
         uploader.upload("1", TAG)
     assert fake.puts == []
+
+
+@pytest.mark.parametrize("tag", ["abc1234-0102", "abc1235-0101", "0000000-0101"])
+def test_a_folder_named_for_another_release_is_refused(fake, tag):
+    with pytest.raises(RuntimeError, match="does not name the file that was sliced"):
+        uploader.upload("1", tag)
+    assert fake.puts == []
+
+
+def test_a_release_tag_can_name_the_source():
+    uploader.check_tag_names_source("766b7c7-1017", {
+        "revision": "populace-us-2024-buildo-acs-local-766b7c7-20261017T030317Z",
+        "file_path": "populace_us_2024_acs_local.h5",
+    })
 
 
 def test_a_complete_folder_is_never_added_to(fake):
