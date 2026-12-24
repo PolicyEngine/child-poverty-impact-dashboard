@@ -51,6 +51,7 @@ jobs:
       - name: Machine
         run: |
           date -u; nproc; free -g; swapon --show; df -h / /mnt
+          echo "systemd-oomd: $(systemctl is-active systemd-oomd 2>&1)"
           command -v /usr/bin/time || (sudo apt-get update -q && sudo apt-get install -y -q time)
       - name: Install slicer pins
         run: |
@@ -136,6 +137,7 @@ jobs:
       - name: Machine
         run: |
           date -u; nproc; free -g; swapon --show; df -h / /mnt
+          echo "systemd-oomd: $(systemctl is-active systemd-oomd 2>&1)"
           command -v /usr/bin/time || (sudo apt-get update -q && sudo apt-get install -y -q time)
       - name: Install backend pins
         run: |
@@ -174,6 +176,7 @@ jobs:
       - name: Machine
         run: |
           date -u; nproc; free -g; swapon --show; df -h / /mnt
+          echo "systemd-oomd: $(systemctl is-active systemd-oomd 2>&1)"
           command -v /usr/bin/time || (sudo apt-get update -q && sudo apt-get install -y -q time)
       - name: Install slicer pins
         run: |
@@ -237,6 +240,7 @@ jobs:
       - name: Machine
         run: |
           date -u; nproc; free -g; swapon --show; df -h / /mnt
+          echo "systemd-oomd: $(systemctl is-active systemd-oomd 2>&1)"
           command -v /usr/bin/time || (sudo apt-get update -q && sudo apt-get install -y -q time)
       - name: Install backend pins
         run: |
@@ -247,6 +251,18 @@ jobs:
         with:
           name: december-slice-${{ matrix.state }}
           path: slice
+      # Round 1 (run 51476546849): the December CA baseline ran out of memory
+      # on the 15 GiB runner (step killed after 7m51s, exit 143). This is the
+      # one retry: the same run with a 16 GB swapfile added first.
+      - name: Add 16 GB swap (CA retry after round 1's out-of-memory kill)
+        if: matrix.state == 'CA'
+        run: |
+          sudo fallocate -l 16G /mnt/swapfile-retry
+          sudo chmod 600 /mnt/swapfile-retry
+          sudo mkswap /mnt/swapfile-retry
+          sudo swapon /mnt/swapfile-retry
+          swapon --show; free -g; df -h /mnt
+          echo "systemd-oomd: $(systemctl is-active systemd-oomd 2>&1)"
       - name: Baseline 2026 through the endpoint's _load_slice and _compute_baseline
         env:
           SWAP_RETRY_GB: "16"

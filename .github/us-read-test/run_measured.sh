@@ -12,8 +12,15 @@ mkdir -p measure
 attempt() {
   local n="$1"; shift
   echo "::group::${label} attempt ${n}: $*"
+  # Memory trace in the step log every 20 s, so a run killed for memory
+  # still shows how far it got.
+  ( while sleep 20; do
+      echo "MEM $(date -u +%H:%M:%SZ) used_mb=$(free -m | awk '/^Mem:/{print $3}') avail_mb=$(free -m | awk '/^Mem:/{print $7}') swap_used_mb=$(free -m | awk '/^Swap:/{print $3}') max_proc_rss_mb=$(ps -eo rss= --sort=-rss | head -1 | awk '{printf "%d", $1/1024}')"
+    done ) &
+  local sampler=$!
   /usr/bin/time -v -o "measure/${label}.time${n}.txt" "$@" 2>&1 | tee "measure/${label}.log${n}.txt"
   local rc=${PIPESTATUS[0]}
+  kill "$sampler" 2>/dev/null
   echo "::endgroup::"
   local rss wall
   rss=$(awk -F': ' '/Maximum resident set size/ {print $2}' "measure/${label}.time${n}.txt")
