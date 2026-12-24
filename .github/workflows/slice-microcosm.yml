@@ -10,6 +10,9 @@
 name: Slice a Microcosm release
 
 on:
+  # Test-only trigger and inputs on this branch, never merged.
+  push:
+    branches: ["us-read-slicer-full-*"]
   workflow_dispatch:
     inputs:
       revision:
@@ -30,9 +33,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     env:
-      REVISION: ${{ inputs.revision }}
-      FILE_PATH: ${{ inputs.path }}
-      SHA256: ${{ inputs.sha256 }}
+      REVISION: 5d986da457223e7546cdee72e6d53ebf2aba4167
+      FILE_PATH: releases/microcosm-us-2024-local/populace-us-2024-buildo-acs-local-15dab735d-20261219T042828Z/microcosm_us_2024_acs_local.h5
+      SHA256: 27d7f9ce6ce1d9896cb68ad19b6f8a7462d0b297ef549f33b0a006d81f43f2ec
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
