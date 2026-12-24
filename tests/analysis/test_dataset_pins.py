@@ -84,3 +84,14 @@ def test_build_rev_names_the_slices_and_model_pin():
     rev = _build_rev(tree)
     assert rev.endswith("+" + _string(tree, "SLICE_TAG"))
     assert f"pe-us-{_pe_us_pin(tree)}+" in rev
+
+
+def test_pandas_is_pinned():
+    # Slices are checked by reading them back with one pandas version, so the
+    # backend has to read them with a named one too.
+    pins = [
+        node.value
+        for node in ast.walk(_tree())
+        if isinstance(node, ast.Constant) and str(node.value).startswith("pandas")
+    ]
+    assert len(pins) == 1 and re.fullmatch(r"pandas==\d+\.\d+\.\d+", pins[0]), pins
