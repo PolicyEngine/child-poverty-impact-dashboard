@@ -346,11 +346,13 @@ export default function AboutPage() {
             many homeowners, so property tax credits can come out too small.
           </li>
           <li>
-            <strong>Large Families and Tax-Record Incomes:</strong> Fewer children in the
-            dataset live in families with four or more children than the Census Bureau
-            counts, so results for families that size are less certain. Some incomes come
-            from a sample of 2015 tax returns that has been raised only to 2021 levels, so
-            they are probably too low.
+            <strong>Family Types and Tax-Record Incomes:</strong> In the dataset, about
+            42% of children live in homes without a married couple, against about 33% in
+            the Census Bureau&apos;s American Community Survey. Fewer children live in
+            families with four or more children than the Census Bureau counts. Results are
+            less certain for families that size and for credits that depend on marriage.
+            Some incomes come from a sample of 2015 tax returns that has been raised only
+            to 2021 levels, so they are probably too low.
           </li>
           <li>
             <strong>State-Level Precision:</strong> We compare state poverty{' '}

@@ -78,7 +78,9 @@ it('warns beside the rates, and beside the percentage that depends on them', asy
   expect(rates).toHaveTextContent(
     'Our survey weights probably make these rates too low in many states, including ' +
     'California and New York, and too high in Georgia. Compare them with the Census ' +
-    'Bureau’s Supplemental Poverty Measure rates. How we check our rates',
+    'Bureau’s Supplemental Poverty Measure rates. Our data also has too many children ' +
+    'in homes without a married couple, so results are less certain for credits that ' +
+    'depend on marriage. How we check our rates',
   );
   expect(screen.getByRole('link', { name: 'How we check our rates' }))
     .toHaveAttribute('href', '/about#validation-heading');

@@ -141,6 +141,8 @@ export function RateNote({ percentOnly = false, className = 'mt-3' }: {
       {percentOnly
         ? 'Where our rate is too low, the percentage change in child poverty can look too large.'
         : 'Compare them with the Census Bureau’s Supplemental Poverty Measure rates.'}{' '}
+      Our data also has too many children in homes without a married couple, so results
+      are less certain for credits that depend on marriage.{' '}
       <Link href="/about#validation-heading" className="underline">
         How we check our rates
       </Link>
