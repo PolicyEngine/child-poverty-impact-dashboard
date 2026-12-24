@@ -1,0 +1,95 @@
+# Cuts the dashboard's 51 state slices from a Microcosm ACS-local release on a
+# free GitHub runner. Run it from the Actions tab, or with:
+#
+#   gh workflow run slice-microcosm.yml -f revision=<Hugging Face commit or tag> \
+#     -f path=<file in policyengine/populace-us> -f sha256=<its sha256>
+#
+# It only reads public data and keeps the slices as this run's artifacts: one
+# per state (slice-<ST>) and slice-manifest. Nothing here can change the live
+# dashboard. scripts/upload_state_slices.py copies them to the Modal Volume.
+name: Slice a Microcosm release
+
+on:
+  workflow_dispatch:
+    inputs:
+      revision:
+        description: Hugging Face commit or tag of policyengine/populace-us
+        required: true
+      path:
+        description: The national file's path at that revision
+        required: true
+      sha256:
+        description: The national file's sha256, from the release's sha256sums.txt
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  slice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      REVISION: ${{ inputs.revision }}
+      FILE_PATH: ${{ inputs.path }}
+      SHA256: ${{ inputs.sha256 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      # Pinned: the same versions and input give byte-identical slices.
+      - run: pip install -q pandas==3.1.2 tables==3.11.1 numpy==2.4.6
+      - name: Download the national file and check its sha256
+        run: |
+          [[ "$SHA256" =~ ^[0-9a-f]{64}$ ]] || { echo "sha256 must be 64 lower-case hex digits"; exit 1; }
+          sudo mkdir -p /mnt/slicing && sudo chown "$USER" /mnt/slicing
+          # The December 2026 file and its slices needed 29 GB.
+          free=$(df --output=avail -B1G /mnt/slicing | tail -1 | tr -d ' ')
+          [ "$free" -ge 45 ] || { echo "only $free GB free on /mnt; need 45"; exit 1; }
+          curl -L --fail --silent --show-error --retry 5 --retry-delay 15 \
+            -o /mnt/slicing/national.h5 \
+            "https://huggingface.co/datasets/policyengine/populace-us/resolve/$REVISION/$FILE_PATH"
+          got=$(sha256sum /mnt/slicing/national.h5 | cut -d' ' -f1)
+          [ "$got" = "$SHA256" ] || { echo "sha256 is $got, not $SHA256"; exit 1; }
+      - name: Cut all 51 states
+        run: |
+          python scripts/slice_states_streaming.py /mnt/slicing/national.h5 \
+            --states ALL --out /mnt/slicing/out --report /mnt/slicing/slices.json
+          python - <<'PY'
+          import json, os
+          report = json.load(open("/mnt/slicing/slices.json"))
+          source = {k.lower(): os.environ[k] for k in ("REVISION", "FILE_PATH", "SHA256")}
+          manifest = {
+              "source_file": {"repo": "policyengine/populace-us", **source},
+              "cut_by": f"{os.environ['GITHUB_REPOSITORY']}@{os.environ['GITHUB_SHA']} "
+                        f"run {os.environ['GITHUB_RUN_ID']}",
+              **report,
+          }
+          json.dump(manifest, open("/mnt/slicing/manifest.json", "w"), indent=1)
+          PY
+      - uses: oven-sh/setup-bun@v2
+      - name: Get the artifact client
+        run: mkdir -p "$RUNNER_TEMP/artifact" && cd "$RUNNER_TEMP/artifact" && bun add @actions/artifact@2.3.2
+      - name: Upload one artifact per state
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const path = require('path')
+            const fs = require('fs')
+            const { DefaultArtifactClient } = require(
+              path.join(process.env.RUNNER_TEMP, 'artifact/node_modules/@actions/artifact'))
+            const client = new DefaultArtifactClient()
+            const options = { retentionDays: 14, compressionLevel: 1 }
+            const out = '/mnt/slicing/out'
+            const manifest = JSON.parse(fs.readFileSync('/mnt/slicing/manifest.json', 'utf8'))
+            const expected = Object.keys(manifest.slices).map(st => `${st}.h5`).sort()
+            const found = fs.readdirSync(out).sort()
+            if (expected.length !== 51 || JSON.stringify(expected) !== JSON.stringify(found)) {
+              throw new Error(`the manifest and the slices on disk differ: ${expected} / ${found}`)
+            }
+            for (const file of expected) {
+              await client.uploadArtifact(`slice-${path.parse(file).name}`, [path.join(out, file)], out, options)
+            }
+            // Last, so a manifest means every slice was uploaded.
+            await client.uploadArtifact('slice-manifest', ['/mnt/slicing/manifest.json'], '/mnt/slicing', options)
