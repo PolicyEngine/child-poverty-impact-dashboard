@@ -1,7 +1,7 @@
 # Test-only: branches us-read-*, never merged
 #
-# Why child poverty differs between the October and December files: per family
-# resources by part, both files, 2026, policyengine-us 2.147.3, on the slices of
+# Model reruns with pooled dollar amounts restated to 2024 (PolicyEngine/microcosm#944
+# and #1248), both files, 2024 and 2026, policyengine-us 2.147.3, on the slices of
 # run 51487199018. Public data only; no secrets, no Modal, at most nine runners.
 name: us-read why the two files differ
 
@@ -27,21 +27,21 @@ jobs:
   parts:
     name: parts (${{ matrix.name }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 240
+    timeout-minutes: 330
     strategy:
       fail-fast: false
       max-parallel: 9
       matrix:
         include:
-          - {name: y26-1, states: 'CA MO WI NM WV'}
-          - {name: y26-2, states: 'TX IN CO KS ID'}
-          - {name: y26-3, states: 'FL AZ SC NV NE'}
-          - {name: y26-4, states: 'NY TN AL UT HI AK'}
-          - {name: y26-5, states: 'PA MA MD IA MT WY'}
-          - {name: y26-6, states: 'IL WA MN MS NH VT'}
-          - {name: y26-7, states: 'OH NJ LA AR ME SD'}
-          - {name: y26-8, states: 'NC VA OR CT DC RI'}
-          - {name: y26-9, states: 'GA MI KY OK ND DE'}
+          - {name: aged-1, states: 'CA MO WI NM WV'}
+          - {name: aged-2, states: 'TX IN CO KS ID'}
+          - {name: aged-3, states: 'FL AZ SC NV NE'}
+          - {name: aged-4, states: 'NY TN AL UT HI AK'}
+          - {name: aged-5, states: 'PA MA MD IA MT WY'}
+          - {name: aged-6, states: 'IL WA MN MS NH VT'}
+          - {name: aged-7, states: 'OH NJ LA AR ME SD'}
+          - {name: aged-8, states: 'NC VA OR CT DC RI'}
+          - {name: aged-9, states: 'GA MI KY OK ND DE'}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -58,7 +58,7 @@ jobs:
             for f in october december; do
               rm -rf slice && mkdir slice
               gh run download "$SLICE_RUN" --repo "$GITHUB_REPOSITORY" -n "$f-slice-$st" -D slice || { rc=1; continue; }
-              /usr/bin/time -f "$st $f %es %MKB" "$RUNNER_TEMP/env/bin/python" .github/us-read-why/comp.py "slice/$st.h5" "out/${f}_$st.pkl.xz" 2026 2>&1 | grep -v 'WARNING\|^skip' | tee -a out/log.txt
+              /usr/bin/time -f "$st $f %es %MKB" "$RUNNER_TEMP/env/bin/python" .github/us-read-why/aged.py "slice/$st.h5" "out/${f}_$st.pkl.xz" 2024,2026 2>&1 | grep -v 'WARNING\|^skip' | tee -a out/log.txt
               [ -f "out/${f}_$st.pkl.xz" ] || rc=1
             done
           done
