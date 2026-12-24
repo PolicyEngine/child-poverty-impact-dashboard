@@ -43,6 +43,8 @@ app = modal.App("cpid-populace-slice-builder")
 # certified bytes; audits then run each candidate pin over the same slices.
 image = modal.Image.debian_slim(python_version="3.11").pip_install(
     "policyengine-us==2.2.1",
+    # The core of that date: 3.49.49 rejects a date in 2.2.1's parameters.
+    "policyengine-core==3.33.12",
     "numpy>=1.24.0",
     "pandas>=2.0.0",
     "huggingface_hub",
