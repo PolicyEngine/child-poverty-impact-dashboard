@@ -3,7 +3,7 @@ name: us-read homes by type
 
 on:
   push:
-    branches: ["us-read-homes-*"]
+    branches: ["us-read-flags-*"]
 
 permissions:
   contents: read
@@ -27,12 +27,12 @@ jobs:
             for f in october december; do
               rm -rf slice && mkdir slice
               gh run download 51487199018 --repo "$GITHUB_REPOSITORY" -n "$f-slice-$st" -D slice
-              "$RUNNER_TEMP/env/bin/python" .github/us-read-homes/homes.py "$f" "$st" "slice/$st.h5" "out/${f}_$st.csv"
+              "$RUNNER_TEMP/env/bin/python" .github/us-read-homes/homes.py "$f" "$st" "slice/$st.h5" "out/${f}_$st.pkl.xz"
             done
           done
-          tar -C out -cf - . | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out sealed/homes.bin .github/us-read-homes/public.pem
+          tar -C out -cf - . | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out sealed/flags.bin .github/us-read-homes/public.pem
       - uses: actions/upload-artifact@v4
         with:
-          name: sealed-homes
+          name: sealed-flags
           path: sealed
           retention-days: 30
