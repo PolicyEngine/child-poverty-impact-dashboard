@@ -87,19 +87,25 @@ def upload(run_id: str, tag: str) -> None:
             missing = [s for s in STATES if f"{s}.h5" not in present]
             if missing:
                 raise RuntimeError(f"/{tag} is marked complete but lacks {missing}")
-        for state in STATES:
-            entry, file = slices[state], f"{state}.h5"
-            if file not in present:
-                download_artifact(run_id, f"slice-{state}", folder)
-                local = folder / file
-                if sha256(local) != entry["sha256"]:
-                    raise RuntimeError(f"{file} does not match the run's manifest")
-                run("modal", "volume", "put", VOLUME, str(local), f"/{tag}/{file}")
-                local.unlink()
-            check_on_volume(tag, file, entry["sha256"], folder)
-            print(f"{state}: {'already there, ' if file in present else ''}ok", flush=True)
+        # Every slice already there first, so a folder another run began is
+        # refused before anything is added to it.
+        there = [s for s in STATES if f"{s}.h5" in present]
+        for state in there:
+            check_on_volume(tag, f"{state}.h5", slices[state]["sha256"], folder)
+            print(f"{state}: already there, ok", flush=True)
+        for state in (s for s in STATES if s not in there):
+            want, file = slices[state]["sha256"], f"{state}.h5"
+            download_artifact(run_id, f"slice-{state}", folder)
+            local = folder / file
+            if sha256(local) != want:
+                raise RuntimeError(f"{file} does not match the run's manifest")
+            run("modal", "volume", "put", VOLUME, str(local), f"/{tag}/{file}")
+            local.unlink()
+            check_on_volume(tag, file, want, folder)
+            print(f"{state}: ok", flush=True)
         if not complete:
             run("modal", "volume", "put", VOLUME, str(manifest_path), f"/{tag}/manifest.json")
+            check_on_volume(tag, "manifest.json", sha256(manifest_path), folder)
     print(f"/{tag} on {VOLUME} holds all {len(STATES)} slices from run {run_id}")
 
 

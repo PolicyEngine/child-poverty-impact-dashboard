@@ -10,18 +10,18 @@ GiB. Plain pandas / PyTables / numpy: no Modal, no policyengine-us.
     python scripts/slice_states_streaming.py NATIONAL.h5 --states ALL \
         --out slices --report manifest.json
 
-It raises if an id repeats, if a person's household or group is missing, if a
-group straddles a state boundary, if any state's table comes out empty, or if
-the 51 slices do not hold every national row exactly once. The report gives each slice's
-row counts and sha256. .github/workflows/slice-microcosm.yml runs it, and
+It raises if an id is missing or repeats, if a person's household or group is
+not in the file, if a group straddles a state boundary, if any state's table
+comes out empty, or if the 51 slices do not hold every national row exactly
+once. The report gives each slice's row counts and sha256.
+.github/workflows/slice-microcosm.yml runs it, and
 scripts/upload_state_slices.py puts the result on the Modal Volume.
 
 Rows, order, columns and values match what build_slices in
 scripts/build_populace_state_slices.py wrote for the October 2026 release
 (compared for WY, IN and CA), with one deliberate difference: a True/False
 column that has missing values keeps them missing (1.0 / 0.0 / NaN).
-build_slices cast such a column with astype(bool), which stores missing as
-True.
+build_slices cast such a column with astype(bool), which stores NaN as True.
 """
 
 from __future__ import annotations
@@ -210,6 +210,15 @@ def check_column_names(store: pd.HDFStore) -> None:
             seen[name] = entity
 
 
+def check_ids(ids: pd.Series, name: str) -> pd.Index:
+    """An entity's own ids: none missing, none repeated."""
+    if ids.isna().any():
+        raise ValueError(f"{name} is missing for {int(ids.isna().sum())} rows")
+    if not ids.is_unique:
+        raise ValueError(f"{name} repeats in the national file")
+    return pd.Index(ids)
+
+
 def _concat_rows(parts: list) -> pd.DataFrame:
     return pd.concat(parts, axis=0) if len(parts) > 1 else parts[0]
 
@@ -239,10 +248,7 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
                     sel[st].append(df[m])
         n_households = rd.nrows
         national_rows = {"household": n_households}
-        all_hh_ids = _concat_rows(all_hh_ids)
-        if not all_hh_ids.is_unique:
-            raise ValueError("household_id repeats in the national file")
-        known_hh_ids = pd.Index(all_hh_ids)
+        known_hh_ids = check_ids(_concat_rows(all_hh_ids), "household_id")
         for st in states:
             frames[st]["household"] = _concat_rows(sel[st])
         del rd, sel
@@ -257,7 +263,11 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
         hh_ids = {st: set(frames[st]["household"]["household_id"]) for st in states}
         sel = {st: [] for st in states}
         national_gid = {g: [] for g in GROUP_ENTITIES}
+        if "person_id" not in rd.items:
+            raise ValueError("the person table has no person_id")
+        person_ids = []
         for df in rd.chunks(chunk_bytes):
+            person_ids.append(df["person_id"].copy())
             orphans = int((~df["person_household_id"].isin(known_hh_ids)).sum())
             if orphans:
                 raise ValueError(f"{orphans} people belong to no household in the file")
@@ -268,6 +278,8 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
                 sel[st].append(df[df["person_household_id"].isin(hh_ids[st])])
         n_persons = rd.nrows
         national_rows["person"] = n_persons
+        check_ids(_concat_rows(person_ids), "person_id")
+        del person_ids
         for st in states:
             frames[st]["person"] = _concat_rows(sel[st])
         national_gid = {g: _concat_rows(v) for g, v in national_gid.items()}
@@ -298,10 +310,8 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
                 group_ids.append(df[f"{g}_id"].copy())
                 for st in states:
                     sel[st].append(df[df[f"{g}_id"].isin(ids[st])])
-            group_ids = _concat_rows(group_ids)
-            if not group_ids.is_unique:
-                raise ValueError(f"{g}_id repeats in the national file")
-            if not national_gid[g].isin(pd.Index(group_ids)).all():
+            known_ids = check_ids(_concat_rows(group_ids), f"{g}_id")
+            if not national_gid[g].isin(known_ids).all():
                 raise ValueError(f"some people belong to a {g} that is not in the file")
             for st in states:
                 frames[st][g] = _concat_rows(sel[st])

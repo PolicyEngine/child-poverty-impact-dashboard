@@ -99,11 +99,19 @@ def test_a_repeat_uploads_only_what_is_missing(fake):
     assert fake.puts == []
 
 
-def test_a_different_file_already_there_stops_the_run(fake):
-    fake.volume[f"/{TAG}/AK.h5"] = b"something else"
+@pytest.mark.parametrize("state", ["AK", "CA", "WY"])
+def test_a_folder_another_run_began_is_left_alone(fake, state):
+    fake.volume[f"/{TAG}/{state}.h5"] = b"something else"
     with pytest.raises(RuntimeError, match="on the Volume has sha256"):
         uploader.upload("1", TAG)
-    assert fake.volume[f"/{TAG}/AK.h5"] == b"something else"
+    assert fake.volume[f"/{TAG}/{state}.h5"] == b"something else"
+    assert fake.puts == []
+
+
+def test_a_damaged_manifest_upload_is_reported(fake):
+    fake.corrupt_upload = "manifest.json"
+    with pytest.raises(RuntimeError, match="manifest.json on the Volume has sha256"):
+        uploader.upload("1", TAG)
 
 
 def test_a_bad_download_is_never_uploaded(fake):

@@ -210,6 +210,32 @@ def _repeated_tax_unit_id(frames):
     frames["tax_unit"].loc[0, "tax_unit_id"] = frames["tax_unit"].loc[1, "tax_unit_id"]
 
 
+def _no_person_id(frames):
+    del frames["person"]["person_id"]
+
+
+def _repeated_person_id(frames):
+    frames["person"].loc[0, "person_id"] = frames["person"].loc[1, "person_id"]
+
+
+def _missing_tax_unit_ids(frames):
+    person, units = frames["person"], frames["tax_unit"]
+    gone = person.loc[person["person_household_id"].isin(_wy_ids(frames)), "person_tax_unit_id"]
+    units["tax_unit_id"] = units["tax_unit_id"].where(~units["tax_unit_id"].isin(gone))
+    person["person_tax_unit_id"] = person["person_tax_unit_id"].where(
+        ~person["person_tax_unit_id"].isin(gone)
+    )
+
+
+def _missing_household_id(frames):
+    hh, person = frames["household"], frames["person"]
+    gone = _wy_ids(frames).iloc[0]
+    hh["household_id"] = hh["household_id"].where(hh["household_id"] != gone)
+    person["person_household_id"] = person["person_household_id"].where(
+        person["person_household_id"] != gone
+    )
+
+
 def _name_in_two_tables(frames):
     frames["person"]["source_id"] = 1
 
@@ -222,6 +248,10 @@ def _name_in_two_tables(frames):
         (_orphan_person, "belong to no household"),
         (_no_wy_tax_units, "tax_unit that is not in the file"),
         (_repeated_tax_unit_id, "tax_unit_id repeats"),
+        (_no_person_id, "no person_id"),
+        (_repeated_person_id, "person_id repeats"),
+        (_missing_tax_unit_ids, "tax_unit_id is missing"),
+        (_missing_household_id, "household_id is missing"),
         (_name_in_two_tables, "source_id is in both household and person"),
     ],
 )

@@ -4,7 +4,7 @@ Modal Volume.
 For a new release, use .github/workflows/slice-microcosm.yml and
 scripts/upload_state_slices.py instead: they cut the same slices on a free
 GitHub runner. This script loads the national file whole, in 128 GiB on
-Modal, and stores a missing True/False value as True. It built the slices up
+Modal, and stores NaN in a True/False column as True. It built the slices up
 to October 2026 (766b7c7), and it holds the slice-against-national check.
 
 A statewide dashboard request only needs one state's households, but the
