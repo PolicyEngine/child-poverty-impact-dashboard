@@ -4,7 +4,7 @@ A slice holds one state's households (by state_fips) and every person, tax
 unit, SPM unit, family and marital unit in them, weights unchanged, in the
 "table" format scripts/modal_cpid_endpoint.py reads. Numeric blocks are read
 in row chunks and object blocks whole, so all 51 states fit in a few passes
-on a free GitHub runner. The 19 December 2026 file (13.7 GB) peaked at 8.9
+on a free GitHub runner. The 19 December 2026 file (13.7 GB) peaked at 9.0
 GiB. Plain pandas / PyTables / numpy: no Modal, no policyengine-us.
 
     python scripts/slice_states_streaming.py NATIONAL.h5 --states ALL \
@@ -12,8 +12,10 @@ GiB. Plain pandas / PyTables / numpy: no Modal, no policyengine-us.
 
 It raises if an id is missing or repeats, if a person's household or group is
 not in the file, if a group straddles a state boundary, if any state's table
-comes out empty, or if the 51 slices do not hold every national row exactly
-once. The report gives each slice's row counts and sha256.
+comes out empty, if a saved slice does not read back as what was selected, or
+if the 51 slices do not hold every national row exactly once. A slice gets its
+name only after it reads back right. The report gives each slice's row counts
+and sha256.
 .github/workflows/slice-microcosm.yml runs it, and
 scripts/upload_state_slices.py puts the result on the Modal Volume.
 
@@ -93,8 +95,9 @@ def normalize_object_columns(df: pd.DataFrame) -> list:
     for col in df.columns:
         if df[col].dtype == object:
             missing = df[col].isna()
-            uniques = set(df[col][~missing].unique())
-            if uniques <= {True, False}:
+            # Real True/False values only: codes 0 and 1 equal False and True in
+            # Python, but they are text here like any other code.
+            if pd.api.types.infer_dtype(df[col], skipna=True) in ("boolean", "empty"):
                 if missing.any():
                     df[col] = df[col].where(~missing, np.nan).astype(float)
                 else:
@@ -129,6 +132,36 @@ def save_single_year(file_path: str, frames: dict, time_period: int) -> None:
             index=False,
             track_times=False,
         )
+
+
+def _same_values(want: pd.Series, got: pd.Series) -> bool:
+    missing = want.isna().to_numpy()
+    if not np.array_equal(missing, got.isna().to_numpy()):
+        return False
+    if pd.api.types.is_numeric_dtype(want.dtype):  # bool included
+        a, b = want.to_numpy(), got.to_numpy()
+        return a.dtype == b.dtype and np.array_equal(a[~missing], b[~missing])
+    # As Python objects: numpy's fixed-width text ignores a trailing zero byte.
+    return want[~missing].tolist() == got[~missing].tolist()
+
+
+def check_saved(file_path: str, frames: dict, rows: int = 50_000) -> None:
+    """Read a slice back and compare every value with what was meant to be
+    saved. The table format can change text without an error: it drops a
+    zero byte at the end, so two distinct ids can become one."""
+    with pd.HDFStore(file_path, "r") as f:
+        for name in TABLE_NAMES:
+            want = frames[name]
+            if f.get_storer(name).nrows != len(want):
+                raise ValueError(f"{file_path}: {name} lost rows when saved")
+            for a in range(0, len(want), rows):
+                got = f.select(name, start=a, stop=a + rows)
+                part = want.iloc[a:a + rows]
+                if list(got.columns) != list(part.columns):
+                    raise ValueError(f"{file_path}: {name} columns changed when saved")
+                for col in part.columns:
+                    if not _same_values(part[col], got[col]):
+                        raise ValueError(f"{file_path}: {name}.{col} changed when saved")
 
 
 # --- reader --------------------------------------------------------------
@@ -340,7 +373,10 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
     for st in states:
         out = os.path.join(out_dir, f"{st}.h5")
         sliced = {k: v.reset_index(drop=True) for k, v in frames[st].items()}
-        save_single_year(out, sliced, SLICE_TIME_PERIOD)
+        partial = f"{out}.partial"
+        save_single_year(partial, sliced, SLICE_TIME_PERIOD)
+        check_saved(partial, sliced)
+        os.replace(partial, out)
         digest = hashlib.sha256()
         with open(out, "rb") as fh:
             for block in iter(lambda: fh.read(8 * 1024 * 1024), b""):
@@ -441,7 +477,7 @@ def main(argv=None) -> int:
     p.add_argument("--out", required=True, help="output folder for <ST>.h5")
     p.add_argument("--chunk-mb", type=int, default=256, help="numeric rows per read, in MB")
     p.add_argument("--max-households", type=int, default=385_000,
-                   help="most sample households per pass (385,000 peaked at 8.9 GiB)")
+                   help="most sample households per pass (385,000 peaked at 9.0 GiB)")
     p.add_argument("--report", help="write the JSON report here")
     args = p.parse_args(argv)
     if args.states.strip().upper() == "ALL":

@@ -276,6 +276,66 @@ def test_the_source_year_must_match(tmp_path, year, fails):
         slicer.cut(national, ["WY"], str(tmp_path / "out"), chunk_bytes=10**9)
 
 
+def _alaska_people(frames):
+    hh, person = frames["household"], frames["person"]
+    ak = hh.loc[hh["state_fips"] == slicer.STATE_FIPS["AK"], "household_id"]
+    return person.index[person["person_household_id"].isin(ak)]
+
+
+def test_ids_that_would_merge_when_saved_are_an_error(tmp_path):
+    frames = national_frames(seed=7)
+    first, second = _alaska_people(frames)[:2]
+    ids = frames["person"]["person_id"].astype(str).astype(object)
+    ids[first], ids[second] = "999999", "999999\0"
+    frames["person"]["person_id"] = ids
+    national = write_national(tmp_path / "national.h5", frames)
+    with pytest.raises(ValueError, match="person.person_id changed when saved"):
+        slicer.cut(national, ["AK"], str(tmp_path / "out"), chunk_bytes=10**9)
+    assert not (tmp_path / "out" / "AK.h5").exists()
+
+
+def test_text_that_looks_missing_stays_text(tmp_path):
+    frames = national_frames(seed=8)
+    label = pd.Series(["x"] * len(frames["person"]), dtype=object)
+    text, empty, missing = _alaska_people(frames)[:3]
+    label[text], label[empty], label[missing] = "nan", "", None
+    frames["person"]["label"] = label
+    national = write_national(tmp_path / "national.h5", frames)
+    slicer.cut(national, ["AK"], str(tmp_path / "out"), chunk_bytes=10**9)
+    got = pd.read_hdf(tmp_path / "out" / "AK.h5", "person")["label"]
+    assert got.isna().sum() == 1
+    assert sorted(got.dropna())[:2] == ["", "nan"]
+
+
+def test_check_saved_sees_one_changed_value(tmp_path):
+    frames = {n: pd.DataFrame({f"{n}_id": range(7), f"{n}_x": np.arange(7) / 3})
+              for n in slicer.TABLE_NAMES}
+    frames["person"].loc[3, "person_x"] = np.nan
+    path = str(tmp_path / "WY.h5")
+    slicer.save_single_year(path, frames, 2024)
+    slicer.check_saved(path, frames, rows=2)
+    for value in (0.0, 1.0000000001):
+        changed = {**frames, "person": frames["person"].copy()}
+        changed["person"].loc[3 if value == 0.0 else 6, "person_x"] = value
+        with pytest.raises(ValueError, match="person.person_x changed"):
+            slicer.check_saved(path, changed, rows=2)
+
+
+def test_codes_zero_and_one_are_not_booleans():
+    df = pd.DataFrame({
+        "code": pd.Series([0, 1, 1, 0], dtype=object),
+        "code_missing": pd.Series([0, None, 1, 0], dtype=object),
+        "mixed": pd.Series([True, 1, False, True], dtype=object),
+        "flag": pd.Series([True, False, None, np.bool_(True)], dtype=object),
+    })
+    slicer.normalize_object_columns(df)
+    assert df["code"].tolist() == ["0", "1", "1", "0"]
+    assert df["code_missing"].isna().tolist() == [False, True, False, False]
+    assert df["code_missing"].dropna().tolist() == ["0", "1", "0"]
+    assert df["mixed"].tolist() == ["True", "1", "False", "True"]
+    assert df["flag"].dtype == float and df["flag"].isna().sum() == 1
+
+
 def test_missing_object_values_stay_missing():
     df = pd.DataFrame({
         "flag": pd.Series([True, pd.NA, False, None], dtype=object),
