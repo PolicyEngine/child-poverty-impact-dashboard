@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import time
@@ -321,6 +322,51 @@ def test_check_saved_sees_one_changed_value(tmp_path):
             slicer.check_saved(path, changed, rows=2)
 
 
+@pytest.mark.parametrize(
+    "change, message",
+    [
+        (lambda p: p.iloc[:4], "person lost or gained rows"),
+        (lambda p: p.rename(columns={"person_x": "x"}), "person columns changed"),
+        (lambda p: p[["person_id"]], "person columns changed"),
+        (lambda p: p.assign(person_x=p["person_x"].where(p.index != 5)), "person_x changed"),
+        (lambda p: p.assign(person_x=p["person_x"].astype("float32")), "person_x changed"),
+        (lambda p: p.assign(person_id=p["person_id"].astype("int32")), "person_id changed"),
+    ],
+)
+def test_check_saved_sees_other_changes(tmp_path, change, message):
+    # Whole multiples of the piece size, so only the row count shows a lost end.
+    frames = {n: pd.DataFrame({f"{n}_id": range(6), f"{n}_x": np.arange(6) / 4})
+              for n in slicer.TABLE_NAMES}
+    path = str(tmp_path / "WY.h5")
+    slicer.save_single_year(path, frames, 2024)
+    with pytest.raises(ValueError, match=message):
+        slicer.check_saved(path, {**frames, "person": change(frames["person"])}, rows=2)
+
+
+def test_a_killed_worker_is_an_error():
+    assert slicer.in_fresh_process(len, "abc") == 3
+    with pytest.raises(RuntimeError, match="a worker was killed"):
+        slicer.in_fresh_process(os._exit, 9)
+
+
+def test_a_failed_run_leaves_no_slice_from_an_earlier_file(tmp_path):
+    def run(national):
+        return subprocess.run(
+            [sys.executable, str(SCRIPT), national, "--states", "WY,AK",
+             "--out", str(tmp_path / "out")],
+            capture_output=True, text=True,
+        )
+
+    assert run(write_national(tmp_path / "good.h5", national_frames(seed=9))).returncode == 0
+    assert len(list((tmp_path / "out").glob("*.h5"))) == 2
+    frames = national_frames(seed=10)
+    _orphan_person(frames)
+    failed = run(write_national(tmp_path / "bad.h5", frames))
+    assert failed.returncode != 0
+    assert "belong to no household" in failed.stderr
+    assert list((tmp_path / "out").glob("*.h5")) == []
+
+
 def test_codes_zero_and_one_are_not_booleans():
     df = pd.DataFrame({
         "code": pd.Series([0, 1, 1, 0], dtype=object),
@@ -329,11 +375,14 @@ def test_codes_zero_and_one_are_not_booleans():
         "flag": pd.Series([True, False, None, np.bool_(True)], dtype=object),
     })
     slicer.normalize_object_columns(df)
-    assert df["code"].tolist() == ["0", "1", "1", "0"]
+    # Numbers, not bool and not text: policyengine-us refuses the text "0.0"
+    # for a True/False input, and numpy reads any text as True.
+    assert set(df.dtypes) == {np.dtype(float)}
+    assert df["code"].tolist() == [0, 1, 1, 0]
     assert df["code_missing"].isna().tolist() == [False, True, False, False]
-    assert df["code_missing"].dropna().tolist() == ["0", "1", "0"]
-    assert df["mixed"].tolist() == ["True", "1", "False", "True"]
-    assert df["flag"].dtype == float and df["flag"].isna().sum() == 1
+    assert df["code_missing"].dropna().tolist() == [0, 1, 0]
+    assert df["mixed"].tolist() == [1, 1, 0, 1]
+    assert df["flag"].isna().tolist() == [False, False, True, False]
 
 
 def test_missing_object_values_stay_missing():
