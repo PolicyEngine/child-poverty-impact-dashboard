@@ -367,6 +367,23 @@ def test_a_failed_run_leaves_no_slice_from_an_earlier_file(tmp_path):
     assert list((tmp_path / "out").glob("*.h5")) == []
 
 
+def test_a_mistyped_input_costs_no_earlier_slice(tmp_path):
+    earlier = tmp_path / "VT.h5"
+    earlier.write_text("an earlier slice")
+    with pytest.raises(Exception):
+        slicer.cut_in_passes(str(tmp_path / "no-such-file.h5"), ["VT"], str(tmp_path),
+                             1 << 20, 1_000)
+    assert earlier.read_text() == "an earlier slice"
+
+
+def test_the_input_is_never_one_of_the_outputs(tmp_path):
+    national = tmp_path / "DC.h5"
+    national.write_text("the national file")
+    with pytest.raises(RuntimeError, match="would replace"):
+        slicer.cut_in_passes(str(national), ["DC"], str(tmp_path), 1 << 20, 1_000)
+    assert national.read_text() == "the national file"
+
+
 def test_codes_zero_and_one_are_not_booleans():
     df = pd.DataFrame({
         "code": pd.Series([0, 1, 1, 0], dtype=object),

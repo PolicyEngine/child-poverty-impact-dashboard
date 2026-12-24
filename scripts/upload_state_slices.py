@@ -83,7 +83,10 @@ def check_tag_names_source(tag: str, source: dict) -> None:
     build, day = tag.split("-")
     name = f"{source['revision']}/{source['file_path']}"
     print(f"/{tag} is to hold slices of {name}", flush=True)
-    if not re.search(rf"-{build}-\d{{4}}{day}T", name):
+    # The path decides when it names a build; the revision is often a bare commit.
+    names_build = re.search(r"-[0-9a-f]{7,}-\d{8}T", source["file_path"])
+    where = source["file_path"] if names_build else source["revision"]
+    if not re.search(rf"-{build}-\d{{4}}{day}T", where):
         raise RuntimeError(f"/{tag} does not name the file that was sliced: {name}")
 
 

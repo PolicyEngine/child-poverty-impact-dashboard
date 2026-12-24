@@ -116,11 +116,13 @@ Each report compares the reform with a current-law baseline that is the
 same for every report in a state and year. The backend stores those
 baselines on the `cpid-baseline-cache` Modal Volume, keyed by
 `CPID_BUILD_REV`, and builds only the reform simulation per report. A
-missing entry is computed on first use. After a deploy that bumps
-`CPID_BUILD_REV`, fill the cache for the default year:
+missing entry is computed on first use. Before a deploy that bumps
+`CPID_BUILD_REV`, fill the cache from the commit you are about to deploy.
+This runs in a temporary app, so it also tries the image and the slices
+without touching the live site:
 
 ```bash
-modal run scripts/modal_cpid_endpoint.py::warm_baselines
+modal run scripts/modal_cpid_endpoint.py::warm_baselines --years 2026,2027,2028
 ```
 
 CI checks everything against the pinned version, so it stays green while
