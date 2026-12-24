@@ -63,7 +63,7 @@ describe.each([
   });
 });
 
-it('warns about the starting rates beside them, and only there', async () => {
+it('warns beside the rates, and beside the percentage that depends on them', async () => {
   vi.mocked(runEconomyOnModal).mockResolvedValue({
     poverty: {
       child_baseline_rate: 15,
@@ -74,11 +74,16 @@ it('warns about the starting rates beside them, and only there', async () => {
   } as EconomyImpactResult);
   const results = await runAnalysisFromOptions('CA', 2026, []);
   const { unmount } = render(<StatewidePoverty results={results} state="CA" year={2026} />);
-  const warning = /baseline rates are probably too low in many states/;
-  expect(screen.getByText(warning)).toHaveTextContent("Census Bureau's published figure");
+  const rates = screen.getByText(/Our survey weights probably make these rates too low/);
+  expect(rates).toHaveTextContent(
+    'Our survey weights probably make these rates too low in many states, including ' +
+    'California and New York, and too high in Georgia. Compare them with the Census ' +
+    'Bureau’s Supplemental Poverty Measure rates. How we check our rates',
+  );
   expect(screen.getByRole('link', { name: 'How we check our rates' }))
     .toHaveAttribute('href', '/about#validation-heading');
   unmount();
   render(<StatewideOverview results={results} state="CA" year={2026} />);
-  expect(screen.queryByText(warning)).toBeNull();
+  expect(screen.getByText(/Our survey weights probably make child poverty rates too low/))
+    .toHaveTextContent('Where our rate is too low, the percentage change in child poverty can look too large.');
 });

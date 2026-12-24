@@ -126,14 +126,21 @@ function HouseholdShareNote({ impact, className }: {
   );
 }
 
-// The December 2026 release's weights lower the starting rate in most states
-// (see the Methodology page). Remove this when a release fixes the weights.
-function StartingRateNote() {
+// The December 2026 release's weights lower child poverty rates in most states
+// and raise Georgia's (see the Methodology page). Remove this when a release
+// fixes the weights. The Overview tab shows only a percentage of the baseline,
+// which a low baseline makes larger.
+export function RateNote({ percentOnly = false, className = 'mt-3' }: {
+  percentOnly?: boolean;
+  className?: string;
+}) {
   return (
-    <p className="mt-3 text-xs text-gray-500 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200">
-      The baseline rates are probably too low in many states, including California
-      and New York, because of how we weight survey families. For a state&apos;s
-      current rate, check the Census Bureau&apos;s published figure too.{' '}
+    <p className={`${className} text-xs text-gray-500 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200`}>
+      Our survey weights probably make {percentOnly ? 'child poverty' : 'these'} rates too
+      low in many states, including California and New York, and too high in Georgia.{' '}
+      {percentOnly
+        ? 'Where our rate is too low, the percentage change in child poverty can look too large.'
+        : 'Compare them with the Census Bureau’s Supplemental Poverty Measure rates.'}{' '}
       <Link href="/about#validation-heading" className="underline">
         How we check our rates
       </Link>
@@ -182,6 +189,7 @@ export function StatewideOverview({ results, state, year }: TabProps) {
           positive={poverty_impact.children_lifted_out_of_poverty > 0}
         />
         <HouseholdShareNote impact={poverty_impact} className="sm:col-span-2" />
+        <RateNote percentOnly className="sm:col-span-2" />
         <HeadlineCard
           label="Total cost"
           value={formatBillions(fiscal_cost.total_cost_billions).replace(/^\+/, '')}
@@ -325,7 +333,7 @@ export function StatewidePoverty({ results }: TabProps) {
             </tbody>
           </table>
         </div>
-        <StartingRateNote />
+        <RateNote />
       </div>
     </div>
   );

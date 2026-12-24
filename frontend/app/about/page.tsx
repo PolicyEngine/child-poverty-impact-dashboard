@@ -214,15 +214,16 @@ export default function AboutPage() {
             poverty rates, and the two are measured differently. Both estimates calculate
             taxes. For benefits such as SNAP, the Census Bureau relies mainly on what
             families report to its survey, while we calculate them from program rules
-            and weight families to match published totals. For 2024, the middle of those years, we estimate that 10.5% of children
-            nationally are in SPM poverty, against 13.5% in the Census Bureau&apos;s
-            figures. Our weights are part of the reason: with the Census Bureau&apos;s own
-            household weights, the same data would show higher rates nationally and in
-            most states, including California and New York. So our starting rates are
-            probably too low in many states. The difference varies by state: our 2026 rates exceed the Census
-            Bureau&apos;s in Georgia, New Hampshire and the District of Columbia and fall
-            below them in Louisiana, Mississippi and Hawaii. The 2026 baselines also
-            apply 2026 law, including the $2,200 Child Tax Credit.
+            and weight families to match published totals. For 2024, the middle of those
+            years, we estimate that 10.5% of children nationally are in SPM poverty,
+            against 13.5% in the Census Bureau&apos;s figures. Most of that gap comes from
+            our weights: with the Census Bureau&apos;s own household weights, the same data
+            would show higher rates nationally and in most states, including California and
+            New York, and a lower one in Georgia. So our rates are probably too low in many
+            states. The gap with the Census Bureau varies by state: our 2026 rates exceed
+            the Census Bureau&apos;s in Georgia, New Hampshire and the District of Columbia
+            and fall below them in Louisiana, Mississippi and Hawaii. The 2026 baselines
+            also apply 2026 law, including the $2,200 Child Tax Credit.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong> state EITC
@@ -258,9 +259,10 @@ export default function AboutPage() {
             Bureau estimates, and the new one matches within 0.2% in every state. Its
             Current Population Survey incomes come from 2023 to 2025, where the October
             release&apos;s came from 2022 to 2024. Neither release adjusts them to 2024.
-            We now estimate 2026 baseline child poverty at 12.8% nationally, leaving out
-            people in group quarters, down from 14.9% on the October release. That
-            change comes from the new data and its weights, not from a fall in poverty.
+            We now estimate 2026 baseline child poverty at 12.8% for
+            children in households nationally, down from 14.9% on the October release.
+            That change reflects new data and weights, not a fall in poverty or a
+            correction.
             Most states&apos; 2026 rates moved by more than a percentage point, though in
             most of those states the change is within sampling error. The typical
             state&apos;s 90% sampling margin is now about ±1.7 percentage points, down
@@ -346,8 +348,9 @@ export default function AboutPage() {
           <li>
             <strong>Large Families and Tax-Record Incomes:</strong> Fewer children in the
             dataset live in families with four or more children than the Census Bureau
-            counts, so credits that grow with family size can come out too small. Some
-            incomes come from a sample of 2021 tax returns and are still in 2021 dollars.
+            counts, so results for families that size are less certain. Some incomes come
+            from a sample of 2015 tax returns that has been raised only to 2021 levels, so
+            they are probably too low.
           </li>
           <li>
             <strong>State-Level Precision:</strong> We compare state poverty{' '}
