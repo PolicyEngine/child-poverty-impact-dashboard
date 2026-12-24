@@ -155,17 +155,18 @@ export default function AboutPage() {
             <a href="https://github.com/PolicyEngine/microcosm" className="text-pe-teal-500 hover:underline">Microcosm</a>,
             PolicyEngine&apos;s calibrated national microdata (
             <a href="https://huggingface.co/datasets/policyengine/populace-us" className="text-pe-teal-500 hover:underline">policyengine/populace-us</a>
-            ): about 1.6 million households on a hybrid survey spine (the CPS ASEC
+            ): about 1.9 million households on a hybrid survey spine (the CPS ASEC
             carrying detailed program and tax information, plus the 2024 American
-            Community Survey for local-area density), reweighted against roughly 4,800
-            administrative targets: the full IRS Statistics of Income surface by state
-            (including federal CTC, ACTC, and EITC amounts), USDA SNAP benefits and
-            caseloads, Medicaid enrollment, and state and congressional-district
-            populations. One file covers all 50 states and DC, pre-partitioned into
-            per-state slices so each analysis simulates exactly the selected
-            state&apos;s households. Both the dataset release and the PolicyEngine US
-            model version are pinned per deployment (shown at the backend&apos;s health
-            endpoint) and bumped deliberately.
+            Community Survey for local-area density), reweighted against roughly 17,900
+            administrative targets: the IRS Statistics of Income surface by state and
+            county (including federal CTC, ACTC, and EITC amounts), USDA SNAP benefits
+            and caseloads, Medicaid and ACA enrollment, Social Security Administration
+            benefits, and Census Bureau population counts by state (including by
+            age), county, and congressional district. One file covers all 50 states
+            and DC, pre-partitioned into per-state slices so each analysis simulates
+            exactly the selected state&apos;s households. Both the dataset release and
+            the PolicyEngine US model version are pinned per deployment (shown at the
+            backend&apos;s health endpoint) and bumped deliberately.
           </p>
           <p>
             <strong>Microsimulation:</strong> PolicyEngine&apos;s open-source tax-benefit
@@ -228,19 +229,30 @@ export default function AboutPage() {
           </p>
           <p>
             <strong>Dataset transition (August 2026):</strong> the dashboard moved from
-            an earlier 57,000-household file to the current 1.6-million-household
-            dataset with exactly-calibrated federal credit surfaces. Reform impacts
+            an earlier 57,000-household file to a 1.6-million-household dataset
+            with exactly-calibrated federal credit surfaces. Reform impacts
             changed with the recalibration, generally toward smaller, better-anchored
             poverty effects (the earlier file concentrated credit-responsive households
             too heavily), so results predating the switch are not comparable.
           </p>
           <p>
-            <strong>Data and model update (December 2026):</strong> the dashboard moved
-            to the October 2026 release of the same dataset and to PolicyEngine US
-            2.147.3. The updated model projects child poverty rising from 2024 to 2026,
-            where the earlier version held it flat, so 2026 baseline child poverty is
-            higher (14.9% nationally, up from 13.1%). Results from before the update
-            are not comparable.
+            <strong>Data and model update (mid-December 2026):</strong> the dashboard
+            moved to the October 2026 release of the same dataset and to PolicyEngine
+            US 2.147.3. The updated model projects child poverty rising from 2024 to
+            2026, where the earlier version held it flat, so 2026 baseline child
+            poverty is higher (14.9% nationally, up from 13.1%). Results from before
+            the update are not comparable.
+          </p>
+          <p>
+            <strong>Data update (late December 2026):</strong> the dashboard moved to
+            the December 19, 2026 release of the same dataset, which also calibrates
+            to the Census Bureau&apos;s population estimates by age in each state. Each
+            state&apos;s count of children now falls within 2% of the Census
+            Bureau&apos;s estimate for July 2024; the October release counted about 11%
+            more children nationally. We now estimate 2026 baseline child poverty at
+            12.8% nationally, down from 14.9% on the October release, and most states
+            moved by more than a percentage point. Results from before the update are
+            not comparable.
           </p>
         </div>
       </section>

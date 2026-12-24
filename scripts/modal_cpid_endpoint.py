@@ -65,25 +65,37 @@ image = (
     )
     # Cache-bust marker, and part of every results-cache and baseline-cache
     # key: bump it whenever the pins, the dataset or the compute code change.
-    .env({"CPID_BUILD_REV": "2026-12-17b-pe-us-2.147.3+766b7c7"})
+    .env({"CPID_BUILD_REV": "2026-12-23-pe-us-2.147.3+15dab735d-1219"})
     .add_local_python_source("number_inputs")
 )
 
-# Dataset: Build O of Microcosm's ACS-local arm (the dense local-area
-# artifact, released 2026-10-17): 1,586,908 households on a hybrid spine
-# (ASEC PUF + ACS 2024 1-yr), calibrated to 4,765 targets (IRS SOI by
-# state including the federal EITC and CTC, USDA FY2024 SNAP, Medicaid
-# enrollment, and state and congressional-district populations). Adopted
-# 2026-12 after the dataset-move comparison (state child SPM, child counts,
-# federal and state EITC checks, real-report timing). Pre-sliced into 51
+# Dataset: the 19 December 2026 county build of Microcosm's ACS-local arm
+# (the dense local-area artifact), the rebuild that adds microcosm#1531's
+# Census age targets by state. Calibrated to 17,878 targets on the county
+# row mapping (consumer_export.json). Adopted once it met the dashboard's
+# three bars: it passes Microcosm's release checks (28 of 28), every
+# state's under-18 count is within 2% of Census Vintage 2025 for July 2024,
+# and the median state's Kish effective sample is at least 331 (measured
+# 2026-12-23). The 18 December district build shares the hash 15dab735d,
+# so the slice folder carries the build date too. Pre-sliced into 51
 # per-state files on the cpid-populace-slices Volume
 # (scripts/build_populace_state_slices.py after a release bump). Slices are
 # exact partitions — no unit straddles a state boundary.
 MICROCOSM_REPO = "policyengine/populace-us"
-MICROCOSM_FILE = "populace_us_2024_acs_local.h5"
-MICROCOSM_RELEASE = "populace-us-2024-buildo-acs-local-766b7c7-20261017T030317Z"
-# Short tag used for the slice directory on the Volume.
-MICROCOSM_REVISION = "766b7c7"
+MICROCOSM_RELEASE = "populace-us-2024-buildo-acs-local-15dab735d-20261219T042828Z"
+# Since November 2026 the dataset keeps each build in its own folder
+# (listed in releases.json) rather than under a tag, so the file is
+# addressed by its path at the commit that published it.
+MICROCOSM_FILE = (
+    f"releases/microcosm-us-2024-local/{MICROCOSM_RELEASE}/"
+    "microcosm_us_2024_acs_local.h5"
+)
+MICROCOSM_HF_REVISION = "5d986da457223e7546cdee72e6d53ebf2aba4167"
+# Short hash of the build, for labels.
+MICROCOSM_REVISION = "15dab735d"
+# Slice directory on the Volume: /slices/{SLICE_TAG}/{ST}.h5. Set it
+# explicitly; never derive it from the hash, which two builds can share.
+SLICE_TAG = "15dab735d-1219"
 
 slices_volume = modal.Volume.from_name(
     "cpid-populace-slices", create_if_missing=True
@@ -391,13 +403,12 @@ def _progress_put(stage: str) -> None:
 def _state_slice_path(state: str) -> str:
     import os
 
-    path = f"/slices/{MICROCOSM_REVISION[:8]}/{state}.h5"
+    path = f"/slices/{SLICE_TAG}/{state}.h5"
     if not os.path.exists(path):
         raise RuntimeError(
-            f"No Microcosm slice for {state} at revision "
-            f"{MICROCOSM_REVISION[:8]} — run "
+            f"No Microcosm slice for {state} in /slices/{SLICE_TAG} — run "
             "`modal run scripts/build_populace_state_slices.py` after a "
-            "revision bump."
+            "release bump."
         )
     return path
 
@@ -406,8 +417,9 @@ def _load_slice(path: str):
     """Return a factory for the slice's dataset.
 
     policyengine-us 2.30.2 and later read parent_1_id/parent_2_id as inputs
-    and reject the blanks the Build O slices store. Blanks are filled with 0,
-    the variable's default and documented "unknown" value, in memory only:
+    and reject the blanks the October 2026 (766b7c7) slices store. Blanks are
+    filled with 0, the variable's default and documented "unknown" value, in
+    memory only (a slice with no blanks loads unchanged):
     the file on the Volume is never written. The dataset-move sweeps and timing
     runs used the same fill. Each call returns a fresh dataset over copies
     of the tables, so no simulation shares frames with another."""
@@ -1346,7 +1358,7 @@ def compute_economy(payload: dict) -> dict:
     reform = Reform.from_dict(reform_dict) if reform_dict else None
     _log(
         f"reform loaded (params={len(reform_dict) if reform_dict else 0}) "
-        f"on slice {state}@{MICROCOSM_REVISION[:8]}"
+        f"on slice {SLICE_TAG}/{state}"
     )
 
     # Current law comes from the baseline cache (computed on a miss), so the
@@ -2207,8 +2219,8 @@ def web():
             "ok": True,
             "policyengine_us": pe_us,
             "dataset": (
-                f"{MICROCOSM_REPO}/{MICROCOSM_FILE}@{MICROCOSM_REVISION[:8]}"
-                " (per-state slices)"
+                f"{MICROCOSM_REPO}/{MICROCOSM_FILE}@{MICROCOSM_HF_REVISION[:12]}"
+                f" (per-state slices {SLICE_TAG})"
             ),
             "dataset_release": MICROCOSM_RELEASE,
             "build_rev": os.environ.get("CPID_BUILD_REV"),
