@@ -332,9 +332,10 @@ export default function AboutPage() {
             interacting with SSI with caution.
           </li>
           <li>
-            <strong>Known Data Faults:</strong> Some children and other dependents
-            carry income that belongs to someone else, and many homeowners have no
-            recorded property tax, so property tax credits come out too small.
+            <strong>Family Income and Property Tax:</strong> The dataset can assign some
+            of a family&apos;s income to a child or other dependent. It records no
+            property tax for many homeowners, so property tax credits can come out too
+            small.
           </li>
           <li>
             <strong>State-Level Precision:</strong> We compare state poverty{' '}
