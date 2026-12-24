@@ -1,0 +1,232 @@
+# Test-only: branches us-read-*, never merged
+#
+# Runs the backend's own report code (PR 160's scripts/modal_cpid_endpoint.py,
+# whole) on the slices of run 51612895000, the files that would be uploaded:
+# starting figures for 2026 to 2028 in every state, one 2026 report in every
+# state, and four in Indiana. Public data only; no secrets, no Modal, nothing
+# written anywhere but this run's artifacts.
+name: us-read dashboard report on December slices
+
+on:
+  push:
+    branches: ["us-read-report-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  SLICE_RUN: "51612895000"
+  PINS: >-
+    policyengine-us==2.147.3 policyengine-core==3.49.19 spm-calculator==1.1.0 numpy==2.4.6 pandas==3.1.2 tables==3.11.1 microdf-python==1.5.12 huggingface_hub==2.8.0 fastapi==0.168.4 pydantic==2.14.4 certifi==2026.11.20
+
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    strategy:
+      matrix:
+        include:
+          - {state: WY, swap_gb: 16, free_disk: false}
+    env:
+      ST: ${{ matrix.state }}
+      SWAP_RETRY_GB: "16"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Machine and swap
+        run: |
+          mkdir -p measure results
+          command -v /usr/bin/time || (sudo apt-get update -q && sudo apt-get install -y -q time)
+          if [ "${{ matrix.free_disk }}" = true ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          fi
+          avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)
+          size=$(( ${{ matrix.swap_gb }} < avail - 25 ? ${{ matrix.swap_gb }} : avail - 25 ))
+          sudo fallocate -l ${size}G /mnt/swapfile-audit && sudo chmod 600 /mnt/swapfile-audit
+          sudo mkswap /mnt/swapfile-audit && sudo swapon /mnt/swapfile-audit
+          { date -u; nproc; free -g; swapon --show; } | tee measure/machine.txt
+          sudo mkdir -p /slices /baseline && sudo chown "$USER" /slices /baseline
+      - name: Environment
+        run: |
+          uv venv --python 3.11 "$RUNNER_TEMP/env"
+          VIRTUAL_ENV="$RUNNER_TEMP/env" uv pip install -q $PINS
+          VIRTUAL_ENV="$RUNNER_TEMP/env" uv pip freeze | tee measure/freeze.txt | grep -i -E "^(policyengine-us|policyengine-core|spm-calculator|pandas)=="
+      - uses: actions/download-artifact@v4
+        with:
+          name: slice-${{ matrix.state }}
+          path: /slices/15dab735d-1219
+          run-id: ${{ env.SLICE_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: slice-manifest
+          path: manifest
+          run-id: ${{ env.SLICE_RUN }}
+          github-token: ${{ github.token }}
+      - name: The slice is the one in the manifest
+        run: |
+          want=$(python3 -c "import json,os; print(json.load(open('manifest/manifest.json'))['slices'][os.environ['ST']]['sha256'])")
+          got=$(sha256sum /slices/15dab735d-1219/$ST.h5 | cut -d' ' -f1)
+          echo "$ST $got" | tee results/slice_sha256.txt
+          [ "$got" = "$want" ]
+      - name: Starting figures, 2026
+        run: bash .github/us-read-report/run_measured.sh warm-2026 "$RUNNER_TEMP/env/bin/python" .github/us-read-report/report_state.py warm $ST 2026 results/warm_2026.json
+      - name: Report, $2,000 per child under 4
+        if: ${{ !cancelled() }}
+        run: bash .github/us-read-report/run_measured.sh report-u4_2000_universal "$RUNNER_TEMP/env/bin/python" .github/us-read-report/report_state.py report $ST .github/us-read-report/payloads/u4_2000_universal.json results/report_u4_2000_universal.json
+      - name: The other three Indiana links
+        if: ${{ !cancelled() && matrix.state == 'IN' }}
+        run: |
+          for p in u4_2000_fedphaseout u4_4000_universal u4_4000_fedphaseout; do
+            bash .github/us-read-report/run_measured.sh report-$p "$RUNNER_TEMP/env/bin/python" .github/us-read-report/report_state.py report $ST .github/us-read-report/payloads/$p.json results/report_$p.json
+          done
+      - name: Starting figures, 2027 and 2028
+        if: ${{ !cancelled() }}
+        run: |
+          rc=0
+          for y in 2027 2028; do
+            bash .github/us-read-report/run_measured.sh warm-$y "$RUNNER_TEMP/env/bin/python" .github/us-read-report/report_state.py warm $ST $y results/warm_$y.json || rc=1
+          done
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: report-results-${{ matrix.state }}
+          path: |
+            results
+            measure
+          retention-days: 30
+
+  states:
+    needs: trial
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        include:
+          - {state: CA, swap_gb: 80, free_disk: true}
+          - {state: TX, swap_gb: 64, free_disk: true}
+          - {state: FL, swap_gb: 48, free_disk: true}
+          - {state: NY, swap_gb: 48, free_disk: true}
+          - {state: PA, swap_gb: 40, free_disk: true}
+          - {state: IL, swap_gb: 40, free_disk: true}
+          - {state: OH, swap_gb: 24, free_disk: false}
+          - {state: NC, swap_gb: 24, free_disk: false}
+          - {state: GA, swap_gb: 24, free_disk: false}
+          - {state: MI, swap_gb: 24, free_disk: false}
+          - {state: VA, swap_gb: 24, free_disk: false}
+          - {state: NJ, swap_gb: 24, free_disk: false}
+          - {state: WA, swap_gb: 24, free_disk: false}
+          - {state: MA, swap_gb: 24, free_disk: false}
+          - {state: TN, swap_gb: 24, free_disk: false}
+          - {state: AZ, swap_gb: 24, free_disk: false}
+          - {state: IN, swap_gb: 24, free_disk: false}
+          - {state: MO, swap_gb: 24, free_disk: false}
+          - {state: WI, swap_gb: 24, free_disk: false}
+          - {state: CO, swap_gb: 24, free_disk: false}
+          - {state: SC, swap_gb: 24, free_disk: false}
+          - {state: AL, swap_gb: 24, free_disk: false}
+          - {state: MD, swap_gb: 24, free_disk: false}
+          - {state: MN, swap_gb: 24, free_disk: false}
+          - {state: LA, swap_gb: 24, free_disk: false}
+          - {state: OR, swap_gb: 24, free_disk: false}
+          - {state: KY, swap_gb: 24, free_disk: false}
+          - {state: OK, swap_gb: 24, free_disk: false}
+          - {state: CT, swap_gb: 24, free_disk: false}
+          - {state: AR, swap_gb: 24, free_disk: false}
+          - {state: MS, swap_gb: 24, free_disk: false}
+          - {state: IA, swap_gb: 24, free_disk: false}
+          - {state: UT, swap_gb: 24, free_disk: false}
+          - {state: NV, swap_gb: 24, free_disk: false}
+          - {state: KS, swap_gb: 24, free_disk: false}
+          - {state: NM, swap_gb: 24, free_disk: false}
+          - {state: WV, swap_gb: 24, free_disk: false}
+          - {state: ID, swap_gb: 24, free_disk: false}
+          - {state: NE, swap_gb: 24, free_disk: false}
+          - {state: HI, swap_gb: 24, free_disk: false}
+          - {state: MT, swap_gb: 24, free_disk: false}
+          - {state: NH, swap_gb: 24, free_disk: false}
+          - {state: ME, swap_gb: 24, free_disk: false}
+          - {state: DC, swap_gb: 24, free_disk: false}
+          - {state: ND, swap_gb: 24, free_disk: false}
+          - {state: DE, swap_gb: 24, free_disk: false}
+          - {state: RI, swap_gb: 24, free_disk: false}
+          - {state: SD, swap_gb: 24, free_disk: false}
+          - {state: VT, swap_gb: 24, free_disk: false}
+          - {state: AK, swap_gb: 24, free_disk: false}
+    env:
+      ST: ${{ matrix.state }}
+      SWAP_RETRY_GB: "16"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Machine and swap
+        run: |
+          mkdir -p measure results
+          command -v /usr/bin/time || (sudo apt-get update -q && sudo apt-get install -y -q time)
+          if [ "${{ matrix.free_disk }}" = true ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          fi
+          avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9)
+          size=$(( ${{ matrix.swap_gb }} < avail - 25 ? ${{ matrix.swap_gb }} : avail - 25 ))
+          sudo fallocate -l ${size}G /mnt/swapfile-audit && sudo chmod 600 /mnt/swapfile-audit
+          sudo mkswap /mnt/swapfile-audit && sudo swapon /mnt/swapfile-audit
+          { date -u; nproc; free -g; swapon --show; } | tee measure/machine.txt
+          sudo mkdir -p /slices /baseline && sudo chown "$USER" /slices /baseline
+      - name: Environment
+        run: |
+          uv venv --python 3.11 "$RUNNER_TEMP/env"
+          VIRTUAL_ENV="$RUNNER_TEMP/env" uv pip install -q $PINS
+          VIRTUAL_ENV="$RUNNER_TEMP/env" uv pip freeze | tee measure/freeze.txt | grep -i -E "^(policyengine-us|policyengine-core|spm-calculator|pandas)=="
+      - uses: actions/download-artifact@v4
+        with:
+          name: slice-${{ matrix.state }}
+          path: /slices/15dab735d-1219
+          run-id: ${{ env.SLICE_RUN }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: slice-manifest
+          path: manifest
+          run-id: ${{ env.SLICE_RUN }}
+          github-token: ${{ github.token }}
+      - name: The slice is the one in the manifest
+        run: |
+          want=$(python3 -c "import json,os; print(json.load(open('manifest/manifest.json'))['slices'][os.environ['ST']]['sha256'])")
+          got=$(sha256sum /slices/15dab735d-1219/$ST.h5 | cut -d' ' -f1)
+          echo "$ST $got" | tee results/slice_sha256.txt
+          [ "$got" = "$want" ]
+      - name: Starting figures, 2026
+        run: bash .github/us-read-report/run_measured.sh warm-2026 "$RUNNER_TEMP/env/bin/python" .github/us-read-report/report_state.py warm $ST 2026 results/warm_2026.json
+      - name: Report, $2,000 per child under 4
+        if: ${{ !cancelled() }}
+        run: bash .github/us-read-report/run_measured.sh report-u4_2000_universal "$RUNNER_TEMP/env/bin/python" .github/us-read-report/report_state.py report $ST .github/us-read-report/payloads/u4_2000_universal.json results/report_u4_2000_universal.json
+      - name: The other three Indiana links
+        if: ${{ !cancelled() && matrix.state == 'IN' }}
+        run: |
+          for p in u4_2000_fedphaseout u4_4000_universal u4_4000_fedphaseout; do
+            bash .github/us-read-report/run_measured.sh report-$p "$RUNNER_TEMP/env/bin/python" .github/us-read-report/report_state.py report $ST .github/us-read-report/payloads/$p.json results/report_$p.json
+          done
+      - name: Starting figures, 2027 and 2028
+        if: ${{ !cancelled() }}
+        run: |
+          rc=0
+          for y in 2027 2028; do
+            bash .github/us-read-report/run_measured.sh warm-$y "$RUNNER_TEMP/env/bin/python" .github/us-read-report/report_state.py warm $ST $y results/warm_$y.json || rc=1
+          done
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: report-results-${{ matrix.state }}
+          path: |
+            results
+            measure
+          retention-days: 30

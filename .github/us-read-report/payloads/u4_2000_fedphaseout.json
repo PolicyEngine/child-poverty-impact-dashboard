@@ -1,0 +1,23 @@
+{
+ "reform": {
+  "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+  "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+  "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+  "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 18,
+  "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+  "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+  "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 0,
+  "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+  "gov.contrib.ubi_center.basic_income.phase_out.by_rate": true,
+  "gov.contrib.ubi_center.basic_income.phase_out.rate": 0.05,
+  "gov.contrib.ubi_center.basic_income.phase_out.threshold.SINGLE": 200000,
+  "gov.contrib.ubi_center.basic_income.phase_out.threshold.HEAD_OF_HOUSEHOLD": 200000,
+  "gov.contrib.ubi_center.basic_income.phase_out.threshold.SEPARATE": 200000,
+  "gov.contrib.ubi_center.basic_income.phase_out.threshold.JOINT": 400000,
+  "gov.contrib.ubi_center.basic_income.phase_out.threshold.SURVIVING_SPOUSE": 200000
+ },
+ "year": 2026,
+ "state": "IN",
+ "region": "us",
+ "dependent_exemption_reform": null
+}
