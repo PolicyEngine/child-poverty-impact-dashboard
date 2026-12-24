@@ -8,7 +8,9 @@ name: us-read slice test
 
 on:
   push:
-    branches: ["us-read-*"]
+    # Narrowed on us-read-dec-audit-1224 so this feasibility test does not run
+    # again beside the full audit (us-read-dec-audit.yml).
+    branches: ["us-read-slice-test-*"]
 
 permissions:
   contents: read
