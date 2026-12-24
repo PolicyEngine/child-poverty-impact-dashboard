@@ -62,3 +62,23 @@ describe.each([
     expect(screen.queryByText(note)).toBeNull();
   });
 });
+
+it('warns about the starting rates beside them, and only there', async () => {
+  vi.mocked(runEconomyOnModal).mockResolvedValue({
+    poverty: {
+      child_baseline_rate: 15,
+      child_reform_rate: 10,
+      children_lifted: 125,
+      children_entering: 25,
+    },
+  } as EconomyImpactResult);
+  const results = await runAnalysisFromOptions('CA', 2026, []);
+  const { unmount } = render(<StatewidePoverty results={results} state="CA" year={2026} />);
+  const warning = /baseline rates are probably too low in many states/;
+  expect(screen.getByText(warning)).toHaveTextContent("Census Bureau's published figure");
+  expect(screen.getByRole('link', { name: 'How we check our rates' }))
+    .toHaveAttribute('href', '/about#validation-heading');
+  unmount();
+  render(<StatewideOverview results={results} state="CA" year={2026} />);
+  expect(screen.queryByText(warning)).toBeNull();
+});

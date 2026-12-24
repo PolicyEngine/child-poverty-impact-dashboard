@@ -216,7 +216,10 @@ export default function AboutPage() {
             families report to its survey, while we calculate them from program rules
             and weight families to match published totals. For 2024, the middle of those years, we estimate that 10.5% of children
             nationally are in SPM poverty, against 13.5% in the Census Bureau&apos;s
-            figures. The difference varies by state: our 2026 rates exceed the Census
+            figures. Our weights are part of the reason: with the Census Bureau&apos;s own
+            household weights, the same data would show higher rates nationally and in
+            most states, including California and New York. So our starting rates are
+            probably too low in many states. The difference varies by state: our 2026 rates exceed the Census
             Bureau&apos;s in Georgia, New Hampshire and the District of Columbia and fall
             below them in Louisiana, Mississippi and Hawaii. The 2026 baselines also
             apply 2026 law, including the $2,200 Child Tax Credit.
@@ -255,13 +258,15 @@ export default function AboutPage() {
             Bureau estimates, and the new one matches within 0.2% in every state. Its
             Current Population Survey incomes come from 2023 to 2025, where the October
             release&apos;s came from 2022 to 2024. Neither release adjusts them to 2024.
-            We now estimate 2026 baseline child poverty at
-            12.8% nationally, down from 14.9% on the October release. Most
-            states&apos; 2026 rates moved by more than a percentage point, though in
+            We now estimate 2026 baseline child poverty at 12.8% nationally, leaving out
+            people in group quarters, down from 14.9% on the October release. That
+            change comes from the new data and its weights, not from a fall in poverty.
+            Most states&apos; 2026 rates moved by more than a percentage point, though in
             most of those states the change is within sampling error. The typical
             state&apos;s 90% sampling margin is now about ±1.7 percentage points, down
-            from ±5.0. Reform costs and impacts changed too, so results from before
-            the update are not comparable.
+            from ±5.0. It covers sampling only, not errors from the weights. Reform costs
+            and impacts changed too, so results from before the update are not
+            comparable.
           </p>
         </div>
       </section>
@@ -337,6 +342,12 @@ export default function AboutPage() {
             some families&apos; income to a child or other dependent by mistake, which
             can change the credits we calculate for them. It records no property tax for
             many homeowners, so property tax credits can come out too small.
+          </li>
+          <li>
+            <strong>Large Families and Tax-Record Incomes:</strong> Fewer children in the
+            dataset live in families with four or more children than the Census Bureau
+            counts, so credits that grow with family size can come out too small. Some
+            incomes come from a sample of 2021 tax returns and are still in 2021 dollars.
           </li>
           <li>
             <strong>State-Level Precision:</strong> We compare state poverty{' '}

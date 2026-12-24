@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useState } from 'react';
 import {
   BarChart,
@@ -121,6 +122,21 @@ function HouseholdShareNote({ impact, className }: {
   return (
     <p className={`${className} text-xs text-gray-500 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200`}>
       One sampled household accounts for more than half of this estimate.
+    </p>
+  );
+}
+
+// The December 2026 release's weights lower the starting rate in most states
+// (see the Methodology page). Remove this when a release fixes the weights.
+function StartingRateNote() {
+  return (
+    <p className="mt-3 text-xs text-gray-500 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200">
+      The baseline rates are probably too low in many states, including California
+      and New York, because of how we weight survey families. For a state&apos;s
+      current rate, check the Census Bureau&apos;s published figure too.{' '}
+      <Link href="/about#validation-heading" className="underline">
+        How we check our rates
+      </Link>
     </p>
   );
 }
@@ -309,6 +325,7 @@ export function StatewidePoverty({ results }: TabProps) {
             </tbody>
           </table>
         </div>
+        <StartingRateNote />
       </div>
     </div>
   );
