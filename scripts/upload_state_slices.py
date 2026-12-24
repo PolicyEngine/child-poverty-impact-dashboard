@@ -55,10 +55,16 @@ def download_artifact(run_id: str, name: str, folder: Path) -> None:
 
 
 def files_on_volume(tag: str) -> set[str]:
-    folders = json.loads(run("modal", "volume", "ls", VOLUME, "/", "--json"))
-    if tag not in {entry["Filename"].strip("/") for entry in folders}:
+    top = json.loads(run("modal", "volume", "ls", VOLUME, "/", "--json"))
+    kind = {entry["Filename"].strip("/"): entry["Type"] for entry in top}.get(tag)
+    if kind is None:
         return set()
+    if kind != "dir":
+        raise RuntimeError(f"/{tag} on the Volume is a {kind}, not a folder")
     entries = json.loads(run("modal", "volume", "ls", VOLUME, f"/{tag}", "--json"))
+    odd = [entry["Filename"] for entry in entries if entry["Type"] != "file"]
+    if odd:
+        raise RuntimeError(f"/{tag} on the Volume holds something other than files: {odd}")
     return {Path(entry["Filename"]).name for entry in entries}
 
 

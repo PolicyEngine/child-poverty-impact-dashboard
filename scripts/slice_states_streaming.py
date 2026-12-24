@@ -63,7 +63,7 @@ STATE_FIPS = {
 }
 GROUP_ENTITIES = ("tax_unit", "spm_unit", "family", "marital_unit")
 ENTITIES = ("household", "person", *GROUP_ENTITIES)
-# The slice's time period: build_slices passes time_period=2024.
+# The only data year the dashboard's slices hold.
 SLICE_TIME_PERIOD = 2024
 
 
@@ -230,6 +230,10 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
     frames = {st: {} for st in states}
     with pd.HDFStore(path, "r") as store:
         check_column_names(store)
+        if "/_time_period" in store.keys():
+            period = int(store["_time_period"].iloc[0])
+            if period != SLICE_TIME_PERIOD:
+                raise ValueError(f"the file is for {period}, not {SLICE_TIME_PERIOD}")
         # Households: state_fips == fips.
         rd = FixedFrameReader(store, "household")
         if rd.object_frame is not None:

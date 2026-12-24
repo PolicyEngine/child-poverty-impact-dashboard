@@ -56,8 +56,13 @@ class Fake:
         assert volume == "cpid-populace-slices"
         if action == "ls":
             prefix = args[4].rstrip("/") + "/"
-            names = {k[len(prefix):].split("/")[0] for k in self.volume if k.startswith(prefix)}
-            return json.dumps([{"Filename": (prefix + n).strip("/")} for n in names])
+            inside = [k[len(prefix):] for k in self.volume if k.startswith(prefix)]
+            kinds = {k.split("/")[0]: "dir" if "/" in k else "file" for k in inside}
+            return json.dumps([
+                {"Filename": (prefix + name).strip("/"), "Type": kind,
+                 "Created/Modified": "2026-12-24 00:00 EST", "Size": "1 B"}
+                for name, kind in kinds.items()
+            ])
         if action == "put":
             assert "--force" not in args and "-f" not in args
             local, remote = args[4], args[5]
@@ -106,6 +111,19 @@ def test_a_folder_another_run_began_is_left_alone(fake, state):
         uploader.upload("1", TAG)
     assert fake.volume[f"/{TAG}/{state}.h5"] == b"something else"
     assert fake.puts == []
+
+
+def test_a_folder_named_like_a_slice_is_refused(fake):
+    fake.volume[f"/{TAG}/AK.h5/AK.h5"] = fake.slices["AK.h5"]
+    with pytest.raises(RuntimeError, match="something other than files"):
+        uploader.upload("1", TAG)
+    assert fake.puts == []
+
+
+def test_a_file_named_like_the_folder_is_refused(fake):
+    fake.volume[f"/{TAG}"] = b"x"
+    with pytest.raises(RuntimeError, match="is a file, not a folder"):
+        uploader.upload("1", TAG)
 
 
 def test_a_damaged_manifest_upload_is_reported(fake):

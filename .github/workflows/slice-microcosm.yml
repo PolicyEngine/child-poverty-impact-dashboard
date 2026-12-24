@@ -91,5 +91,5 @@ jobs:
             for (const file of expected) {
               await client.uploadArtifact(`slice-${path.parse(file).name}`, [path.join(out, file)], out, options)
             }
-            // Last, so a manifest means every slice is there.
+            // Last, so a manifest means every slice was uploaded.
             await client.uploadArtifact('slice-manifest', ['/mnt/slicing/manifest.json'], '/mnt/slicing', options)

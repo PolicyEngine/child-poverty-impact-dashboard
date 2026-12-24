@@ -264,6 +264,18 @@ def test_a_broken_national_file_is_an_error(tmp_path, break_file, message):
     assert not (tmp_path / "out" / "WY.h5").exists()
 
 
+@pytest.mark.parametrize("year, fails", [(2024, False), (2025, True)])
+def test_the_source_year_must_match(tmp_path, year, fails):
+    national = write_national(tmp_path / "national.h5", national_frames(seed=6))
+    with pd.HDFStore(national, "a") as store:
+        store.put("_time_period", pd.Series([year]), format="table")
+    if fails:
+        with pytest.raises(ValueError, match="the file is for 2025"):
+            slicer.cut(national, ["WY"], str(tmp_path / "out"), chunk_bytes=10**9)
+    else:
+        slicer.cut(national, ["WY"], str(tmp_path / "out"), chunk_bytes=10**9)
+
+
 def test_missing_object_values_stay_missing():
     df = pd.DataFrame({
         "flag": pd.Series([True, pd.NA, False, None], dtype=object),
