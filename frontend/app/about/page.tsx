@@ -256,13 +256,12 @@ export default function AboutPage() {
             Bureau estimates, and the new one matches within 0.2% in every state. Its
             survey incomes come from 2023 to 2025, where the October release&apos;s
             came from 2022 to 2024. We now estimate 2026 baseline child poverty at
-            12.8% nationally, down from 14.9% on the October release. For 2024, our
-            estimate fell from 12.4% to 10.5%, and the change in survey years accounts
-            for about 1.4 points of that. Most states&apos; 2026 rates moved by more
-            than a percentage point, though in most of those states the change is
-            within sampling error. The typical state&apos;s 90% sampling margin is now
-            about ±1.7 percentage points, down from ±5.0. Reform costs and impacts
-            changed too, so results from before the update are not comparable.
+            12.8% nationally, down from 14.9% on the October release. Most
+            states&apos; 2026 rates moved by more than a percentage point, though in
+            most of those states the change is within sampling error. The typical
+            state&apos;s 90% sampling margin is now about ±1.7 percentage points, down
+            from ±5.0. Reform costs and impacts changed too, so results from before
+            the update are not comparable.
           </p>
         </div>
       </section>
