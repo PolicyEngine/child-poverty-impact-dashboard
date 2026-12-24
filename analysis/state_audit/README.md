@@ -79,8 +79,10 @@ production on the same yardstick. Results from the 2026-10-20 run are in
 `ANALYSIS_BUILDO_1017.md`.
 
 ```bash
-# 1. Slice the release on Modal (scripts/build_populace_state_slices.py: set
-#    MICROCOSM_REVISION / SLICE_TAG, deploy, then spawn build_slices server-side).
+# 1. Cut the release into state slices on a free GitHub runner, then copy them
+#    to a new folder on the Volume (nothing runs on Modal):
+gh workflow run slice-microcosm.yml -f revision=<commit or tag> -f path=<file> -f sha256=<sha256>
+python scripts/upload_state_slices.py <run id> <build hash>-<MMDD>
 # 2. One audit app per policyengine-us pin:
 AUDIT_PE_US=2.30.1 modal deploy analysis/state_audit/state_audit_sweep_modal.py
 # 3. Spawn 51 states x years per (pin, slice set), then collect:

@@ -1,0 +1,189 @@
+"""The streaming slicer writes what a plain whole-file cut would.
+
+Builds a small national file in the format Microcosm releases use (pandas
+"fixed" frames) and compares every slice with the same selection made on the
+frames in memory.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "slice_states_streaming.py"
+spec = importlib.util.spec_from_file_location("slice_states_streaming", SCRIPT)
+slicer = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(slicer)
+
+GROUPS = slicer.GROUP_ENTITIES
+
+
+def national_frames(households_per_state: int = 7, seed: int = 0) -> dict:
+    """Every state, shuffled, with two people and one of each group per
+    household, and the column types the releases hold."""
+    rng = np.random.default_rng(seed)
+    fips = np.repeat(list(slicer.STATE_FIPS.values()), households_per_state)
+    rng.shuffle(fips)
+    n = len(fips)
+    hh_ids = rng.permutation(np.arange(1000, 1000 + n))
+    household = pd.DataFrame({
+        "household_id": hh_ids,
+        "state_fips": fips.astype("int64"),
+        "household_weight": rng.random(n) * 100,
+        "bedrooms": rng.integers(0, 6, n).astype("int16"),
+        "source_id": pd.Series([b"b%d" % i if i % 2 else f"s{i}" for i in range(n)], dtype=object),
+    })
+    person_hh = rng.permutation(np.repeat(hh_ids, 2))
+    m = len(person_hh)
+    flags = pd.Series(rng.choice([True, False], m), dtype=object)
+    partly_missing = flags.copy()
+    partly_missing[rng.random(m) < 0.3] = np.nan
+    person = pd.DataFrame({
+        "person_id": np.arange(m),
+        "person_household_id": person_hh,
+        "age": rng.integers(0, 90, m).astype("float64"),
+        "is_female": rng.choice([True, False], m),
+        "complete_flag": flags,
+        "partly_missing_flag": partly_missing,
+        **{f"person_{g}_id": person_hh * 10 + k for k, g in enumerate(GROUPS)},
+    })
+    frames = {"household": household, "person": person}
+    for k, g in enumerate(GROUPS):
+        frames[g] = pd.DataFrame({
+            f"{g}_id": rng.permutation(hh_ids) * 10 + k,
+            f"{g}_value": rng.random(n),
+        })
+    return frames
+
+
+def write_national(path: Path, frames: dict) -> str:
+    with pd.HDFStore(path, "w") as store:
+        for name, df in frames.items():
+            store.put(name, df, format="fixed")
+    return str(path)
+
+
+def expected_slice(frames: dict, state: str) -> dict:
+    hh = frames["household"]
+    hh = hh[hh["state_fips"] == slicer.STATE_FIPS[state]]
+    person = frames["person"]
+    person = person[person["person_household_id"].isin(hh["household_id"])]
+    out = {"household": hh, "person": person}
+    for g in GROUPS:
+        out[g] = frames[g][frames[g][f"{g}_id"].isin(person[f"person_{g}_id"])]
+    return {k: v.reset_index(drop=True) for k, v in out.items()}
+
+
+@pytest.fixture(scope="module")
+def cut_all(tmp_path_factory):
+    folder = tmp_path_factory.mktemp("slices")
+    frames = national_frames()
+    national = write_national(folder / "national.h5", frames)
+    report_path = folder / "manifest.json"
+    # From the command line, as the workflow runs it: each pass starts a fresh
+    # process. A low cap forces several passes.
+    subprocess.run(
+        [sys.executable, str(SCRIPT), national, "--states", "ALL",
+         "--out", str(folder / "out"), "--max-households", "100",
+         "--report", str(report_path)],
+        check=True,
+    )
+    return frames, folder / "out", json.loads(report_path.read_text())
+
+
+@pytest.mark.parametrize("state", ["CA", "WY", "DC"])
+def test_slice_equals_a_whole_file_selection(cut_all, state):
+    frames, out, _ = cut_all
+    expected = expected_slice(frames, state)
+    with pd.HDFStore(out / f"{state}.h5", "r") as store:
+        for name, want in expected.items():
+            got = store[name]
+            assert list(got.columns) == list(want.columns)
+            assert len(got) == len(want) > 0
+            for col in want.columns.difference(
+                ["source_id", "complete_flag", "partly_missing_flag"]
+            ):
+                pd.testing.assert_series_equal(got[col], want[col])
+        assert store["_time_period"].iloc[0] == 2024
+        person = store["person"]
+        source = store["household"]["source_id"]
+    want = expected["person"]
+    assert person["complete_flag"].dtype == bool
+    assert (person["complete_flag"] == want["complete_flag"].astype(bool)).all()
+    # Missing stays missing; it is never stored as True.
+    assert want["partly_missing_flag"].isna().any()
+    pd.testing.assert_series_equal(
+        person["partly_missing_flag"], want["partly_missing_flag"].astype(float)
+    )
+    decoded = expected["household"]["source_id"].map(
+        lambda v: v.decode() if isinstance(v, bytes) else v
+    )
+    assert list(source) == list(decoded)
+
+
+def test_chunk_size_does_not_change_a_slice(tmp_path):
+    national = write_national(tmp_path / "national.h5", national_frames(seed=1))
+    small = slicer.cut(national, ["TX"], str(tmp_path / "small"), chunk_bytes=400)
+    whole = slicer.cut(national, ["TX"], str(tmp_path / "whole"), chunk_bytes=10**9)
+    assert small["states"]["TX"]["persons"] == whole["states"]["TX"]["persons"]
+    for name in slicer.ENTITIES:
+        pd.testing.assert_frame_equal(
+            pd.read_hdf(tmp_path / "small" / "TX.h5", name),
+            pd.read_hdf(tmp_path / "whole" / "TX.h5", name),
+        )
+
+
+def test_same_input_gives_the_same_sha256(tmp_path):
+    national = write_national(tmp_path / "national.h5", national_frames(seed=4))
+    first = slicer.cut(national, ["VT"], str(tmp_path / "a"), chunk_bytes=10**9)
+    time.sleep(1.1)  # HDF5 timestamps have one-second resolution
+    second = slicer.cut(national, ["VT"], str(tmp_path / "b"), chunk_bytes=10**9)
+    assert first["states"]["VT"]["sha256"] == second["states"]["VT"]["sha256"]
+
+
+def test_report_covers_every_household_and_person(cut_all):
+    frames, out, report = cut_all
+    assert set(report["slices"]) == set(slicer.STATE_FIPS)
+    assert len(report["passes"]) > 1
+    assert sum(s["households"] for s in report["slices"].values()) == len(frames["household"])
+    assert sum(s["persons"] for s in report["slices"].values()) == len(frames["person"])
+    for state, entry in report["slices"].items():
+        assert (out / f"{state}.h5").stat().st_size == entry["bytes"]
+        assert len(entry["sha256"]) == 64
+
+
+def test_household_outside_the_51_states_is_an_error(tmp_path):
+    frames = national_frames(seed=2)
+    frames["household"].loc[0, "state_fips"] = 72
+    national = write_national(tmp_path / "national.h5", frames)
+    with pytest.raises(ValueError, match="do not partition"):
+        slicer.cut(national, ["WY"], str(tmp_path / "out"), chunk_bytes=10**9)
+
+
+def test_group_across_a_state_line_is_an_error(tmp_path):
+    frames = national_frames(seed=3)
+    person, hh = frames["person"], frames["household"]
+    fips = person["person_household_id"].map(hh.set_index("household_id")["state_fips"])
+    in_wy = person.index[fips == slicer.STATE_FIPS["WY"]][0]
+    in_ca = person.index[fips == slicer.STATE_FIPS["CA"]][0]
+    person.loc[in_ca, "person_tax_unit_id"] = person.loc[in_wy, "person_tax_unit_id"]
+    national = write_national(tmp_path / "national.h5", frames)
+    with pytest.raises(ValueError, match="tax_unit straddles"):
+        slicer.cut(national, ["WY"], str(tmp_path / "out"), chunk_bytes=10**9)
+
+
+def test_plan_passes_respects_the_cap():
+    counts = {"CA": 90, "TX": 60, "NY": 50, "WY": 5, "VT": 5}
+    passes = slicer.plan_passes(counts, list(counts), 100)
+    assert sorted(st for group in passes for st in group) == sorted(counts)
+    assert all(sum(counts[s] for s in group) <= 100 for group in passes)
+    # A state above the cap still gets a pass, on its own.
+    assert ["CA"] in slicer.plan_passes(counts, list(counts), 80)

@@ -1,6 +1,12 @@
 """Build per-state slices of the Microcosm ACS-local national file on a
 Modal Volume.
 
+For a new release, use .github/workflows/slice-microcosm.yml and
+scripts/upload_state_slices.py instead: they cut the same slices on a free
+GitHub runner. This script loads the national file whole, in 128 GiB on
+Modal, and stores a missing True/False value as True. It built the slices up
+to October 2026 (766b7c7), and it holds the slice-against-national check.
+
 A statewide dashboard request only needs one state's households, but the
 national file (Build P: 1.59M households) would make every request simulate
 the whole country. Slicing the file once per release into 51 state files
