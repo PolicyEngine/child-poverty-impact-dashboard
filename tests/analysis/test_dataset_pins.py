@@ -56,22 +56,26 @@ def _pe_us_pin(tree: ast.Module) -> str:
     raise AssertionError("policyengine-us pin not found")
 
 
-def test_slice_path_reads_the_slice_tag():
+def test_slices_come_from_the_whole_slice_tag(monkeypatch):
+    # Run the function itself, so a path built from part of the tag fails.
     tree = _tree()
     fn = next(
         n
         for n in tree.body
         if isinstance(n, ast.FunctionDef) and n.name == "_state_slice_path"
     )
-    names = {n.id for n in ast.walk(fn) if isinstance(n, ast.Name)}
-    assert "SLICE_TAG" in names
-    assert "MICROCOSM_REVISION" not in names
+    scope = {"SLICE_TAG": "15dab735d-1219"}
+    exec(compile(ast.Module([fn], []), str(ENDPOINT), "exec"), scope)
+    monkeypatch.setattr("os.path.exists", lambda path: True)
+    assert scope["_state_slice_path"]("WY") == "/slices/15dab735d-1219/WY.h5"
 
 
-def test_release_names_the_build_hash():
+def test_slice_tag_names_the_release_by_hash_and_day():
+    # The 18 and 19 December builds share a hash, so the day has to match too.
     tree = _tree()
-    assert _string(tree, "MICROCOSM_REVISION") in _string(tree, "MICROCOSM_RELEASE")
-    assert _string(tree, "SLICE_TAG").startswith(_string(tree, "MICROCOSM_REVISION"))
+    build, day = _string(tree, "SLICE_TAG").split("-")
+    assert build == _string(tree, "MICROCOSM_REVISION")
+    assert re.search(rf"-{build}-\d{{4}}{day}T\d{{6}}Z$", _string(tree, "MICROCOSM_RELEASE"))
 
 
 def test_hugging_face_revision_is_a_commit():
@@ -86,12 +90,14 @@ def test_build_rev_names_the_slices_and_model_pin():
     assert f"pe-us-{_pe_us_pin(tree)}+" in rev
 
 
-def test_pandas_is_pinned():
-    # Slices are checked by reading them back with one pandas version, so the
-    # backend has to read them with a named one too.
+def test_pandas_is_the_version_that_checked_the_slices():
+    # The slicing workflow reads every slice back with one pandas version, and
+    # another can read the same text differently.
     pins = [
         node.value
         for node in ast.walk(_tree())
         if isinstance(node, ast.Constant) and str(node.value).startswith("pandas")
     ]
-    assert len(pins) == 1 and re.fullmatch(r"pandas==\d+\.\d+\.\d+", pins[0]), pins
+    workflow = (ENDPOINT.parents[1] / ".github/workflows/slice-microcosm.yml").read_text()
+    assert pins == re.findall(r"pandas==[\d.]+", workflow)
+    assert len(pins) == 1

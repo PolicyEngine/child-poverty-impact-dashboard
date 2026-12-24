@@ -462,8 +462,8 @@ def cut_in_passes(path: str, states: list, out_dir: str, chunk_bytes: int,
                   max_households: int) -> dict:
     """Cut the states pass by pass, each in a fresh process, and merge the
     reports. Slices these states already have in out_dir are removed once the
-    national file has been read, so a run that fails while cutting leaves none
-    from an earlier file."""
+    national file's household table has been read, so a run that fails while
+    cutting leaves none from an earlier file."""
     outputs = [Path(out_dir, f"{st}.h5") for st in states]
     if Path(path).resolve() in {out.resolve() for out in outputs}:
         raise RuntimeError(f"{path} is one of the slices this run would replace")

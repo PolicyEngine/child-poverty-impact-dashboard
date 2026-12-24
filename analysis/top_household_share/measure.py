@@ -180,7 +180,7 @@ def main():
         endpoint.MICROCOSM_REPO,
         endpoint.MICROCOSM_FILE,
         repo_type="dataset",
-        revision=endpoint.MICROCOSM_RELEASE,
+        revision=endpoint.MICROCOSM_HF_REVISION,
     )
     fips = load_script("build_populace_state_slices").STATE_FIPS
     with tempfile.TemporaryDirectory() as slices:

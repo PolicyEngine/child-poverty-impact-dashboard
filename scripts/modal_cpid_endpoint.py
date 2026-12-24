@@ -80,8 +80,8 @@ image = (
 # and the median state's Kish effective sample is at least 331 (measured
 # 2026-12-23). The 18 December district build shares the hash 15dab735d,
 # so the slice folder carries the build date too. Pre-sliced into 51
-# per-state files on the cpid-populace-slices Volume
-# (scripts/build_populace_state_slices.py after a release bump). Slices are
+# per-state files on the cpid-populace-slices Volume (after a release bump,
+# run slice-microcosm.yml, then scripts/upload_state_slices.py). Slices are
 # exact partitions — no unit straddles a state boundary.
 MICROCOSM_REPO = "policyengine/populace-us"
 MICROCOSM_RELEASE = "populace-us-2024-buildo-acs-local-15dab735d-20261219T042828Z"
@@ -408,9 +408,9 @@ def _state_slice_path(state: str) -> str:
     path = f"/slices/{SLICE_TAG}/{state}.h5"
     if not os.path.exists(path):
         raise RuntimeError(
-            f"No Microcosm slice for {state} in /slices/{SLICE_TAG} — run "
-            "`modal run scripts/build_populace_state_slices.py` after a "
-            "release bump."
+            f"No Microcosm slice for {state} in /slices/{SLICE_TAG}. After a "
+            "release bump, run the slice-microcosm.yml workflow, then "
+            "scripts/upload_state_slices.py."
         )
     return path
 
@@ -2058,15 +2058,17 @@ def warm_baseline(state: str, year: int) -> dict:
 
 @app.local_entrypoint()
 def warm_baselines(years: str = "2026", states: str = ""):
-    """Fill the baseline cache after a deploy that bumps CPID_BUILD_REV, so
+    """Fill the baseline cache for a deploy that bumps CPID_BUILD_REV, so
     the first report in each state doesn't pay for the baseline:
 
         modal run scripts/modal_cpid_endpoint.py::warm_baselines
         modal run scripts/modal_cpid_endpoint.py::warm_baselines \
             --years 2024,2025,2026,2027,2028 --states CA,TX
 
-    Run it against the deployed app's image (same CPID_BUILD_REV), after
-    `modal deploy`. Entries are skipped when present, so a rerun is cheap."""
+    Run it from the commit to be deployed, before `modal deploy`: it uses a
+    temporary app and the same CPID_BUILD_REV, so it tries the image and the
+    slices without touching the live site. Entries are skipped when present,
+    so a rerun is cheap."""
     year_list = [int(y) for y in years.split(",") if y.strip()]
     state_list = [
         s.strip().upper() for s in states.split(",") if s.strip()

@@ -155,18 +155,19 @@ export default function AboutPage() {
             <a href="https://github.com/PolicyEngine/microcosm" className="text-pe-teal-500 hover:underline">Microcosm</a>,
             PolicyEngine&apos;s calibrated national microdata (
             <a href="https://huggingface.co/datasets/policyengine/populace-us" className="text-pe-teal-500 hover:underline">policyengine/populace-us</a>
-            ): about 1.9 million households on a hybrid survey spine (the CPS ASEC
-            carrying detailed program and tax information, plus the 2024 American
-            Community Survey for local-area density), reweighted against roughly 17,900
-            administrative targets: the IRS Statistics of Income surface by state and
-            county (including federal CTC, ACTC, and EITC amounts), USDA SNAP benefits
-            and caseloads, Medicaid and ACA enrollment, Social Security Administration
-            benefits, and Census Bureau population counts by state (including by
-            age), county, and congressional district. One file covers all 50 states
-            and DC, pre-partitioned into per-state slices so each analysis simulates
-            exactly the selected state&apos;s households. Both the dataset release and
-            the PolicyEngine US model version are pinned per deployment (shown at the
-            backend&apos;s health endpoint) and bumped deliberately.
+            ): about 1.9 million households from two Census Bureau surveys, the Current
+            Population Survey, which carries detailed program and tax information, and
+            the 2024 American Community Survey, which adds many more households in each
+            area. We weight them to match about 17,900 published totals: IRS tax
+            statistics by state and county (including the federal Child Tax Credit and
+            EITC), SNAP benefits and caseloads, Medicaid enrollment, people receiving
+            Marketplace premium tax credits, Supplemental Security Income (SSI)
+            recipients and federal payments, and Census Bureau counts of households and
+            of people by state (including by age), county, and congressional district.
+            One file covers all 50 states and DC, split into one file per state so each analysis
+            simulates exactly the selected state&apos;s households. Both the dataset
+            release and the PolicyEngine US model version are pinned per deployment
+            (shown at the backend&apos;s health endpoint) and bumped deliberately.
           </p>
           <p>
             <strong>Microsimulation:</strong> PolicyEngine&apos;s open-source tax-benefit
@@ -199,36 +200,36 @@ export default function AboutPage() {
         <h2 id="validation-heading" className="section-title">Validation</h2>
         <div className="space-y-4 text-gray-700">
           <p>
-            The dataset&apos;s calibrated surfaces reproduce their administrative
-            targets essentially exactly: federal CTC, ACTC, and EITC amounts by state
-            (IRS Statistics of Income), SNAP benefits and caseloads (USDA, FY2024),
-            Medicaid enrollment, and state populations, including children (every state
-            is within 0.2% of the Census Bureau&apos;s 2024 estimate in our audit). Each release is also scored against
-            benchmarks it was <em>not</em> calibrated to, published on
-            PolicyEngine&apos;s calibration dashboard.
+            The weighted dataset lands within 10% of its target for 98% of the published totals we
+            weight it to. In our audit, each state&apos;s total population and its
+            number of children are within 0.2% of the Census Bureau&apos;s July 2024
+            estimates. Each release is also scored against benchmarks it was
+            <em>not</em> calibrated to, published on PolicyEngine&apos;s calibration
+            dashboard.
           </p>
           <p>
-            <strong>State child poverty:</strong> we compare each state&apos;s simulated
-            child SPM rate with the rate the Census Bureau publishes for that state.
-            How closely the two match varies by state, and some states differ
+            <strong>State child poverty:</strong> we compare each state&apos;s simulated child SPM rate with the 2023–25 average that
+            the Census Bureau publishes for that state from the Current Population
+            Survey. How closely the two match varies by state, and some states differ
             substantially in either direction. For example, our 2026 rates exceed
             Census&apos;s in Georgia, New Hampshire and the District of Columbia and
-            fall short of them in Louisiana, Mississippi and Hawaii. Our estimates run
-            low overall. For 2024, we estimate that 10.5% of children nationally are in
-            SPM poverty, against 13.5% in the Census Bureau&apos;s survey. At the
-            median, the dashboard&apos;s <em>2026</em> baseline rates fall roughly 17%
-            below Census&apos;s 2023 state rates. The baselines apply 2026 law,
-            including the $2,200 Child Tax Credit, so policy changes since 2023 also
+            fall short of them in Louisiana, Mississippi and Hawaii. Our estimates for
+            2024, the middle of those years, run low: 10.5% nationally, against the
+            Census Bureau&apos;s 13.5%, and about 2.5 percentage points below its
+            state rates on average. At the median, our <em>2026</em> rates are
+            about 5% below the same state rates. The 2026 baselines apply 2026 law,
+            including the $2,200 Child Tax Credit, so policy changes since then also
             affect the difference.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong> state EITC
-            totals land at a median 10% above official figures (21 of 29 states within
-            ±25%). State CTC totals land at a median 10% above official outlays, but
-            only 9 of 16 states come within ±25%. The model
-            counts every eligible family as claiming refundable child credits, while
-            fewer filers with little or no tax liability claim them in practice, and
-            several benchmarks predate recent program restructures.
+            totals land at a median 11% above official figures (20 of 28 states within
+            ±25%). State CTC totals vary more: 7 of 14 land within ±25% of official
+            outlays, with a median of 16% above. The model counts every eligible family
+            as claiming refundable child credits, while fewer filers with little or no
+            tax liability claim them in practice. Some credits also shrink in 2026,
+            such as Colorado&apos;s, and several benchmarks predate recent program
+            restructures.
           </p>
           <p>
             <strong>Dataset transition (August 2026):</strong> the dashboard moved from
@@ -248,15 +249,17 @@ export default function AboutPage() {
           </p>
           <p>
             <strong>Data update (late December 2026):</strong> the dashboard moved to
-            the December 19, 2026 release of the same dataset, which also calibrates
-            to the Census Bureau&apos;s population estimates by age in each state. Each
-            state&apos;s count of children now falls within 2% of the Census
-            Bureau&apos;s estimate for July 2024; the October release counted about 11%
-            more children nationally. We now estimate 2026 baseline child poverty at
-            12.8% nationally, down from 14.9% on the October release. Most states moved
-            by more than a percentage point. State rates now rest on more sampled
-            households, so they carry less sampling noise, but they run further below
-            the Census Bureau&apos;s 2024 rates than the October release did. Results
+            the December 19, 2026 release of the same dataset, which is also weighted
+            to the Census Bureau&apos;s population estimates by age in each state. The
+            October release counted about 11% more children nationally than the Census
+            Bureau estimates, and the new one matches within 0.2% in every state. We
+            now estimate 2026 baseline child poverty at 12.8% nationally, down from
+            14.9% on the October release. Most states&apos; rates moved by more than a
+            percentage point, though in most of those states the change is within
+            sampling error. The typical state&apos;s 90% sampling margin is now about ±1.7
+            percentage points, down from ±5.0. For 2024, our state rates average 2.5
+            points below the Census Bureau&apos;s 2023–25 averages, against 1.2 points
+            on the October release. Reform costs and impacts changed too, so results
             from before the update are not comparable.
           </p>
         </div>
@@ -322,17 +325,23 @@ export default function AboutPage() {
             Validation), so the model can overstate what these credits cost and pay.
           </li>
           <li>
-            <strong>SSI:</strong> For 2024, the dataset&apos;s Supplemental Security
-            Income total runs about 6% above the $59.7 billion in federal payments the
-            Social Security Administration reports.
+            <strong>SSI:</strong> We weight the dataset to match SSI recipients and
+            federal payments in each state, but not recipients&apos; ages. Before final
+            weighting, it held about half as many children on SSI as the Social
+            Security Administration counts, so treat deep-poverty results and reforms
+            interacting with SSI with caution.
+          </li>
+          <li>
+            <strong>Known Data Faults:</strong> Some children and other dependents
+            carry income that belongs to someone else, and many homeowners have no
+            recorded property tax, so property tax credits come out too small.
           </li>
           <li>
             <strong>State-Level Precision:</strong> We compare state poverty{' '}
             <em>levels</em> with Census&apos;s estimates and don&apos;t fit our data to
-            them (see Validation); reform
-            <em> impacts</em>, the changes the dashboard reports, tend to be less sensitive
-            to level error than the rates themselves. Small states carry additional
-            sampling noise.
+            them (see Validation). Small states carry additional sampling noise, and in
+            some of them one sampled household can account for most of a reform&apos;s
+            poverty impact.
           </li>
         </ul>
       </section>
