@@ -1,6 +1,12 @@
 """Build per-state slices of the Microcosm ACS-local national file on a
 Modal Volume.
 
+For a new release, use .github/workflows/slice-microcosm.yml and
+scripts/upload_state_slices.py instead: they cut the same slices on a free
+GitHub runner. This script loads the national file whole, in 128 GiB on
+Modal, and stores NaN in a True/False column as True. It built the slices up
+to October 2026 (766b7c7), and it holds the slice-against-national check.
+
 A statewide dashboard request only needs one state's households, but the
 national file (Build P: 1.59M households) would make every request simulate
 the whole country. Slicing the file once per release into 51 state files
@@ -37,6 +43,8 @@ app = modal.App("cpid-populace-slice-builder")
 # certified bytes; audits then run each candidate pin over the same slices.
 image = modal.Image.debian_slim(python_version="3.11").pip_install(
     "policyengine-us==2.2.1",
+    # The core of that date: 3.49.49 rejects a date in 2.2.1's parameters.
+    "policyengine-core==3.33.12",
     "numpy>=1.24.0",
     "pandas>=2.0.0",
     "huggingface_hub",
@@ -273,7 +281,7 @@ def slice_metrics(st: str) -> tuple:
     from policyengine_us import Microsimulation
     from policyengine_us.data import USSingleYearDataset
 
-    path = f"/slices/{MICROCOSM_REVISION[:8]}/{st}.h5"
+    path = f"/slices/{SLICE_TAG}/{st}.h5"
     base = Microsimulation(dataset=USSingleYearDataset(file_path=path))
     reform = Microsimulation(
         dataset=USSingleYearDataset(file_path=path),

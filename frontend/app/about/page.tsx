@@ -202,8 +202,8 @@ export default function AboutPage() {
             The dataset&apos;s calibrated surfaces reproduce their administrative
             targets essentially exactly: federal CTC, ACTC, and EITC amounts by state
             (IRS Statistics of Income), SNAP benefits and caseloads (USDA, FY2024),
-            Medicaid enrollment, and state populations (our audit measures the
-            population fit at a median −0.7%). Each release is also scored against
+            Medicaid enrollment, and state populations, including children (every state
+            is within 0.2% of the Census Bureau&apos;s 2024 estimate in our audit). Each release is also scored against
             benchmarks it was <em>not</em> calibrated to, published on
             PolicyEngine&apos;s calibration dashboard.
           </p>
@@ -212,17 +212,20 @@ export default function AboutPage() {
             child SPM rate with the rate the Census Bureau publishes for that state.
             How closely the two match varies by state, and some states differ
             substantially in either direction. For example, our 2026 rates exceed
-            Census&apos;s in Vermont, Delaware and Colorado and fall short of them in
-            South Dakota, Arkansas and Montana. At the median, the dashboard&apos;s{' '}
-            <em>2026</em> baseline rates fall roughly 6% below Census&apos;s 2023 state
-            rates. The
-            baselines apply 2026 law, including the $2,200 Child Tax Credit, so
-            policy changes since 2023 also affect the difference.
+            Census&apos;s in Georgia, New Hampshire and the District of Columbia and
+            fall short of them in Louisiana, Mississippi and Hawaii. Our estimates run
+            low overall. For 2024, we estimate that 10.5% of children nationally are in
+            SPM poverty, against 13.5% in the Census Bureau&apos;s survey. At the
+            median, the dashboard&apos;s <em>2026</em> baseline rates fall roughly 17%
+            below Census&apos;s 2023 state rates. The baselines apply 2026 law,
+            including the $2,200 Child Tax Credit, so policy changes since 2023 also
+            affect the difference.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong> state EITC
-            totals land at a median +6.7% of official figures (22 of 29 states within
-            ±25%). State CTC totals run about 40% above official outlays. The model
+            totals land at a median 10% above official figures (21 of 29 states within
+            ±25%). State CTC totals land at a median 10% above official outlays, but
+            only 9 of 16 states come within ±25%. The model
             counts every eligible family as claiming refundable child credits, while
             fewer filers with little or no tax liability claim them in practice, and
             several benchmarks predate recent program restructures.
@@ -250,9 +253,11 @@ export default function AboutPage() {
             state&apos;s count of children now falls within 2% of the Census
             Bureau&apos;s estimate for July 2024; the October release counted about 11%
             more children nationally. We now estimate 2026 baseline child poverty at
-            12.8% nationally, down from 14.9% on the October release, and most states
-            moved by more than a percentage point. Results from before the update are
-            not comparable.
+            12.8% nationally, down from 14.9% on the October release. Most states moved
+            by more than a percentage point. State rates now rest on more sampled
+            households, so they carry less sampling noise, but they run further below
+            the Census Bureau&apos;s 2024 rates than the October release did. Results
+            from before the update are not comparable.
           </p>
         </div>
       </section>
@@ -317,10 +322,9 @@ export default function AboutPage() {
             Validation), so the model can overstate what these credits cost and pay.
           </li>
           <li>
-            <strong>SSI:</strong> Supplemental Security Income is not among the
-            dataset&apos;s calibration targets and runs about a third below
-            administrative totals; deep-poverty results and reforms interacting with
-            SSI carry that bias.
+            <strong>SSI:</strong> For 2024, the dataset&apos;s Supplemental Security
+            Income total runs about 6% above the $59.7 billion in federal payments the
+            Social Security Administration reports.
           </li>
           <li>
             <strong>State-Level Precision:</strong> We compare state poverty{' '}

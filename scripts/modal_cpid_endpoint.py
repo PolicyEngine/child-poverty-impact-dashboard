@@ -75,7 +75,7 @@ image = (
 # (the dense local-area artifact), the rebuild that adds microcosm#1531's
 # Census age targets by state. Calibrated to 17,878 targets on the county
 # row mapping (consumer_export.json). Adopted once it met the dashboard's
-# three bars: it passes Microcosm's release checks (28 of 28), every
+# three bars: it passes Microcosm's release checks (27 of 27), every
 # state's under-18 count is within 2% of Census Vintage 2025 for July 2024,
 # and the median state's Kish effective sample is at least 331 (measured
 # 2026-12-23). The 18 December district build shares the hash 15dab735d,
