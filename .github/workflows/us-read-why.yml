@@ -2,7 +2,7 @@
 #
 # Why child poverty differs between the October and December files: per family
 # resources by part, both files, 2024, policyengine-us 2.147.3, on the slices of
-# run 51487199018. Public data only; no secrets, no Modal, one runner at a time.
+# run 51487199018. Public data only; no secrets, no Modal, at most nine runners.
 name: us-read why the two files differ
 
 on:
@@ -30,24 +30,18 @@ jobs:
     timeout-minutes: 240
     strategy:
       fail-fast: false
-      max-parallel: 1
+      max-parallel: 9
       matrix:
         include:
-          - {name: NY, states: 'NY'}
-          - {name: CA, states: 'CA'}
-          - {name: PA-IL, states: 'PA IL'}
-          - {name: MA-MI, states: 'MA MI'}
-          - {name: FL, states: 'FL'}
-          - {name: TX, states: 'TX'}
-          - {name: OH-NC-etc, states: 'OH NC GA'}
-          - {name: NJ-VA-etc, states: 'NJ VA WA'}
-          - {name: AZ-TN-etc, states: 'AZ TN IN MO'}
-          - {name: MD-WI-etc, states: 'MD WI CO MN'}
-          - {name: SC-AL-etc, states: 'SC AL LA KY'}
-          - {name: OR-OK-etc, states: 'OR OK CT UT IA'}
-          - {name: NV-AR-etc, states: 'NV AR MS KS NM'}
-          - {name: NE-ID-etc, states: 'NE ID WV HI NH ME'}
-          - {name: RI-MT-etc, states: 'RI MT DE SD ND AK DC VT WY'}
+          - {name: rest-1, states: 'TX LA KY RI MT'}
+          - {name: rest-2, states: 'OH AL OR ME DE'}
+          - {name: rest-3, states: 'NC SC OK NH SD'}
+          - {name: rest-4, states: 'GA MN CT HI ND'}
+          - {name: rest-5, states: 'NJ CO UT WV AK'}
+          - {name: rest-6, states: 'VA WI IA ID DC'}
+          - {name: rest-7, states: 'WA MD NV NE VT'}
+          - {name: rest-8, states: 'AZ MO AR NM WY'}
+          - {name: rest-9, states: 'TN IN MS KS'}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
