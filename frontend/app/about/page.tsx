@@ -203,7 +203,7 @@ export default function AboutPage() {
             The weighted dataset lands within 10% of its target for 98% of the published totals we
             weight it to. In our audit, each state&apos;s total population and its
             number of children are within 0.2% of the Census Bureau&apos;s July 2024
-            estimates. Each release is also scored against benchmarks it was
+            estimates. Each release is also scored against benchmarks it was{' '}
             <em>not</em> calibrated to, published on PolicyEngine&apos;s calibration
             dashboard.
           </p>
@@ -225,7 +225,7 @@ export default function AboutPage() {
             <strong>State credit costs (2026 vs official outlays):</strong> state EITC
             totals land at a median 11% above official figures (20 of 28 states within
             ±25%). State CTC totals vary more: 7 of 14 land within ±25% of official
-            outlays, with a median of 16% above. The model counts every eligible family
+            outlays, with a median of 15% above. The model counts every eligible family
             as claiming refundable child credits, while fewer filers with little or no
             tax liability claim them in practice. Some credits also shrink in 2026,
             such as Colorado&apos;s, and several benchmarks predate recent program
