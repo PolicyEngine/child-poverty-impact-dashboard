@@ -10,7 +10,8 @@ disk at a time, and nothing runs on Modal.
 SLICE_TAG names a new folder for each release, never one that a deployed
 backend reads. An existing file is never overwritten. It is checked against
 the manifest, so an interrupted run can be repeated. manifest.json goes up
-last, so a folder that has one is complete.
+last, so a folder that has one is complete. Such a folder is only checked:
+nothing is added to it.
 
 Needs the gh and modal command-line tools, signed in.
 """
@@ -28,7 +29,10 @@ from pathlib import Path
 
 REPO = "PolicyEngine/child-poverty-impact-dashboard"
 VOLUME = "cpid-populace-slices"
-N_STATES = 51
+STATES = (
+    "AK AL AR AZ CA CO CT DC DE FL GA HI IA ID IL IN KS KY LA MA MD ME MI MN MO MS MT "
+    "NC ND NE NH NJ NM NV NY OH OK OR PA RI SC SD TN TX UT VA VT WA WI WV WY"
+).split()
 
 
 def run(*args: str) -> str:
@@ -73,11 +77,18 @@ def upload(run_id: str, tag: str) -> None:
         download_artifact(run_id, "slice-manifest", folder)
         manifest_path = folder / "manifest.json"
         slices = json.loads(manifest_path.read_text())["slices"]
-        if len(slices) != N_STATES:
-            raise RuntimeError(f"the manifest lists {len(slices)} states, not {N_STATES}")
+        if sorted(slices) != STATES:
+            odd = sorted(set(slices) ^ set(STATES))
+            raise RuntimeError(f"the manifest does not list the 51 states: {odd}")
         present = files_on_volume(tag)
-        for state, entry in sorted(slices.items()):
-            file = f"{state}.h5"
+        complete = "manifest.json" in present
+        if complete:
+            check_on_volume(tag, "manifest.json", sha256(manifest_path), folder)
+            missing = [s for s in STATES if f"{s}.h5" not in present]
+            if missing:
+                raise RuntimeError(f"/{tag} is marked complete but lacks {missing}")
+        for state in STATES:
+            entry, file = slices[state], f"{state}.h5"
             if file not in present:
                 download_artifact(run_id, f"slice-{state}", folder)
                 local = folder / file
@@ -87,11 +98,9 @@ def upload(run_id: str, tag: str) -> None:
                 local.unlink()
             check_on_volume(tag, file, entry["sha256"], folder)
             print(f"{state}: {'already there, ' if file in present else ''}ok", flush=True)
-        if "manifest.json" in present:
-            check_on_volume(tag, "manifest.json", sha256(manifest_path), folder)
-        else:
+        if not complete:
             run("modal", "volume", "put", VOLUME, str(manifest_path), f"/{tag}/manifest.json")
-    print(f"/{tag} on {VOLUME} holds all {N_STATES} slices from run {run_id}")
+    print(f"/{tag} on {VOLUME} holds all {len(STATES)} slices from run {run_id}")
 
 
 def main(argv=None) -> int:

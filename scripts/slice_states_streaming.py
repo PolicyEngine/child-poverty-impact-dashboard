@@ -10,8 +10,9 @@ GiB. Plain pandas / PyTables / numpy: no Modal, no policyengine-us.
     python scripts/slice_states_streaming.py NATIONAL.h5 --states ALL \
         --out slices --report manifest.json
 
-It raises if a group straddles a state boundary, or if the 51 slices do not
-hold every national household exactly once. The report gives each slice's
+It raises if an id repeats, if a person's household or group is missing, if a
+group straddles a state boundary, if any state's table comes out empty, or if
+the 51 slices do not hold every national row exactly once. The report gives each slice's
 row counts and sha256. .github/workflows/slice-microcosm.yml runs it, and
 scripts/upload_state_slices.py puts the result on the Modal Volume.
 
@@ -80,8 +81,9 @@ def peak_rss_gib() -> float:
 # Spine bookkeeping columns (source ids and the like) load as mixed-dtype
 # objects that HDF "table" format refuses to save. Every object column
 # becomes str, and True/False ones become bool, or 1.0 / 0.0 / NaN when some
-# values are missing. Bytes are decoded, not str()-ed. This runs over whole
-# national object blocks, so the choice of type is the same in every state.
+# values are missing. Missing values stay missing in every case. Bytes are
+# decoded, not str()-ed. This runs over whole national object blocks, so the
+# choice of type is the same in every state.
 def _to_str(v):
     return v.decode("utf-8") if isinstance(v, bytes) else str(v)
 
@@ -90,12 +92,15 @@ def normalize_object_columns(df: pd.DataFrame) -> list:
     converted = []
     for col in df.columns:
         if df[col].dtype == object:
-            uniques = set(df[col].dropna().unique())
-            if uniques and uniques <= {True, False}:
-                missing = df[col].isna().any()
-                df[col] = df[col].astype(float if missing else bool)
+            missing = df[col].isna()
+            uniques = set(df[col][~missing].unique())
+            if uniques <= {True, False}:
+                if missing.any():
+                    df[col] = df[col].where(~missing, np.nan).astype(float)
+                else:
+                    df[col] = df[col].astype(bool)
             else:
-                df[col] = df[col].map(_to_str)
+                df[col] = df[col].where(~missing, np.nan).map(_to_str, na_action="ignore")
             converted.append(col)
     return converted
 
@@ -194,6 +199,17 @@ class FixedFrameReader:
             yield pd.concat(parts, axis=1).reindex(columns=self.items)
 
 
+def check_column_names(store: pd.HDFStore) -> None:
+    """A column name may appear in only one entity table. policyengine-us
+    flattens the tables into one namespace and refuses a repeated name."""
+    seen: dict = {}
+    for entity in ENTITIES:
+        for name in store.get_storer(entity).read_index("axis0"):
+            if name in seen:
+                raise ValueError(f"column {name} is in both {seen[name]} and {entity}")
+            seen[name] = entity
+
+
 def _concat_rows(parts: list) -> pd.DataFrame:
     return pd.concat(parts, axis=0) if len(parts) > 1 else parts[0]
 
@@ -204,6 +220,7 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
     converted: dict = {}
     frames = {st: {} for st in states}
     with pd.HDFStore(path, "r") as store:
+        check_column_names(store)
         # Households: state_fips == fips.
         rd = FixedFrameReader(store, "household")
         if rd.object_frame is not None:
@@ -212,13 +229,20 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
                 converted["household"] = cols
         sel = {st: [] for st in states}
         fips_counts = {st: 0 for st in STATE_FIPS}
+        all_hh_ids = []
         for df in rd.chunks(chunk_bytes):
+            all_hh_ids.append(df["household_id"].copy())
             for st, fips in STATE_FIPS.items():
                 m = df["state_fips"] == fips
                 fips_counts[st] += int(m.sum())
                 if st in sel:
                     sel[st].append(df[m])
         n_households = rd.nrows
+        national_rows = {"household": n_households}
+        all_hh_ids = _concat_rows(all_hh_ids)
+        if not all_hh_ids.is_unique:
+            raise ValueError("household_id repeats in the national file")
+        known_hh_ids = pd.Index(all_hh_ids)
         for st in states:
             frames[st]["household"] = _concat_rows(sel[st])
         del rd, sel
@@ -234,12 +258,16 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
         sel = {st: [] for st in states}
         national_gid = {g: [] for g in GROUP_ENTITIES}
         for df in rd.chunks(chunk_bytes):
+            orphans = int((~df["person_household_id"].isin(known_hh_ids)).sum())
+            if orphans:
+                raise ValueError(f"{orphans} people belong to no household in the file")
             for g in GROUP_ENTITIES:
                 # A copy, so the chunk's whole block is not kept alive.
                 national_gid[g].append(df[f"person_{g}_id"].copy())
             for st in states:
                 sel[st].append(df[df["person_household_id"].isin(hh_ids[st])])
         n_persons = rd.nrows
+        national_rows["person"] = n_persons
         for st in states:
             frames[st]["person"] = _concat_rows(sel[st])
         national_gid = {g: _concat_rows(v) for g, v in national_gid.items()}
@@ -263,10 +291,18 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
                 cols = normalize_object_columns(rd.object_frame)
                 if cols:
                     converted[g] = cols
+            national_rows[g] = rd.nrows
             sel = {st: [] for st in states}
+            group_ids = []
             for df in rd.chunks(chunk_bytes):
+                group_ids.append(df[f"{g}_id"].copy())
                 for st in states:
                     sel[st].append(df[df[f"{g}_id"].isin(ids[st])])
+            group_ids = _concat_rows(group_ids)
+            if not group_ids.is_unique:
+                raise ValueError(f"{g}_id repeats in the national file")
+            if not national_gid[g].isin(pd.Index(group_ids)).all():
+                raise ValueError(f"some people belong to a {g} that is not in the file")
             for st in states:
                 frames[st][g] = _concat_rows(sel[st])
             del rd, sel
@@ -283,6 +319,10 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
         "numpy": np.__version__,
         "infer_string": bool(using_string_dtype()),
     }
+    for st in states:
+        empty = [name for name in ENTITIES if frames[st][name].empty]
+        if empty:
+            raise ValueError(f"{st} has no rows in: {', '.join(empty)}")
     for st in states:
         out = os.path.join(out_dir, f"{st}.h5")
         sliced = {k: v.reset_index(drop=True) for k, v in frames[st].items()}
@@ -313,7 +353,7 @@ def cut(path: str, states: list, out_dir: str, chunk_bytes: int) -> dict:
         "households_in_51_states": total_hh,
         "by_state": fips_counts,
     }
-    report["persons_national"] = n_persons
+    report["national_rows"] = national_rows
     report["seconds"] = round(time.perf_counter() - t0, 1)
     report["peak_rss_gib"] = round(peak_rss_gib(), 3)
     if total_hh != n_households:
@@ -366,17 +406,17 @@ def cut_in_passes(path: str, states: list, out_dir: str, chunk_bytes: int,
                 "seconds": report["seconds"],
                 "peak_rss_gib": report["peak_rss_gib"],
             })
-            for key in ("coverage", "persons_national", "object_columns_normalized",
+            for key in ("coverage", "national_rows", "object_columns_normalized",
                         "pandas", "tables", "numpy"):
                 merged[key] = report[key]
     if set(merged["slices"]) != set(states):
         raise ValueError(f"missing slices: {sorted(set(states) - set(merged['slices']))}")
     if set(states) == set(STATE_FIPS):
-        for key, national in (("households", merged["coverage"]["households_national"]),
-                              ("persons", merged["persons_national"])):
+        for name, national in merged["national_rows"].items():
+            key = {"household": "households", "person": "persons"}.get(name, name)
             total = sum(s[key] for s in merged["slices"].values())
             if total != national:
-                raise ValueError(f"the 51 slices hold {total} of {national} {key}")
+                raise ValueError(f"the 51 slices hold {total} of {national} {name} rows")
     return merged
 
 

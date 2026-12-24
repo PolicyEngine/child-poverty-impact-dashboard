@@ -279,7 +279,7 @@ def slice_metrics(st: str) -> tuple:
     from policyengine_us import Microsimulation
     from policyengine_us.data import USSingleYearDataset
 
-    path = f"/slices/{MICROCOSM_REVISION[:8]}/{st}.h5"
+    path = f"/slices/{SLICE_TAG}/{st}.h5"
     base = Microsimulation(dataset=USSingleYearDataset(file_path=path))
     reform = Microsimulation(
         dataset=USSingleYearDataset(file_path=path),

@@ -13,19 +13,25 @@ from pathlib import Path
 
 import pytest
 
-SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "upload_state_slices.py"
-spec = importlib.util.spec_from_file_location("upload_state_slices", SCRIPT)
-uploader = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(uploader)
+SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 
-STATES = [f"S{i:02d}" for i in range(51)]
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+uploader = load("upload_state_slices")
+STATES = uploader.STATES
 TAG = "abc1234-0101"
 
 
 class Fake:
     def __init__(self):
         self.slices = {f"{s}.h5": s.encode() * 10 for s in STATES}
-        self.volume = {"/766b7c7/S00.h5": b"live"}
+        self.volume = {"/766b7c7/AK.h5": b"live"}
         self.puts = []
         self.most_local_slices = 0
         self.corrupt_upload = None
@@ -80,38 +86,64 @@ def test_uploads_every_slice_then_the_manifest(fake):
         f"/{TAG}/{s}.h5" for s in STATES
     } | {f"/{TAG}/manifest.json"}
     assert fake.puts[-1] == f"/{TAG}/manifest.json"
-    assert fake.volume["/766b7c7/S00.h5"] == b"live"
+    assert fake.volume["/766b7c7/AK.h5"] == b"live"
     assert fake.most_local_slices == 1
 
 
 def test_a_repeat_uploads_only_what_is_missing(fake):
-    fake.volume[f"/{TAG}/S03.h5"] = fake.slices["S03.h5"]
+    fake.volume[f"/{TAG}/CA.h5"] = fake.slices["CA.h5"]
     uploader.upload("1", TAG)
-    assert f"/{TAG}/S03.h5" not in fake.puts
+    assert f"/{TAG}/CA.h5" not in fake.puts
     fake.puts.clear()
     uploader.upload("1", TAG)
     assert fake.puts == []
 
 
 def test_a_different_file_already_there_stops_the_run(fake):
-    fake.volume[f"/{TAG}/S00.h5"] = b"something else"
+    fake.volume[f"/{TAG}/AK.h5"] = b"something else"
     with pytest.raises(RuntimeError, match="on the Volume has sha256"):
         uploader.upload("1", TAG)
-    assert fake.volume[f"/{TAG}/S00.h5"] == b"something else"
+    assert fake.volume[f"/{TAG}/AK.h5"] == b"something else"
 
 
 def test_a_bad_download_is_never_uploaded(fake):
-    fake.slices["S00.h5"] = b"truncated"
+    fake.slices["AK.h5"] = b"truncated"
     with pytest.raises(RuntimeError, match="does not match the run's manifest"):
         uploader.upload("1", TAG)
     assert fake.puts == []
 
 
 def test_a_bad_upload_stops_before_the_manifest(fake):
-    fake.corrupt_upload = "S50.h5"
+    fake.corrupt_upload = "WY.h5"
     with pytest.raises(RuntimeError, match="on the Volume has sha256"):
         uploader.upload("1", TAG)
     assert f"/{TAG}/manifest.json" not in fake.volume
+
+
+def test_the_state_list_matches_the_slicer():
+    assert STATES == sorted(load("slice_states_streaming").STATE_FIPS)
+
+
+def test_a_manifest_without_every_state_is_refused(fake):
+    manifest = json.loads(fake.manifest)
+    manifest["slices"]["XX"] = manifest["slices"].pop("WY")
+    fake.manifest = json.dumps(manifest).encode()
+    with pytest.raises(RuntimeError, match="does not list the 51 states"):
+        uploader.upload("1", TAG)
+    assert fake.puts == []
+
+
+def test_a_complete_folder_is_never_added_to(fake):
+    uploader.upload("1", TAG)
+    del fake.volume[f"/{TAG}/AK.h5"]
+    fake.puts.clear()
+    with pytest.raises(RuntimeError, match="marked complete but lacks"):
+        uploader.upload("1", TAG)
+    # Nor does another run's manifest get anything into it.
+    fake.manifest += b" "
+    with pytest.raises(RuntimeError, match="manifest.json on the Volume has sha256"):
+        uploader.upload("2", TAG)
+    assert fake.puts == []
 
 
 @pytest.mark.parametrize("tag", ["766b7c7", "592ae5d6", "/", "../x", "15dab735d"])

@@ -180,6 +180,77 @@ def test_group_across_a_state_line_is_an_error(tmp_path):
         slicer.cut(national, ["WY"], str(tmp_path / "out"), chunk_bytes=10**9)
 
 
+def _wy_ids(frames):
+    hh = frames["household"]
+    return hh.loc[hh["state_fips"] == slicer.STATE_FIPS["WY"], "household_id"]
+
+
+def _no_wy_households(frames):
+    hh = frames["household"]
+    hh.loc[hh["state_fips"] == slicer.STATE_FIPS["WY"], "state_fips"] = slicer.STATE_FIPS["CO"]
+
+
+def _repeated_household_id(frames):
+    hh = frames["household"]
+    ca = hh.loc[hh["state_fips"] == slicer.STATE_FIPS["CA"], "household_id"].iloc[0]
+    hh.loc[_wy_ids(frames).index[0], "household_id"] = ca
+
+
+def _orphan_person(frames):
+    frames["person"].loc[0, "person_household_id"] = -1
+
+
+def _no_wy_tax_units(frames):
+    person, units = frames["person"], frames["tax_unit"]
+    ids = person.loc[person["person_household_id"].isin(_wy_ids(frames)), "person_tax_unit_id"]
+    frames["tax_unit"] = units[~units["tax_unit_id"].isin(ids)].reset_index(drop=True)
+
+
+def _repeated_tax_unit_id(frames):
+    frames["tax_unit"].loc[0, "tax_unit_id"] = frames["tax_unit"].loc[1, "tax_unit_id"]
+
+
+def _name_in_two_tables(frames):
+    frames["person"]["source_id"] = 1
+
+
+@pytest.mark.parametrize(
+    "break_file, message",
+    [
+        (_no_wy_households, "WY has no rows in"),
+        (_repeated_household_id, "household_id repeats"),
+        (_orphan_person, "belong to no household"),
+        (_no_wy_tax_units, "tax_unit that is not in the file"),
+        (_repeated_tax_unit_id, "tax_unit_id repeats"),
+        (_name_in_two_tables, "source_id is in both household and person"),
+    ],
+)
+def test_a_broken_national_file_is_an_error(tmp_path, break_file, message):
+    frames = national_frames(seed=5)
+    break_file(frames)
+    national = write_national(tmp_path / "national.h5", frames)
+    with pytest.raises(ValueError, match=message):
+        slicer.cut(national, ["WY"], str(tmp_path / "out"), chunk_bytes=10**9)
+    assert not (tmp_path / "out" / "WY.h5").exists()
+
+
+def test_missing_object_values_stay_missing():
+    df = pd.DataFrame({
+        "flag": pd.Series([True, pd.NA, False, None], dtype=object),
+        "all_missing": pd.Series([np.nan, None, pd.NA, np.nan], dtype=object),
+        "text": pd.Series([b"a", None, "b", np.nan], dtype=object),
+        "whole_flag": pd.Series([True, False, True, True], dtype=object),
+    })
+    slicer.normalize_object_columns(df)
+    assert df["flag"].dtype == df["all_missing"].dtype == float
+    assert df["flag"].tolist()[::2] == [1.0, 0.0]
+    assert df["flag"].isna().tolist() == [False, True, False, True]
+    assert df["all_missing"].isna().all()
+    assert df["text"].isna().tolist() == [False, True, False, True]
+    assert df["text"].tolist()[::2] == ["a", "b"]
+    assert df["whole_flag"].dtype == bool
+
+
 def test_plan_passes_respects_the_cap():
     counts = {"CA": 90, "TX": 60, "NY": 50, "WY": 5, "VT": 5}
     passes = slicer.plan_passes(counts, list(counts), 100)
