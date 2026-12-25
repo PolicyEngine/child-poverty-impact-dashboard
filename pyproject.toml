@@ -27,7 +27,7 @@ dependencies = [
     "spm-calculator==1.1.0",
     "numpy>=1.24.0",
     "pandas>=2.0.0",
-    "modal>=0.64.0",
+    "modal>=1.3.0",
 ]
 
 [project.optional-dependencies]

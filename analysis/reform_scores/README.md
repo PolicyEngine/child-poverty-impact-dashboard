@@ -63,7 +63,7 @@ python analysis/reform_scores/score_reforms.py --with-api  # + PolicyEngine-API 
 python analysis/reform_scores/score_reforms.py --offline   # re-render from cache
 ```
 
-Runtime: each dashboard economy run is ~8–15 min (Modal, per state). On-demand /
+Runtime: each dashboard economy run takes from a few minutes to over an hour (Modal, per state; California is the slowest). On-demand /
 scheduled via the `reform-scores` GitHub Actions workflow — not a per-PR gate.
 Needs `NEXT_PUBLIC_MODAL_CPID_URL` (defaults to the deployed endpoint).
 

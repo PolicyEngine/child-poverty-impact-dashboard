@@ -16,7 +16,7 @@ Intended flow on a version bump:
        cost shifted with the bump.
 
 Snapshots live in `sweep/<label>.json` (committed); raw results cache under
-`sweep/cache/` (git-ignored). Each dashboard economy run is ~8-15 min, so the
+`sweep/cache/` (git-ignored). Each dashboard economy run takes minutes to over an hour, so the
 full sweep is a long batch — run it in the background / via the reform-sweep
 workflow, not inline.
 

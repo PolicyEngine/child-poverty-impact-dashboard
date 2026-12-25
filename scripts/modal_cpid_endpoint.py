@@ -2058,7 +2058,7 @@ STATE_CODES = (
 @app.function(
     image=image,
     timeout=3600,
-    memory=16384,
+    memory=24576,
     cpu=2.0,
     volumes={"/slices": slices_volume, BASELINE_ROOT: baseline_volume},
 )

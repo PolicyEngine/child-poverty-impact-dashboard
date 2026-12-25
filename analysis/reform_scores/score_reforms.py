@@ -190,7 +190,7 @@ class PublicApiReference:
 
     The settings are read, and the token requested, when the first scenario needs the
     Public API, so a run answered entirely from cache sends nothing. The token is then
-    reused for every request (tokens last 24 hours; a run lasts at most 90 minutes).
+    reused for every request (tokens last 24 hours; a run lasts under six hours).
 
     After a missing setting, a failed token request or a 401 from the Public API, no
     new token is requested, and every scenario that reaches the Public API afterwards

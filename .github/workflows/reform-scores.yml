@@ -2,7 +2,7 @@ name: Reform scores
 
 # Validates the dashboard's computed reform-option impacts against external priors
 # (the /analyze-policy prior-scores-finder methodology). Off the PR path — each
-# dashboard economy run is ~8-15 min — so this is manual / scheduled and uploads
+# dashboard economy run takes minutes to over an hour — so this is manual / scheduled and uploads
 # the regenerated scorecard as an artifact.
 
 on:

@@ -209,8 +209,16 @@ export default function AboutPage() {
           </p>
           <p>
             <strong>State child poverty:</strong>{' '}we compare each state&apos;s simulated
-            child SPM rate with the 2023–25 average that the Census Bureau publishes for
-            that state from the Current Population Survey. We don&apos;t fit our data to
+            child SPM rate with the{' '}
+            <a
+              href="https://www.census.gov/library/publications/2026/demo/p60-290.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              2023–25 average that the Census Bureau publishes
+            </a>{' '}
+            for that state from the Current Population Survey. We don&apos;t fit our data to
             poverty rates, and the two are measured differently. Both estimates calculate
             taxes. For benefits such as SNAP, the Census Bureau relies mainly on what
             families report to its survey, while we calculate them from program rules
@@ -223,10 +231,16 @@ export default function AboutPage() {
             states. The gap with the Census Bureau varies by state: our 2026 rates exceed
             the Census Bureau&apos;s in Georgia, Delaware and the District of Columbia
             and fall below them in Louisiana, Mississippi and Hawaii. The 2026 baselines
-            also apply 2026 law, including the $2,200 Child Tax Credit. Our data
-            doesn&apos;t say who pays for heating, so the model gives some families too
-            little SNAP. That raises our rates a little, and most in the District of
-            Columbia.
+            also apply 2026 law, including the $2,200 Child Tax Credit.
+          </p>
+          <p>
+            <strong>Known gaps in our poverty rates:</strong>{' '}SNAP pays more to families
+            with heating or cooling bills. Our data doesn&apos;t record those bills, so the
+            model gives some families too little SNAP, which raises our rates. We have
+            measured only part of this, in 14 states and the District of Columbia, and the
+            District&apos;s rate could change most. The model also leaves out work expenses
+            for couples with one earner, which the Census Bureau counts. That lowers our
+            national rate by about half a percentage point.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong>{' '}state EITC
