@@ -135,7 +135,7 @@ export function RateNote({ percentOnly = false, className = 'mt-3' }: {
   className?: string;
 }) {
   return (
-    <p className={`${className} text-xs text-gray-500 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200`}>
+    <p className={`${className} text-sm text-gray-700 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200`}>
       Our survey weights probably make {percentOnly ? 'child poverty' : 'these'} rates too
       low in many states, including California and New York, and too high in Georgia.{' '}
       {percentOnly
