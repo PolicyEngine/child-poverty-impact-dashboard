@@ -1315,12 +1315,13 @@ def _top_household_share(
 
 @app.function(
     image=image,
-    # 60 minutes: a cold California package report (baseline not yet cached,
-    # two stacked provisions) took 22 minutes on policyengine-us 2.147.3 in
-    # the December 2026 timing, and Modal's speed varies by about a third
-    # between runs.
-    timeout=3600,
-    memory=16384,
+    # Two hours and 24 GB: on the December 2026 file, California's largest
+    # report (four credits, a child allowance and a dependent exemption, with
+    # no stored baseline) took 76 minutes on a 16 GB GitHub runner that had to
+    # swap, and California reports peaked at about 22.6 GB. Reports for the
+    # six smaller states in that test took two to five minutes.
+    timeout=7200,
+    memory=24576,
     cpu=2.0,
     volumes={"/slices": slices_volume, BASELINE_ROOT: baseline_volume},
     secrets=_optional_supabase_secrets(),
