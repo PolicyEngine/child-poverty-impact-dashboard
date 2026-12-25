@@ -221,7 +221,7 @@ export default function AboutPage() {
             would show higher rates nationally and in most states, including California and
             New York, and a lower one in Georgia. So our rates are probably too low in many
             states. The gap with the Census Bureau varies by state: our 2026 rates exceed
-            the Census Bureau&apos;s in Georgia, New Hampshire and the District of Columbia
+            the Census Bureau&apos;s in Georgia, Delaware and the District of Columbia
             and fall below them in Louisiana, Mississippi and Hawaii. The 2026 baselines
             also apply 2026 law, including the $2,200 Child Tax Credit.
           </p>
