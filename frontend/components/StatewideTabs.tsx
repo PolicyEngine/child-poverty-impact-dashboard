@@ -137,12 +137,17 @@ export function RateNote({ percentOnly = false, className = 'mt-3' }: {
   return (
     <p className={`${className} text-sm text-gray-700 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200`}>
       Our survey weights probably make {percentOnly ? 'child poverty' : 'these'} rates too
-      low in many states, including California and New York, and too high in Georgia.{' '}
-      {percentOnly
-        ? 'Where our rate is too low, the percentage change in child poverty can look too large.'
-        : 'Compare them with the Census Bureau’s Supplemental Poverty Measure rates.'}{' '}
-      Our data also has too many children in homes without a married couple, so results
-      are less certain for credits that depend on marriage.{' '}
+      low in many states and too high in Georgia.{' '}
+      {!percentOnly && (
+        <>
+          For 2024, we estimate about 10% in New York and 12% in California; the Census
+          Bureau’s 2023–25 averages are 16% and 18%.{' '}
+        </>
+      )}
+      Where our rate is too low, the percentage cut in child poverty is probably too large.
+      Our data also has too many children in homes without a married couple and too few in
+      large families, so results are less certain for credits that depend on marriage or
+      family size.{' '}
       <Link href="/about#validation-heading" className="underline">
         How we check our rates
       </Link>

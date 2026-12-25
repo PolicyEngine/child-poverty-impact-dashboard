@@ -76,16 +76,17 @@ it('warns beside the rates, and beside the percentage that depends on them', asy
   const { unmount } = render(<StatewidePoverty results={results} state="CA" year={2026} />);
   const rates = screen.getByText(/Our survey weights probably make these rates too low/);
   expect(rates).toHaveTextContent(
-    'Our survey weights probably make these rates too low in many states, including ' +
-    'California and New York, and too high in Georgia. Compare them with the Census ' +
-    'Bureau’s Supplemental Poverty Measure rates. Our data also has too many children ' +
-    'in homes without a married couple, so results are less certain for credits that ' +
-    'depend on marriage. How we check our rates',
+    'Our survey weights probably make these rates too low in many states and too high in ' +
+    'Georgia. For 2024, we estimate about 10% in New York and 12% in California; the ' +
+    'Census Bureau’s 2023–25 averages are 16% and 18%. Where our rate is too low, the percentage cut in ' +
+    'child poverty is probably too large. Our data also has too many children in homes ' +
+    'without a married couple and too few in large families, so results are less certain ' +
+    'for credits that depend on marriage or family size. How we check our rates',
   );
   expect(screen.getByRole('link', { name: 'How we check our rates' }))
     .toHaveAttribute('href', '/about#validation-heading');
   unmount();
   render(<StatewideOverview results={results} state="CA" year={2026} />);
   expect(screen.getByText(/Our survey weights probably make child poverty rates too low/))
-    .toHaveTextContent('Where our rate is too low, the percentage change in child poverty can look too large.');
+    .toHaveTextContent('Where our rate is too low, the percentage cut in child poverty is probably too large.');
 });
