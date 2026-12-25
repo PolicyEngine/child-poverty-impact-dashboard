@@ -163,10 +163,10 @@ interface StatusResponse<T> {
 }
 
 const POLL_INTERVAL_MS = 10000;
-/** Status checks that may fail in a row before a report is given up. The
- *  largest reports take hundreds of checks, so one dropped request must not
- *  lose them. */
-const MAX_FAILED_CHECKS = 6;
+/** Status checks that may fail in a row before the page gives up: about five
+ *  minutes for a statewide report, which can take hundreds of checks, and one
+ *  minute for a household, which usually takes less than that. */
+const MAX_FAILED_CHECKS = { economy: 30, household: 6 };
 
 /** A reply from the backend with an error status. */
 class ModalResponseError extends Error {
@@ -181,11 +181,12 @@ class ModalResponseError extends Error {
 async function fetchJson<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (!response.ok) {
+    const text = await response.text();
     let detail: unknown;
     try {
-      detail = await response.json();
+      detail = JSON.parse(text);
     } catch {
-      detail = await response.text();
+      detail = text;
     }
     const message =
       typeof detail === 'object' && detail && 'detail' in detail
@@ -236,7 +237,7 @@ async function spawnAndPoll<T>(
         error.status < 500 &&
         ![408, 429].includes(error.status);
       failedChecks += 1;
-      if (signal?.aborted || final || failedChecks >= MAX_FAILED_CHECKS) {
+      if (signal?.aborted || final || failedChecks >= MAX_FAILED_CHECKS[route]) {
         throw error;
       }
       status = { status: 'computing' };

@@ -2186,6 +2186,22 @@ def web():
             raise HTTPException(status_code=404, detail="Unknown share id.")
         return {"config": config}
 
+    # Modal's errors for a check that didn't get through. They say nothing
+    # about the job, which may still be running.
+    unreachable = tuple(
+        error
+        for error in (
+            getattr(modal.exception, name, None)
+            for name in (
+                "ConnectionError",
+                "ServiceError",
+                "InternalError",
+                "ResourceExhaustedError",
+            )
+        )
+        if isinstance(error, type) and issubclass(error, Exception)
+    )
+
     def _status(job_id: str) -> dict:
         # Cache-backed pseudo-jobs: the start endpoint found a stored result
         # for this exact (payload, build) pair, so there is no FunctionCall.
@@ -2211,6 +2227,11 @@ def web():
             return {"status": "computing"}
         except NumberInputError:
             raise
+        except unreachable:
+            # The page asks again after a 503.
+            raise HTTPException(
+                status_code=503, detail="Couldn't check the report. Try again."
+            )
         except Exception as exc:
             return {"status": "error", "message": str(exc)}
 

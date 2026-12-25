@@ -50,6 +50,9 @@ import {
 // Selectable employment-income ranges for the household net-income chart.
 // Every range sweeps the same number of points, so switching ranges costs
 // the backend the same either way (and each unique range caches in Modal).
+// The other states' reports take minutes.
+const CALIFORNIA_WAIT = 'Large California reports can take over an hour.';
+
 const SWEEP_RANGES = [100_000, 200_000, 500_000, 1_000_000] as const;
 const SWEEP_MAX_DEFAULT = 200_000;
 const SWEEP_POINTS = 400; // step = max / points → 401 samples per sweep
@@ -330,7 +333,7 @@ export default function ReportResultsPage() {
   const [comparisonErrors, setComparisonErrors] = useState<Record<string, string>>({});
 
   // Live backend stage for the primary state's statewide run, shown in the
-  // loading skeletons so the 1-2 minute wait reads as progress.
+  // loading skeletons so the wait reads as progress.
   const [computeStage, setComputeStage] = useState<string | null>(null);
   // Bumping the nonce re-fires the compute effect after a failed leg.
   const [retryNonce, setRetryNonce] = useState(0);
@@ -620,12 +623,11 @@ export default function ReportResultsPage() {
     ['stacked step', 'Scoring each credit in turn…'],
     ['sweep done', 'Finalizing…'],
   ];
-  const waitHint =
-    'Running the microsimulation on Modal. Most reports take a few minutes. Large California reports can take over an hour.';
-  const stageHint = computeStage
-    ? STAGE_LABELS.find(([prefix]) => computeStage.startsWith(prefix))?.[1] ??
-      waitHint
-    : waitHint;
+  const stageLabel =
+    STAGE_LABELS.find(([prefix]) => computeStage?.startsWith(prefix))?.[1] ??
+    'Running the microsimulation on Modal. This can take a few minutes.';
+  const stageHint =
+    primaryState === 'CA' ? `${stageLabel} ${CALIFORNIA_WAIT}` : stageLabel;
 
   const retryLeg = () => {
     setStatewideError(null);
@@ -1932,6 +1934,7 @@ function CompareTab({
           {pending.length > 0 && (
             <p className="text-sm text-pe-gray-600">
               Still computing: {pending.join(', ')}
+              {pending.includes('CA') && `. ${CALIFORNIA_WAIT}`}
             </p>
           )}
           {failed.length > 0 && (
@@ -1952,7 +1955,7 @@ function CompareTab({
       {completedCount === 0 ? (
         <TabSkeleton
           title="Computing comparison"
-          hint={`Running ${states.length} parallel microsimulations on Modal. Most take a few minutes. Large California reports can take over an hour.`}
+          hint={`Running ${states.length} parallel microsimulations on Modal. Most take a few minutes.${states.includes('CA') ? ` ${CALIFORNIA_WAIT}` : ''}`}
         />
       ) : (
         <>

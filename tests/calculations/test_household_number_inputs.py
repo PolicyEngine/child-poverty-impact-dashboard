@@ -278,6 +278,27 @@ def test_the_status_of_a_job(backend, route):
     }
 
 
+@pytest.mark.parametrize("route", ["household", "economy"])
+def test_a_check_that_does_not_reach_modal_is_not_the_end(backend, route):
+    # The page asks again after a 503, and stops after an "error" status.
+    class ServiceError(Exception):
+        pass
+
+    backend.modal.exception.ServiceError = ServiceError
+    client = TestClient(backend.endpoint.web(), raise_server_exceptions=False)
+    job = backend.modal.FunctionCall.from_id
+    for unreachable in (job, job.return_value.get):
+        unreachable.side_effect = ServiceError("Deadline exceeded")
+        reply = client.get(f"/{route}/status/job")
+        assert reply.status_code == 503
+        assert reply.json() == {"detail": "Couldn't check the report. Try again."}
+        unreachable.side_effect = None
+
+    # A report that failed is still final.
+    job.return_value.get.side_effect = ValueError("a detail of the calculation")
+    assert client.get(f"/{route}/status/job").json()["status"] == "error"
+
+
 @pytest.mark.parametrize("missing", ["year", "state"])
 def test_a_missing_field_is_still_the_jobs_own_error(backend, missing):
     body = {field: value for field, value in REQUEST.items() if field != missing}
