@@ -35,6 +35,22 @@ from __future__ import annotations
 
 import modal
 
+# Modal's client passes this one on when its server drops a connection.
+try:
+    from grpclib.exceptions import StreamTerminatedError
+except ImportError:
+    StreamTerminatedError = modal.exception.ConnectionError
+
+# What Modal raises when a request to it doesn't get through. These say
+# nothing about a job, which may still be running.
+_UNREACHABLE = (
+    modal.exception.ConnectionError,
+    modal.exception.ServiceError,
+    modal.exception.InternalError,
+    modal.exception.ResourceExhaustedError,
+    StreamTerminatedError,
+)
+
 app = modal.App("cpid-backend")
 
 # Pinned for reproducibility — bump deliberately when we want a refresh
@@ -2186,22 +2202,6 @@ def web():
             raise HTTPException(status_code=404, detail="Unknown share id.")
         return {"config": config}
 
-    # Modal's errors for a check that didn't get through. They say nothing
-    # about the job, which may still be running.
-    unreachable = tuple(
-        error
-        for error in (
-            getattr(modal.exception, name, None)
-            for name in (
-                "ConnectionError",
-                "ServiceError",
-                "InternalError",
-                "ResourceExhaustedError",
-            )
-        )
-        if isinstance(error, type) and issubclass(error, Exception)
-    )
-
     def _status(job_id: str) -> dict:
         # Cache-backed pseudo-jobs: the start endpoint found a stored result
         # for this exact (payload, build) pair, so there is no FunctionCall.
@@ -2227,7 +2227,7 @@ def web():
             return {"status": "computing"}
         except NumberInputError:
             raise
-        except unreachable:
+        except _UNREACHABLE:
             # The page asks again after a 503.
             raise HTTPException(
                 status_code=503, detail="Couldn't check the report. Try again."

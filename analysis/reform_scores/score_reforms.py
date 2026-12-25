@@ -77,6 +77,8 @@ WRONG_DIR_POV_SLACK = 5e-4
 
 POLL_INTERVAL_S = 30
 MAX_POLLS = 80  # 40 min ceiling
+# The dashboard gives a report up to three hours, and California's need it most.
+DASHBOARD_MAX_POLLS = 370  # just over 3 hours
 
 
 # ---------------------------------------------------------------- dashboard (Modal)
@@ -94,7 +96,7 @@ def run_dashboard(modal_url: str, scenario: dict) -> dict:
     start = requests.post(f"{modal_url}/economy/start", json=body, timeout=60)
     start.raise_for_status()
     job_id = start.json()["job_id"]
-    for _ in range(MAX_POLLS):
+    for _ in range(DASHBOARD_MAX_POLLS):
         st = requests.get(f"{modal_url}/economy/status/{job_id}", timeout=120).json()
         status = st.get("status")
         if status == "ok":
@@ -102,7 +104,7 @@ def run_dashboard(modal_url: str, scenario: dict) -> dict:
         if status == "error":
             raise RuntimeError(st.get("message", "dashboard economy job failed"))
         time.sleep(POLL_INTERVAL_S)
-    raise TimeoutError(f"dashboard job did not finish within {MAX_POLLS * POLL_INTERVAL_S}s")
+    raise TimeoutError(f"dashboard job did not finish within {DASHBOARD_MAX_POLLS * POLL_INTERVAL_S}s")
 
 
 def summarize_dashboard(raw: dict) -> dict:

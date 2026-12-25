@@ -223,7 +223,10 @@ export default function AboutPage() {
             states. The gap with the Census Bureau varies by state: our 2026 rates exceed
             the Census Bureau&apos;s in Georgia, Delaware and the District of Columbia
             and fall below them in Louisiana, Mississippi and Hawaii. The 2026 baselines
-            also apply 2026 law, including the $2,200 Child Tax Credit.
+            also apply 2026 law, including the $2,200 Child Tax Credit. Our data
+            doesn&apos;t say who pays for heating, so the model gives some families too
+            little SNAP. That raises our rates a little, and most in the District of
+            Columbia.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong>{' '}state EITC

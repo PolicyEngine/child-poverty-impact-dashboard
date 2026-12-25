@@ -50,12 +50,12 @@ import {
 // Selectable employment-income ranges for the household net-income chart.
 // Every range sweeps the same number of points, so switching ranges costs
 // the backend the same either way (and each unique range caches in Modal).
-// The other states' reports take minutes.
-const CALIFORNIA_WAIT = 'Large California reports can take over an hour.';
-
 const SWEEP_RANGES = [100_000, 200_000, 500_000, 1_000_000] as const;
 const SWEEP_MAX_DEFAULT = 200_000;
 const SWEEP_POINTS = 400; // step = max / points → 401 samples per sweep
+
+// Shown while a California report runs. Other states' reports take minutes.
+const CALIFORNIA_WAIT = 'Large California reports can take over an hour.';
 
 const formatSweepMax = (v: number): string =>
   v >= 1_000_000 ? `$${v / 1_000_000}M` : `$${v / 1000}k`;
@@ -1955,7 +1955,7 @@ function CompareTab({
       {completedCount === 0 ? (
         <TabSkeleton
           title="Computing comparison"
-          hint={`Running ${states.length} parallel microsimulations on Modal. Most take a few minutes.${states.includes('CA') ? ` ${CALIFORNIA_WAIT}` : ''}`}
+          hint={`Running ${states.length} parallel microsimulations on Modal. Most take a few minutes.`}
         />
       ) : (
         <>
