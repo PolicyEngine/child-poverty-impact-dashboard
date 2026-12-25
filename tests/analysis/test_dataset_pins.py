@@ -110,5 +110,13 @@ def test_about_page_table_names_the_pinned_release():
     table = json.loads(
         (ENDPOINT.parents[1] / "frontend/data/state-child-poverty.json").read_text()
     )
-    assert _string(_tree(), "MICROCOSM_RELEASE") in table["_source"]
+    now = re.search(
+        r"now2026 and now2024: (\S+)\. Both with policyengine-us (\S+),",
+        table["_source"],
+    )
+    assert now, "the table's _source should name its release and model version"
+    assert now.groups() == (
+        _string(_tree(), "MICROCOSM_RELEASE"),
+        _pe_us_pin(_tree()),
+    )
     assert len({row["state"] for row in table["states"]}) == 51

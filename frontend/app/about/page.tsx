@@ -237,10 +237,11 @@ export default function AboutPage() {
           <p>
             <strong>Percentage cuts in child poverty:</strong>{' '}where our starting rate is
             too low, the percentage cut in child poverty is probably too large. For a flat
-            $1,000 per child in 2024, our data shows a 17.5% cut nationally, against about
-            14% on the Census Bureau&apos;s own survey figures. The number of children
-            lifted out of poverty is about the same nationally, 1.3 million against 1.4
-            million, but can be well off in either direction in a single state.
+            $1,000 per child in 2024, our data shows a 17.5% cut nationally. When we add the
+            same payment to incomes in the Census Bureau&apos;s 2023–25 survey, the cut is
+            about 14%. The payment lifts about the same number of children out of poverty
+            nationally, 1.3 million against 1.4 million, but our number for a single state
+            can be well off in either direction.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong>{' '}state EITC
@@ -252,6 +253,7 @@ export default function AboutPage() {
             such as Colorado&apos;s, and several benchmarks predate recent program
             restructures.
           </p>
+          <h3 className="font-semibold text-gray-800">Changelog</h3>
           <p>
             <strong>Dataset transition (August 2026):</strong> the dashboard moved from
             an earlier 57,000-household file to a 1.6-million-household dataset
@@ -276,13 +278,13 @@ export default function AboutPage() {
             Bureau estimates, and 22% more in New York, so it overstated what a credit for
             every child would cost. The new one matches within 0.2% in every state. State
             child credits now come out a median 15% above official figures, down from 40%,
-            and state EITCs 11% above, up from 8%. Its
+            and state EITCs 11% above, up from 8%. The new release&apos;s
             Current Population Survey incomes come from 2023 to 2025, where the October
             release&apos;s came from 2022 to 2024. Neither release adjusts them to 2024.
             We now estimate 2026 baseline child poverty at 12.8% for
             children in households nationally, down from 14.9% on the October release.
-            That change reflects new data and weights, not a fall in poverty or a
-            correction.
+            That change reflects new data and weights, not a fall in poverty. Our 2024 rate
+            also fell, from 12.4% to 10.5%, further from the Census Bureau&apos;s 13.5%.
             In 41 of 51 states, counting the District of Columbia, the 2026 rate moved by
             more than a percentage point (see the table above), though in most of them the
             change is within sampling error. The typical

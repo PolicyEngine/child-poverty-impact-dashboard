@@ -1,6 +1,10 @@
 import rates from '@/data/state-child-poverty.json';
 import { US_STATES } from '@/lib/household-types';
 
+const byName = [...rates.states].sort((a, b) =>
+  US_STATES[a.state].localeCompare(US_STATES[b.state]),
+);
+
 /** Our child poverty rates before and after the last data update, beside the
  * Census Bureau's. The data file names its sources; update both together. */
 export default function StateRates() {
@@ -13,7 +17,8 @@ export default function StateRates() {
         <table className="w-full text-sm">
           <caption className="text-left text-gray-600 mb-2">
             Percent of children in poverty under the Supplemental Poverty Measure, current
-            law. The Census Bureau&apos;s figures average 2023 to 2025; the number after ±
+            law, including children in group quarters. The national rates on this page leave
+            those children out, which changes them by less than 0.1 points. The Census Bureau&apos;s figures average 2023 to 2025; the number after ±
             is their 90% margin of error.
           </caption>
           <thead>
@@ -26,7 +31,7 @@ export default function StateRates() {
             </tr>
           </thead>
           <tbody>
-            {rates.states.map((r) => (
+            {byName.map((r) => (
               <tr key={r.state} className="border-b border-gray-100">
                 <th scope="row" className="py-1 pr-4 font-normal text-left">{US_STATES[r.state]}</th>
                 <td className="py-1 pr-4 text-right">{r.now2024.toFixed(1)}</td>
