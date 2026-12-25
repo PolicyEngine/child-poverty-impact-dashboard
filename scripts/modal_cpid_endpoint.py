@@ -1315,12 +1315,14 @@ def _top_household_share(
 
 @app.function(
     image=image,
-    # Two hours and 24 GB: on the December 2026 file, California's largest
-    # report (four credits, a child allowance and a dependent exemption, with
-    # no stored baseline) took 76 minutes on a 16 GB GitHub runner that had to
-    # swap, and California reports peaked at about 22.6 GB. Reports for the
-    # six smaller states in that test took two to five minutes.
-    timeout=7200,
+    # Three hours and 24 GB. On the December 2026 file, California's largest
+    # report (four credits, a child allowance and a dependent exemption, no
+    # stored baseline) took 76 minutes on a 16 GB GitHub runner that had to
+    # swap, and California reports peaked at about 22.6 GiB. It hasn't been
+    # timed on Modal, where PR #148 measured 27 minutes for a cold two-credit
+    # California report on October's file. The other eight states tested took
+    # 2 to 16 minutes.
+    timeout=10800,
     memory=24576,
     cpu=2.0,
     volumes={"/slices": slices_volume, BASELINE_ROOT: baseline_volume},
