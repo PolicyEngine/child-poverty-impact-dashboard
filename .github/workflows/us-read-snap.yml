@@ -1,0 +1,44 @@
+# Test-only: branches us-read-*, never merged. Public data; no secrets, no Modal.
+name: us-read SNAP heating allowance
+
+on:
+  push:
+    branches: ["us-read-snap-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  state:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        st: [CA, NY, PA, MI, WA, MA, CO, MD, OR, CT, TX, ME, RI, MT, DC, VT]
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ST: ${{ matrix.st }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - shell: bash
+        run: |
+          if [ "$ST" = CA ] || [ "$ST" = TX ] || [ "$ST" = NY ]; then sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup; fi
+          sudo fallocate -l 24G /mnt/swap-snap && sudo chmod 600 /mnt/swap-snap && sudo mkswap -q /mnt/swap-snap && sudo swapon /mnt/swap-snap
+          uv venv --quiet --python 3.11 "$RUNNER_TEMP/env"
+          VIRTUAL_ENV="$RUNNER_TEMP/env" uv pip install -q "policyengine-us==2.147.3" "policyengine-core==3.49.19" "spm-calculator==1.1.0" numpy==2.4.6 pandas==3.1.2 tables==3.11.1
+          mkdir -p out sealed
+          gh run download 51487199018 --repo "$GITHUB_REPOSITORY" -n "october-slice-$ST" -D october
+          gh run download 51612895000 --repo "$GITHUB_REPOSITORY" -n "slice-$ST" -D december
+          extra=""; case "$ST" in DC|ME|VT) extra=with2024;; esac
+          for f in october december; do PYTHONPATH=.github/us-read-snap "$RUNNER_TEMP/env/bin/python" .github/us-read-snap/snap.py "$f" "$ST" "$f/$ST.h5" "out/${f}_$ST.json" $extra 2>&1 | grep -E "done|Error|Traceback|line" ; done
+          ls out; [ "$(ls out | wc -l)" = 2 ]
+          tar -C out -cf - . | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "sealed/$ST.bin" .github/us-read-snap/public.pem
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sealed-snap-${{ matrix.st }}
+          path: sealed
+          retention-days: 30
