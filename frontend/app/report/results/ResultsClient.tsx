@@ -39,7 +39,6 @@ import {
   Cell,
 } from 'recharts';
 import {
-  RateNote,
   StatewideOverview,
   StatewidePoverty,
   StatewideFiscal,
@@ -2080,7 +2079,6 @@ function CompareTab({
                 </tbody>
               </table>
             </div>
-            <RateNote />
             <p className="text-xs text-pe-gray-400 mt-3">
               The Overview / Poverty / Budgetary / Distributional tabs show
               the deep dive for {sortedRows[0] ? US_STATES[sortedRows[0].state] : '—'} (first selected

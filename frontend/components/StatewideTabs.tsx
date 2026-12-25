@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useState } from 'react';
 import {
   BarChart,
@@ -126,35 +125,6 @@ function HouseholdShareNote({ impact, className }: {
   );
 }
 
-// The December 2026 release's weights lower child poverty rates in most states
-// and raise Georgia's (see the Methodology page). Remove this when a release
-// fixes the weights. The Overview tab shows only a percentage of the baseline,
-// which a low baseline makes larger.
-export function RateNote({ percentOnly = false, className = 'mt-3' }: {
-  percentOnly?: boolean;
-  className?: string;
-}) {
-  return (
-    <p className={`${className} text-sm text-gray-700 bg-gray-50 rounded-lg px-4 py-3 border border-gray-200`}>
-      Our survey weights probably make {percentOnly ? 'child poverty' : 'these'} rates too
-      low in many states and too high in Georgia.{' '}
-      {!percentOnly && (
-        <>
-          For 2024, we estimate about 10% in New York and 12% in California; the Census
-          Bureau’s 2023–25 averages are 16% and 18%.{' '}
-        </>
-      )}
-      Where our rate is too low, the percentage cut in child poverty is probably too large.
-      Our data also has too many children in homes without a married couple and too few in
-      large families, so results are less certain for credits that depend on marriage or
-      family size.{' '}
-      <Link href="/about#validation-heading" className="underline">
-        How we check our rates
-      </Link>
-    </p>
-  );
-}
-
 // ============================================================================
 // OVERVIEW TAB - Headline metrics + quick stats
 // ============================================================================
@@ -196,7 +166,6 @@ export function StatewideOverview({ results, state, year }: TabProps) {
           positive={poverty_impact.children_lifted_out_of_poverty > 0}
         />
         <HouseholdShareNote impact={poverty_impact} className="sm:col-span-2" />
-        <RateNote percentOnly className="sm:col-span-2" />
         <HeadlineCard
           label="Total cost"
           value={formatBillions(fiscal_cost.total_cost_billions).replace(/^\+/, '')}
@@ -340,7 +309,6 @@ export function StatewidePoverty({ results }: TabProps) {
             </tbody>
           </table>
         </div>
-        <RateNote />
       </div>
     </div>
   );

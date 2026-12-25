@@ -11,6 +11,7 @@ would construct the Modal app).
 from __future__ import annotations
 
 import ast
+import json
 import re
 from pathlib import Path
 
@@ -101,3 +102,13 @@ def test_pandas_is_the_version_that_checked_the_slices():
     workflow = (ENDPOINT.parents[1] / ".github/workflows/slice-microcosm.yml").read_text()
     assert pins == re.findall(r"pandas==[\d.]+", workflow)
     assert len(pins) == 1
+
+
+def test_about_page_table_names_the_pinned_release():
+    # The table's rates come from the release the backend reads. Refresh
+    # frontend/data/state-child-poverty.json when the release changes.
+    table = json.loads(
+        (ENDPOINT.parents[1] / "frontend/data/state-child-poverty.json").read_text()
+    )
+    assert _string(_tree(), "MICROCOSM_RELEASE") in table["_source"]
+    assert len({row["state"] for row in table["states"]}) == 51

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import StateRates from '@/components/StateRates';
 
 export const metadata: Metadata = {
   title: 'About & Methodology',
@@ -227,20 +228,19 @@ export default function AboutPage() {
             against 13.5% in the Census Bureau&apos;s figures. Most of that gap comes from
             our weights: with the Census Bureau&apos;s own household weights, the same data
             would show higher rates nationally and in most states, including California and
-            New York, and a lower one in Georgia. So our rates are probably too low in many
-            states. The gap with the Census Bureau varies by state: our 2026 rates exceed
-            the Census Bureau&apos;s in Georgia, Delaware and the District of Columbia
-            and fall below them in Louisiana, Mississippi and Hawaii. The 2026 baselines
-            also apply 2026 law, including the $2,200 Child Tax Credit.
+            New York, and a lower one in Georgia. The reason is how we fit the data:
+            matching official totals, mainly for tax credits and age groups, moved weight
+            away from poor families. So our rates are probably too low in many states. The
+            table shows every state.
           </p>
+          <StateRates />
           <p>
-            <strong>Known gaps in our poverty rates:</strong>{' '}SNAP pays more to families
-            with heating or cooling bills. Our data doesn&apos;t record those bills, so the
-            model gives some families too little SNAP, which raises our rates. We have
-            measured only part of this, in 14 states and the District of Columbia, and the
-            District&apos;s rate could change most. The model also leaves out work expenses
-            for couples with one earner, which the Census Bureau counts. That lowers our
-            national rate by about half a percentage point.
+            <strong>Percentage cuts in child poverty:</strong>{' '}where our starting rate is
+            too low, the percentage cut in child poverty is probably too large. For a flat
+            $1,000 per child in 2024, our data shows a 17.5% cut nationally, against about
+            14% on the Census Bureau&apos;s own survey figures. The number of children
+            lifted out of poverty is about the same nationally, 1.3 million against 1.4
+            million, but can be well off in either direction in a single state.
           </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong>{' '}state EITC
@@ -269,23 +269,27 @@ export default function AboutPage() {
             the update are not comparable.
           </p>
           <p>
-            <strong>Data update (late December 2026):</strong>{' '}the dashboard moved to
+            <strong>Data update (January 4, 2027):</strong>{' '}the dashboard moved to
             the December 19, 2026 release of the same dataset, which is also weighted
             to the Census Bureau&apos;s population estimates by age in each state. The
             October release counted about 11% more children nationally than the Census
-            Bureau estimates, and the new one matches within 0.2% in every state. Its
+            Bureau estimates, and 22% more in New York, so it overstated what a credit for
+            every child would cost. The new one matches within 0.2% in every state. State
+            child credits now come out a median 15% above official figures, down from 40%,
+            and state EITCs 11% above, up from 8%. Its
             Current Population Survey incomes come from 2023 to 2025, where the October
             release&apos;s came from 2022 to 2024. Neither release adjusts them to 2024.
             We now estimate 2026 baseline child poverty at 12.8% for
             children in households nationally, down from 14.9% on the October release.
             That change reflects new data and weights, not a fall in poverty or a
             correction.
-            Most states&apos; 2026 rates moved by more than a percentage point, though in
-            most of those states the change is within sampling error. The typical
+            In 41 of 51 states, counting the District of Columbia, the 2026 rate moved by
+            more than a percentage point (see the table above), though in most of them the
+            change is within sampling error. The typical
             state&apos;s 90% sampling margin is now about ±1.7 percentage points, down
             from ±5.0. It covers sampling only, not errors from the weights. Reform costs
-            and impacts changed too, so results from before the update are not
-            comparable.
+            and impacts changed too, and saved links now show results from the new
+            release, so figures quoted before the update can differ.
           </p>
         </div>
       </section>
