@@ -989,9 +989,9 @@ def _household_point(
     (federal tax, state CTC/EITC) exactly as the economy breakdown does.
     """
 
-    def _val(sim, name: str) -> float:
+    def _val(sim, name: str, map_to: str = None) -> float:
         try:
-            return float(sim.calculate(name, period=year)[0])
+            return float(sim.calculate(name, period=year, map_to=map_to)[0])
         except Exception:
             return 0.0
 
@@ -1010,8 +1010,10 @@ def _household_point(
     if conv:
         eitc_extras = list(eitc_extras) + [conv["replacement"]]
 
+    # Colorado's Family Affordability Credit and Montana's EITC are defined
+    # per person; every other listed credit is per tax unit.
     def _sum(sim, names: list) -> float:
-        return float(sum(_val(sim, n) for n in names))
+        return float(sum(_val(sim, n, map_to="tax_unit") for n in names))
 
     def _row(
         sim,
@@ -1155,16 +1157,19 @@ def compute_household_sweep(payload: dict) -> dict:
             eitc_extras = list(eitc_extras) + [conv["replacement"]]
         n = len(incomes)
 
-        def _arr(sim, name: str):
+        def _arr(sim, name: str, map_to: str = None):
             try:
-                return np.asarray(sim.calculate(name, period=year), dtype=float)
+                return np.asarray(
+                    sim.calculate(name, period=year, map_to=map_to), dtype=float
+                )
             except Exception:
                 return np.zeros(n)
 
         def _sum_arr(sim, names: list):
             total = np.zeros(n)
             for nm in names:
-                total = total + _arr(sim, nm)
+                # Per-person credits have one value per person and income.
+                total = total + _arr(sim, nm, map_to="tax_unit")
             return total
 
         def _rows(
