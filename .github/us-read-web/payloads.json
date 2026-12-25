@@ -1,0 +1,403 @@
+{
+ "fed_two_WY": {
+  "scenario": "fed_two",
+  "ids": [
+   "child_allowance",
+   "federal_ctc_custom"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+    "gov.irs.credits.ctc.amount.base[0].amount": 3000,
+    "gov.irs.credits.ctc.refundable.fully_refundable": true
+   },
+   "year": 2026,
+   "state": "WY",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "fed_two_CA": {
+  "scenario": "fed_two",
+  "ids": [
+   "child_allowance",
+   "federal_ctc_custom"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+    "gov.irs.credits.ctc.amount.base[0].amount": 3000,
+    "gov.irs.credits.ctc.refundable.fully_refundable": true
+   },
+   "year": 2026,
+   "state": "CA",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "fed_two_NY": {
+  "scenario": "fed_two",
+  "ids": [
+   "child_allowance",
+   "federal_ctc_custom"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+    "gov.irs.credits.ctc.amount.base[0].amount": 3000,
+    "gov.irs.credits.ctc.refundable.fully_refundable": true
+   },
+   "year": 2026,
+   "state": "NY",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "fed_two_GA": {
+  "scenario": "fed_two",
+  "ids": [
+   "child_allowance",
+   "federal_ctc_custom"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+    "gov.irs.credits.ctc.amount.base[0].amount": 3000,
+    "gov.irs.credits.ctc.refundable.fully_refundable": true
+   },
+   "year": 2026,
+   "state": "GA",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "fed_two_IN": {
+  "scenario": "fed_two",
+  "ids": [
+   "child_allowance",
+   "federal_ctc_custom"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+    "gov.irs.credits.ctc.amount.base[0].amount": 3000,
+    "gov.irs.credits.ctc.refundable.fully_refundable": true
+   },
+   "year": 2026,
+   "state": "IN",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "fed_two_TX": {
+  "scenario": "fed_two",
+  "ids": [
+   "child_allowance",
+   "federal_ctc_custom"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+    "gov.irs.credits.ctc.amount.base[0].amount": 3000,
+    "gov.irs.credits.ctc.refundable.fully_refundable": true
+   },
+   "year": 2026,
+   "state": "TX",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "ca_two_CA": {
+  "scenario": "ca_two",
+  "ids": [
+   "ca_ctc",
+   "ca_eitc"
+  ],
+  "payload": {
+   "reform": {
+    "gov.states.ca.tax.income.credits.young_child.amount": 2000,
+    "gov.states.ca.tax.income.credits.earned_income.adjustment.factor": 1
+   },
+   "year": 2026,
+   "state": "CA",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "ca_worst_CA": {
+  "scenario": "ca_worst",
+  "ids": [
+   "child_allowance",
+   "ca_dependent_exemption",
+   "federal_ctc_custom",
+   "federal_eitc_custom",
+   "ca_ctc",
+   "ca_eitc"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+    "gov.states.ca.tax.income.exemptions.dependent_amount": 1000,
+    "gov.irs.credits.ctc.amount.base[0].amount": 3000,
+    "gov.irs.credits.eitc.max[1].amount": 5000,
+    "gov.irs.credits.eitc.max[2].amount": 8000,
+    "gov.states.ca.tax.income.credits.young_child.amount": 2000,
+    "gov.states.ca.tax.income.credits.earned_income.adjustment.factor": 1
+   },
+   "year": 2026,
+   "state": "CA",
+   "region": "us",
+   "dependent_exemption_reform": {
+    "gov.states.ca.tax.income.exemptions.dependent_amount": 1000
+   }
+  }
+ },
+ "ny_three_NY": {
+  "scenario": "ny_three",
+  "ids": [
+   "ny_ctc",
+   "ny_eitc",
+   "ny_dependent_exemption"
+  ],
+  "payload": {
+   "reform": {
+    "gov.states.ny.tax.income.credits.ctc.post_2024.amount[0].amount": 2000,
+    "gov.states.ny.tax.income.credits.ctc.post_2024.amount[1].amount": 1000,
+    "gov.states.ny.tax.income.credits.eitc.match": 0.4,
+    "gov.states.ny.tax.income.exemptions.dependent": 0
+   },
+   "year": 2026,
+   "state": "NY",
+   "region": "us",
+   "dependent_exemption_reform": {
+    "gov.states.ny.tax.income.exemptions.dependent": 0
+   }
+  }
+ },
+ "ny_hoh_NY": {
+  "scenario": "ny_hoh",
+  "ids": [
+   "ny_ctc"
+  ],
+  "payload": {
+   "reform": {
+    "gov.states.ny.tax.income.credits.ctc.post_2024.phase_out.threshold.HEAD_OF_HOUSEHOLD": 110000
+   },
+   "year": 2026,
+   "state": "NY",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "ny_eitc_only_NY": {
+  "scenario": "ny_eitc_only",
+  "ids": [
+   "ny_eitc"
+  ],
+  "payload": {
+   "reform": {
+    "gov.states.ny.tax.income.credits.eitc.match": 0.4
+   },
+   "year": 2026,
+   "state": "NY",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "in_two_IN": {
+  "scenario": "in_two",
+  "ids": [
+   "child_allowance",
+   "in_eitc"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].threshold": 1,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].threshold": 6,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[4].threshold": 4,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[0].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[1].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[2].amount": 2000,
+    "gov.contrib.ubi_center.basic_income.amount.person.by_age[3].amount": 0,
+    "gov.states.in.tax.income.credits.earned_income.match_rate": 0.2
+   },
+   "year": 2026,
+   "state": "IN",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "ga_two_GA": {
+  "scenario": "ga_two",
+  "ids": [
+   "ga_ctc",
+   "ga_eitc"
+  ],
+  "payload": {
+   "reform": {
+    "gov.states.ga.tax.income.credits.ctc.amount": 500,
+    "gov.contrib.states.ga.ctc.refundable.in_effect": true,
+    "gov.contrib.states.ga.ctc.refundable.amount": 500,
+    "gov.contrib.states.ga.child_poverty_impact_dashboard.eitc.in_effect": true,
+    "gov.contrib.states.ga.child_poverty_impact_dashboard.eitc.match": 0.1
+   },
+   "year": 2026,
+   "state": "GA",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "co_three_CO": {
+  "scenario": "co_three",
+  "ids": [
+   "co_ctc",
+   "co_fac",
+   "co_eitc"
+  ],
+  "payload": {
+   "reform": {
+    "gov.states.co.tax.income.credits.ctc.amount.single[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.joint[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.head_of_household[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.separate[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.surviving_spouse[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.single[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.joint[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.head_of_household[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.separate[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.surviving_spouse[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.single[2].amount": 400,
+    "gov.states.co.tax.income.credits.ctc.amount.joint[2].amount": 400,
+    "gov.states.co.tax.income.credits.ctc.amount.head_of_household[2].amount": 400,
+    "gov.states.co.tax.income.credits.ctc.amount.separate[2].amount": 400,
+    "gov.states.co.tax.income.credits.ctc.amount.surviving_spouse[2].amount": 400,
+    "gov.states.co.tax.income.credits.family_affordability.amount": 1000,
+    "gov.states.co.tax.income.credits.eitc.match": 0.5
+   },
+   "year": 2026,
+   "state": "CO",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "co_children_CO": {
+  "scenario": "co_children",
+  "ids": [
+   "co_ctc",
+   "co_fac"
+  ],
+  "payload": {
+   "reform": {
+    "gov.states.co.tax.income.credits.ctc.amount.single[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.joint[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.head_of_household[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.separate[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.surviving_spouse[0].amount": 2000,
+    "gov.states.co.tax.income.credits.ctc.amount.single[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.joint[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.head_of_household[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.separate[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.surviving_spouse[1].amount": 1000,
+    "gov.states.co.tax.income.credits.ctc.amount.single[2].amount": 400,
+    "gov.states.co.tax.income.credits.ctc.amount.joint[2].amount": 400,
+    "gov.states.co.tax.income.credits.ctc.amount.head_of_household[2].amount": 400,
+    "gov.states.co.tax.income.credits.ctc.amount.separate[2].amount": 400,
+    "gov.states.co.tax.income.credits.ctc.amount.surviving_spouse[2].amount": 400,
+    "gov.states.co.tax.income.credits.family_affordability.amount": 1000
+   },
+   "year": 2026,
+   "state": "CO",
+   "region": "us",
+   "dependent_exemption_reform": null
+  }
+ },
+ "mn_two_MN": {
+  "scenario": "mn_two",
+  "ids": [
+   "mn_ctc",
+   "mn_dependent_exemption"
+  ],
+  "payload": {
+   "reform": {
+    "gov.states.mn.tax.income.credits.cwfc.ctc.amount": 2500,
+    "gov.states.mn.tax.income.exemptions.amount": 0
+   },
+   "year": 2026,
+   "state": "MN",
+   "region": "us",
+   "dependent_exemption_reform": {
+    "gov.states.mn.tax.income.exemptions.amount": 0
+   }
+  }
+ },
+ "al_two_AL": {
+  "scenario": "al_two",
+  "ids": [
+   "al_eitc",
+   "al_dependent_exemption"
+  ],
+  "payload": {
+   "reform": {
+    "gov.contrib.states.al.child_poverty_impact_dashboard.eitc.in_effect": true,
+    "gov.contrib.states.al.child_poverty_impact_dashboard.eitc.match": 0.1,
+    "gov.states.al.tax.income.exemptions.dependent[0].amount": 2000
+   },
+   "year": 2026,
+   "state": "AL",
+   "region": "us",
+   "dependent_exemption_reform": {
+    "gov.states.al.tax.income.exemptions.dependent[0].amount": 2000
+   }
+  }
+ }
+}

@@ -1,0 +1,97 @@
+# Test-only: branches us-read-*, never merged.
+# Runs the backend's real web layer and report code on December's state files,
+# with a stand-in for Modal: the same requests the site sends, several credits
+# at once. Packages come from the image's own list, as a deploy today would
+# resolve them. Public data; no secrets, no Modal. Results leave encrypted.
+name: us-read web layer and several credits
+
+on:
+  push:
+    branches: ["us-read-web-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  DEC_RUN: "51612895000"
+  OCT_RUN: "51487199018"
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  trial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps: &steps
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: One state
+        env:
+          ST: ${{ matrix.state || 'WY' }}
+          FILE: ${{ matrix.file || 'december' }}
+          KEYS: ${{ matrix.keys || 'fed_two_WY' }}
+          SWAP: ${{ matrix.swap || 16 }}
+        run: |
+          if [ "$SWAP" -gt 30 ]; then sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL; fi
+          avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9); size=$(( SWAP < avail - 15 ? SWAP : avail - 15 ))
+          sudo fallocate -l ${size}G /mnt/swap-us-read && sudo chmod 600 /mnt/swap-us-read && sudo mkswap -q /mnt/swap-us-read && sudo swapon /mnt/swap-us-read; free -g
+          sudo mkdir -p /slices /baseline && sudo chown "$USER" /slices /baseline; mkdir -p out sealed /slices/15dab735d-1219
+          python3 - > image.txt <<'PY'
+          import ast
+          t = ast.parse(open("scripts/modal_cpid_endpoint.py").read())
+          for n in ast.walk(t):
+              if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "pip_install":
+                  print("\n".join(a.value for a in n.args))
+          PY
+          cat image.txt; uv venv -q --python 3.11 "$RUNNER_TEMP/env"; export VIRTUAL_ENV="$RUNNER_TEMP/env"
+          uv pip install -q -r image.txt; uv pip freeze > out/freeze_${FILE}_${ST}_$GITHUB_JOB.txt; uv pip install -q uvicorn; grep -i -E '^(policyengine|spm-calc|pandas|numpy|fastapi|pydantic|tables|certifi)' out/freeze*.txt
+          if [ "$FILE" = december ]; then
+            gh run download $DEC_RUN --repo "$GITHUB_REPOSITORY" -n slice-$ST -D /slices/15dab735d-1219
+            gh run download $DEC_RUN --repo "$GITHUB_REPOSITORY" -n slice-manifest -D manifest
+            want=$(python3 -c "import json,os; print(json.load(open('manifest/manifest.json'))['slices'][os.environ['ST']]['sha256'])")
+            [ "$(sha256sum /slices/15dab735d-1219/$ST.h5 | cut -d' ' -f1)" = "$want" ] && echo "slice matches the manifest"
+          else
+            gh run download $OCT_RUN --repo "$GITHUB_REPOSITORY" -n october-slice-$ST -D /slices/15dab735d-1219
+          fi
+          ls -la /slices/15dab735d-1219; export STUB_ROOT="$RUNNER_TEMP/stub"; py="$RUNNER_TEMP/env/bin/python"
+          (cd .github/us-read-web && exec "$RUNNER_TEMP/env/bin/uvicorn" server:app --port 8000 --log-level warning) > server.log 2>&1 &
+          for i in $(seq 60); do curl -s -o /dev/null http://127.0.0.1:8000/healthz && break; sleep 2; done
+          rc=0; "$py" .github/us-read-web/client.py "$ST" "$FILE" $KEYS || rc=$?
+          [ $rc -eq 0 ] || { tail -30 server.log; grep -h -i -E 'error|exception' "$STUB_ROOT"/jobs/*/log.txt | tail -20; }
+          cp server.log out/server_${FILE}_$ST.log; for j in "$STUB_ROOT"/jobs/*; do cp "$j/log.txt" "out/log_${FILE}_${ST}_$(basename $j).txt"; done
+          tar -C out -cf - . | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out sealed/${FILE}_${ST}_${GITHUB_JOB}_$(echo $KEYS | cut -d' ' -f1).bin .github/us-read-web/public.pem
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: sealed-${{ github.job }}-${{ strategy.job-index }}
+          path: sealed
+          retention-days: 30
+
+  states:
+    needs: trial
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        include:
+          - {file: december, state: CA, swap: 60, keys: ca_worst_CA}
+          - {file: december, state: CA, swap: 60, keys: ca_two_CA fed_two_CA}
+          - {file: december, state: NY, swap: 40, keys: ny_three_NY fed_two_NY ny_hoh_NY ny_eitc_only_NY}
+          - {file: december, state: TX, swap: 40, keys: fed_two_TX}
+          - {file: december, state: IN, swap: 24, keys: in_two_IN fed_two_IN}
+          - {file: december, state: GA, swap: 24, keys: ga_two_GA fed_two_GA}
+          - {file: december, state: CO, swap: 24, keys: co_three_CO co_children_CO}
+          - {file: december, state: MN, swap: 24, keys: mn_two_MN}
+          - {file: december, state: AL, swap: 24, keys: al_two_AL}
+          - {file: october, state: NY, swap: 40, keys: ny_three_NY ny_hoh_NY ny_eitc_only_NY}
+          - {file: october, state: IN, swap: 24, keys: in_two_IN}
+          - {file: october, state: GA, swap: 24, keys: ga_two_GA}
+          - {file: october, state: CO, swap: 24, keys: co_three_CO co_children_CO}
+    steps: *steps
