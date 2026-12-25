@@ -617,12 +617,15 @@ export default function ReportResultsPage() {
     ['poverty done', 'Poverty totals done. Computing distributional impacts…'],
     ['distributional done', 'Finalizing…'],
     ['dependent-exemption', 'Isolating the dependent-exemption effect…'],
+    ['stacked step', 'Scoring each credit in turn…'],
     ['sweep done', 'Finalizing…'],
   ];
+  const waitHint =
+    'Running the microsimulation on Modal. Most reports take a few minutes. Large California reports can take over an hour.';
   const stageHint = computeStage
     ? STAGE_LABELS.find(([prefix]) => computeStage.startsWith(prefix))?.[1] ??
-      'Running the microsimulation on Modal. This can take a few minutes.'
-    : 'Running the microsimulation on Modal. This can take a few minutes.';
+      waitHint
+    : waitHint;
 
   const retryLeg = () => {
     setStatewideError(null);
@@ -1949,7 +1952,7 @@ function CompareTab({
       {completedCount === 0 ? (
         <TabSkeleton
           title="Computing comparison"
-          hint={`Running ${states.length} parallel microsimulations on Modal. Usually a few minutes each.`}
+          hint={`Running ${states.length} parallel microsimulations on Modal. Most take a few minutes. Large California reports can take over an hour.`}
         />
       ) : (
         <>

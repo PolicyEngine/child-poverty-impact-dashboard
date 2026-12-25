@@ -163,6 +163,20 @@ interface StatusResponse<T> {
 }
 
 const POLL_INTERVAL_MS = 10000;
+/** Status checks that may fail in a row before a report is given up. The
+ *  largest reports take hundreds of checks, so one dropped request must not
+ *  lose them. */
+const MAX_FAILED_CHECKS = 6;
+
+/** A reply from the backend with an error status. */
+class ModalResponseError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 async function fetchJson<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, init);
@@ -177,7 +191,8 @@ async function fetchJson<T>(url: string, init: RequestInit): Promise<T> {
       typeof detail === 'object' && detail && 'detail' in detail
         ? (detail as { detail: unknown }).detail
         : detail;
-    throw new Error(
+    throw new ModalResponseError(
+      response.status,
       `Modal endpoint ${response.status}: ${
         typeof message === 'string' ? message : JSON.stringify(message)
       }`,
@@ -203,12 +218,29 @@ async function spawnAndPoll<T>(
     },
   );
 
+  let failedChecks = 0;
   while (true) {
     if (signal?.aborted) throw new Error('Aborted');
-    const status = await fetchJson<StatusResponse<T>>(
-      `${base}/${route}/status/${encodeURIComponent(job_id)}`,
-      { method: 'GET', signal },
-    );
+    let status: StatusResponse<T>;
+    try {
+      status = await fetchJson<StatusResponse<T>>(
+        `${base}/${route}/status/${encodeURIComponent(job_id)}`,
+        { method: 'GET', signal },
+      );
+      failedChecks = 0;
+    } catch (error) {
+      // The backend's own refusals, such as an expired result, are final. A
+      // dropped connection, a server error or a rate limit may pass.
+      const final =
+        error instanceof ModalResponseError &&
+        error.status < 500 &&
+        ![408, 429].includes(error.status);
+      failedChecks += 1;
+      if (signal?.aborted || final || failedChecks >= MAX_FAILED_CHECKS) {
+        throw error;
+      }
+      status = { status: 'computing' };
+    }
     if (status.status === 'ok') {
       if (!status.result) {
         throw new Error(`Modal ${route} ok but no result attached.`);
