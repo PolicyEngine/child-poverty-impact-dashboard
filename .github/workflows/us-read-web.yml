@@ -25,16 +25,16 @@ env:
 jobs:
   trial:
     runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps: &steps
+    timeout-minutes: 340
+    steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - name: One state
         env:
-          ST: ${{ matrix.state || 'WY' }}
-          FILE: ${{ matrix.file || 'december' }}
-          KEYS: ${{ matrix.keys || 'fed_two_WY' }}
-          SWAP: ${{ matrix.swap || 16 }}
+          ST: ${{ matrix.state || 'CA' }}
+          FILE: ${{ matrix.file || 'october' }}
+          KEYS: ${{ matrix.keys || 'ca_worst_CA ca_two_CA' }}
+          SWAP: ${{ matrix.swap || 60 }}
         run: |
           if [ "$SWAP" -gt 30 ]; then sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL; fi
           avail=$(df --output=avail -BG /mnt | tail -1 | tr -dc 0-9); size=$(( SWAP < avail - 15 ? SWAP : avail - 15 ))
@@ -72,26 +72,24 @@ jobs:
           path: sealed
           retention-days: 30
 
-  states:
-    needs: trial
+
+  households:
     runs-on: ubuntu-24.04
-    timeout-minutes: 340
-    strategy:
-      fail-fast: false
-      max-parallel: 9
-      matrix:
-        include:
-          - {file: december, state: CA, swap: 60, keys: ca_worst_CA}
-          - {file: december, state: CA, swap: 60, keys: ca_two_CA fed_two_CA}
-          - {file: december, state: NY, swap: 40, keys: ny_three_NY fed_two_NY ny_hoh_NY ny_eitc_only_NY}
-          - {file: december, state: TX, swap: 40, keys: fed_two_TX}
-          - {file: december, state: IN, swap: 24, keys: in_two_IN fed_two_IN}
-          - {file: december, state: GA, swap: 24, keys: ga_two_GA fed_two_GA}
-          - {file: december, state: CO, swap: 24, keys: co_three_CO co_children_CO}
-          - {file: december, state: MN, swap: 24, keys: mn_two_MN}
-          - {file: december, state: AL, swap: 24, keys: al_two_AL}
-          - {file: october, state: NY, swap: 40, keys: ny_three_NY ny_hoh_NY ny_eitc_only_NY}
-          - {file: october, state: IN, swap: 24, keys: in_two_IN}
-          - {file: october, state: GA, swap: 24, keys: ga_two_GA}
-          - {file: october, state: CO, swap: 24, keys: co_three_CO co_children_CO}
-    steps: *steps
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: |
+          python3 - > image.txt <<'PY'
+          import ast
+          t = ast.parse(open("scripts/modal_cpid_endpoint.py").read())
+          for n in ast.walk(t):
+              if isinstance(n, ast.Call) and getattr(n.func, "attr", "") == "pip_install":
+                  print("\n".join(a.value for a in n.args))
+          PY
+          uv venv -q --python 3.11 "$RUNNER_TEMP/env"; export VIRTUAL_ENV="$RUNNER_TEMP/env"; uv pip install -q -r image.txt
+          sudo mkdir -p /slices /baseline && sudo chown "$USER" /slices /baseline
+          STUB_ROOT="$RUNNER_TEMP/stub" "$RUNNER_TEMP/env/bin/python" .github/us-read-web/households.py
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with: {name: households, path: out_households.json, retention-days: 30}
