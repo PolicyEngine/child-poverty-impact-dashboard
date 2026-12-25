@@ -67,7 +67,7 @@ def backend(monkeypatch):
             axes = situation.get("axes")
             self.count = axes[0][0]["count"] if axes else 1
 
-        def calculate(self, name, period):
+        def calculate(self, name, period, map_to=None):
             return np.zeros(self.count)
 
     def spawn(payload):
