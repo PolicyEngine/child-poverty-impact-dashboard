@@ -1,0 +1,40 @@
+# Test-only: branches us-read-*, never merged. Public data; no secrets, no Modal.
+name: us-read losses
+
+on:
+  push:
+    branches: ["us-read-loss-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  run:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+      STATES: AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - shell: bash
+        run: |
+          uv venv --quiet --python 3.11 "$RUNNER_TEMP/env"
+          VIRTUAL_ENV="$RUNNER_TEMP/env" uv pip install -q numpy==2.4.6 pandas==3.1.2 tables==3.11.1
+          mkdir -p out sealed
+          for st in $STATES; do
+            rm -rf october december
+            gh run download 51487199018 --repo "$GITHUB_REPOSITORY" -n "october-slice-$st" -D october
+            gh run download 51612895000 --repo "$GITHUB_REPOSITORY" -n "slice-$st" -D december
+            "$RUNNER_TEMP/env/bin/python" .github/us-read-loss/loss.py "$st" "october/$st.h5" "december/$st.h5" "out/$st.json" 2>&1 | grep -E "done|Error|line [0-9]"
+          done
+          tar -C out -cf - . | openssl cms -encrypt -binary -stream -aes-256-cbc -outform DER -out "sealed/loss.bin" .github/us-read-rent/public.pem
+          [ "$(ls out | wc -l)" = "51" ]
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: sealed-loss
+          path: sealed
+          retention-days: 30
