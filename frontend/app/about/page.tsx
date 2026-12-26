@@ -17,6 +17,19 @@ export const metadata: Metadata = {
   },
 };
 
+/** National results on the October 17 and December 19, 2026 releases, both on
+ * PolicyEngine US 2.147.3. A record of that update: later updates add their own. */
+const JANUARY_2027_RESULTS = [
+  ['Children, against the Census Bureau’s estimate', '11% too many', 'within 0.2%'],
+  ['Child poverty, 2024', '12.4%', '10.5%'],
+  ['Child poverty, 2026', '14.9%', '12.8%'],
+  ['$1,000 per child, 2024: cost', '$80.7 billion', '$72.5 billion'],
+  ['$1,000 per child, 2024: children lifted out of poverty', '1.5 million', '1.3 million'],
+  ['$1,000 per child, 2024: cut in child poverty', '14.6%', '17.5%'],
+  ['State child credits, median against official figures', '40% above', '15% above'],
+  ['State EITCs, median against official figures', '8% above', '11% above'],
+] as const;
+
 export default function AboutPage() {
   return (
     <article className="max-w-4xl mx-auto space-y-8">
@@ -255,12 +268,48 @@ export default function AboutPage() {
           </p>
           <h3 className="font-semibold text-gray-800">Changelog</h3>
           <p>
-            <strong>Dataset transition (August 2026):</strong> the dashboard moved from
-            an earlier 57,000-household file to a 1.6-million-household dataset
-            with exactly-calibrated federal credit surfaces. Reform impacts
-            changed with the recalibration, generally toward smaller, better-anchored
-            poverty effects (the earlier file concentrated credit-responsive households
-            too heavily), so results predating the switch are not comparable.
+            <strong>Data update (January 4, 2027):</strong>{' '}the dashboard moved from
+            the October 17 to the December 19, 2026 release of the same dataset.
+            PolicyEngine US stays at 2.147.3. The new release is also weighted to the Census
+            Bureau&apos;s population estimates by age in each state. The October release
+            counted too many children, 22% more than the Census Bureau estimates in New York,
+            so it overstated what a credit for every child would cost. The new release&apos;s
+            Current Population Survey incomes come from 2023 to 2025, where the October
+            release&apos;s came from 2022 to 2024. Neither release adjusts them to 2024.
+          </p>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <caption className="text-left text-gray-600 mb-2">
+                Main results before and after the January 4, 2027 update. The $1,000 per child
+                is a flat payment added to each family&apos;s income, with no other change.
+              </caption>
+              <thead>
+                <tr className="border-b border-gray-200 text-left">
+                  <th scope="col" className="py-2 pr-4">Result</th>
+                  <th scope="col" className="py-2 pr-4 text-right">Before</th>
+                  <th scope="col" className="py-2 text-right">After</th>
+                </tr>
+              </thead>
+              <tbody>
+                {JANUARY_2027_RESULTS.map(([result, before, after]) => (
+                  <tr key={result} className="border-b border-gray-100">
+                    <th scope="row" className="py-1 pr-4 font-normal text-left">{result}</th>
+                    <td className="py-1 pr-4 text-right">{before}</td>
+                    <td className="py-1 text-right">{after}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            These changes reflect new data and weights, not a fall in poverty. Our 2024
+            poverty rate moved further from the Census Bureau&apos;s 13.5%. In 41 of 51
+            states, counting the District of Columbia, the 2026 rate moved by more than a
+            percentage point (see the table above), though in most of them the change is
+            within sampling error. The typical state&apos;s 90% sampling margin is now about
+            ±1.7 percentage points, down from ±5.0. It covers sampling only, not errors from
+            the weights. Saved links now show results from the new release, so figures
+            quoted before the update can differ.
           </p>
           <p>
             <strong>Data and model update (mid-December 2026):</strong> the dashboard
@@ -271,27 +320,12 @@ export default function AboutPage() {
             the update are not comparable.
           </p>
           <p>
-            <strong>Data update (January 4, 2027):</strong>{' '}the dashboard moved to
-            the December 19, 2026 release of the same dataset, which is also weighted
-            to the Census Bureau&apos;s population estimates by age in each state. The
-            October release counted about 11% more children nationally than the Census
-            Bureau estimates, and 22% more in New York, so it overstated what a credit for
-            every child would cost. The new one matches within 0.2% in every state. State
-            child credits now come out a median 15% above official figures, down from 40%,
-            and state EITCs 11% above, up from 8%. The new release&apos;s
-            Current Population Survey incomes come from 2023 to 2025, where the October
-            release&apos;s came from 2022 to 2024. Neither release adjusts them to 2024.
-            We now estimate 2026 baseline child poverty at 12.8% for
-            children in households nationally, down from 14.9% on the October release.
-            That change reflects new data and weights, not a fall in poverty. Our 2024 rate
-            also fell, from 12.4% to 10.5%, further from the Census Bureau&apos;s 13.5%.
-            In 41 of 51 states, counting the District of Columbia, the 2026 rate moved by
-            more than a percentage point (see the table above), though in most of them the
-            change is within sampling error. The typical
-            state&apos;s 90% sampling margin is now about ±1.7 percentage points, down
-            from ±5.0. It covers sampling only, not errors from the weights. Reform costs
-            and impacts changed too, and saved links now show results from the new
-            release, so figures quoted before the update can differ.
+            <strong>Dataset transition (August 2026):</strong> the dashboard moved from
+            an earlier 57,000-household file to a 1.6-million-household dataset
+            with exactly-calibrated federal credit surfaces. Reform impacts
+            changed with the recalibration, generally toward smaller, better-anchored
+            poverty effects (the earlier file concentrated credit-responsive households
+            too heavily), so results predating the switch are not comparable.
           </p>
         </div>
       </section>
