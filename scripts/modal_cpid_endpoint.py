@@ -83,7 +83,7 @@ image = (
     )
     # Cache-bust marker, and part of every results-cache and baseline-cache
     # key: bump it whenever the pins, the dataset or the compute code change.
-    .env({"CPID_BUILD_REV": "2026-12-23-pe-us-2.147.3+15dab735d-1219"})
+    .env({"CPID_BUILD_REV": "2026-12-28-pe-us-2.147.3+15dab735d-1219"})
     .add_local_python_source("number_inputs")
 )
 
