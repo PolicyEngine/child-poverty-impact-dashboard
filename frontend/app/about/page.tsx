@@ -26,8 +26,8 @@ const JANUARY_2027_RESULTS = [
   ['$1,000 per child, 2024: cost', '$80.7 billion', '$72.5 billion'],
   ['$1,000 per child, 2024: children lifted out of poverty', '1.5 million', '1.3 million'],
   ['$1,000 per child, 2024: cut in child poverty', '14.6%', '17.5%'],
-  ['State child credits, median against official figures', '40% above', '15% above'],
-  ['State EITCs, median against official figures', '8% above', '11% above'],
+  ['State child credits, median against published costs and estimates', '40% above', '15% above'],
+  ['State EITCs, median against published costs and estimates', '8% above', '11% above'],
 ] as const;
 
 export default function AboutPage() {
@@ -244,10 +244,11 @@ export default function AboutPage() {
           </p>
           <StateRates />
           <p>
-            <strong>State credit costs (2026 vs official outlays):</strong>{' '}state EITC
-            totals land at a median 11% above official figures (20 of 28 states within
-            ±25%). State CTC totals vary more: 7 of 14 land within ±25% of official
-            outlays, with a median of 15% above. The model counts every eligible family
+            <strong>State credit costs (2026):</strong>{' '}we compare these with costs that
+            states publish and, where we lack one, with an estimate, such as a state&apos;s
+            IRS total for the federal EITC times its match rate. State EITC totals land at a
+            median 11% above those figures (20 of 28 states within ±25%). State CTC totals
+            vary more: 7 of 14 land within ±25%, with a median of 15% above. The model counts every eligible family
             as claiming refundable child credits, while fewer filers with little or no
             tax liability claim them in practice. Some credits also shrink in 2026,
             such as Colorado&apos;s, and several benchmarks predate recent program

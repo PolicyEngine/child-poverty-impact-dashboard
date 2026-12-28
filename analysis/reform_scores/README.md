@@ -28,7 +28,7 @@ published estimates*.
    the prior band + direction-aware sanity → **PASS / PASS-WITH-NOTES /
    INVESTIGATE**.
 5. **Report** — `REPORT.md` + `results.json`; raw results cached under
-   `results_dashboard/` (git-ignored).
+   `results_dashboard/<build>/` (git-ignored), so a new data release never reuses old scores.
 
 Optional: `--with-api` adds a PolicyEngine-API column (`api.policyengine.org`) as
 a *dashboard-vs-PolicyEngine consistency* reference at the same geography. The
@@ -101,7 +101,7 @@ behind the pin**, so you can't accidentally baseline a stale endpoint. (Redeploy
 the endpoint first; older deploys whose `/healthz` lacks the version field fall
 back to the pin with a warning.)
 
-Snapshots are committed at `sweep/<version>.json` (so the next bump has a
+Snapshots are committed at `sweep/<build>.json` (so the next bump has a
 baseline to diff against); raw economy dumps under `sweep/cache/` are not.
 The full sweep is ~80 economy runs (~1–2h) — run it in the background or via the
 `reform-sweep` GitHub Actions workflow (`workflow_dispatch`, takes a version

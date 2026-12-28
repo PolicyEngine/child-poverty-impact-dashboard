@@ -11,7 +11,8 @@ caught.
 Intended flow on a version bump:
     1. Bump the policyengine-us pin and redeploy the Modal endpoint.
     2. `python analysis/reform_scores/sweep_reforms.py --label <new-version>`
-       (auto-reads the pinned version if --label omitted).
+       (labels by the live endpoint's build, which names the model version and the
+       data release, if --label is omitted).
     3. Review SWEEP.md — anything under "Cost changes vs <prev>" is a reform whose
        cost shifted with the bump.
 
@@ -39,6 +40,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from score_reforms import (  # noqa: E402
     DEFAULT_MODAL_URL,
+    build_folder,
     run_dashboard,
     summarize_dashboard,
 )
@@ -59,15 +61,16 @@ def pinned_version() -> str:
     return m.group(1) if m else "unknown"
 
 
-def deployed_version(modal_url: str) -> str | None:
-    """The policyengine-us version the live Modal endpoint actually runs — what
-    the dashboard computes with. None if the deploy predates the /healthz field."""
+def deployed_version(modal_url: str) -> tuple[str | None, str | None]:
+    """What the live Modal endpoint runs: its policyengine-us version and its build
+    (CPID_BUILD_REV: model version plus data release). (None, None) if unreachable."""
     try:
         import requests
 
-        return requests.get(f"{modal_url}/healthz", timeout=20).json().get("policyengine_us")
+        health = requests.get(f"{modal_url}/healthz", timeout=20).json()
+        return health.get("policyengine_us"), health.get("build_rev")
     except Exception:  # noqa: BLE001
-        return None
+        return None, None
 
 
 def manifest_scenarios() -> list[dict]:
@@ -194,10 +197,11 @@ def main():
     args = ap.parse_args()
 
     pin = pinned_version()
-    deployed = deployed_version(args.modal_url)
-    # Label by what the endpoint ACTUALLY runs (that's what was scored), not the
-    # repo pin — they differ until the endpoint is redeployed.
-    label = args.label or deployed or pin
+    deployed, build = deployed_version(args.modal_url)
+    # Label by the build the endpoint ACTUALLY runs (that's what was scored), not the
+    # repo pin. A build names the data release too: two releases can share a model
+    # version, and their results must not share a cache or a snapshot.
+    label = build_folder(args.label or build or deployed or pin)
     banner = None
     if deployed and deployed != pin:
         banner = (f"⚠️ Deployed Modal runs policyengine-us **{deployed}**, but the repo pins "

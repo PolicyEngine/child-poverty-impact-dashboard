@@ -2071,6 +2071,9 @@ def warm_baseline(state: str, year: int) -> dict:
     bl = _baseline_for(
         state, year, _load_slice(_state_slice_path(state)), log=lines.append
     )
+    if "cache write failed" in lines[-1]:
+        # A report can do without the cache; a warm-up that saved nothing failed.
+        raise RuntimeError(f"{state} {year}: {lines[-1]}")
     return {
         "state": state,
         "year": year,

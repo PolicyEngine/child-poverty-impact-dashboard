@@ -102,6 +102,12 @@ def test_pandas_is_the_version_that_checked_the_slices():
     workflow = (ENDPOINT.parents[1] / ".github/workflows/slice-microcosm.yml").read_text()
     assert pins == re.findall(r"pandas==[\d.]+", workflow)
     assert len(pins) == 1
+    # Local analysis and CI read the same files, so they use it too.
+    root = ENDPOINT.parents[1]
+    assert re.findall(r"pandas[=><~]=[\d.]+", (root / "pyproject.toml").read_text()) == pins
+    ci = (root / ".github/workflows/ci.yml").read_text()
+    installs = [line for line in ci.splitlines() if "pip install" in line and "policyengine-us==" in line]
+    assert installs and all(f'"{pins[0]}"' in line for line in installs)
 
 
 def test_about_page_table_names_the_pinned_release():
