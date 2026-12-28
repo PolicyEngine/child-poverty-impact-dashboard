@@ -71,9 +71,10 @@ image = (
         "policyengine-core==3.49.19",
         "spm-calculator==1.1.0",
         "numpy>=1.24.0",
-        # The version that writes the slices (slice-microcosm.yml). An older
+        # The versions that write the slices (slice-microcosm.yml). Another
         # pandas can read some text in the same file differently.
         "pandas==3.1.2",
+        "tables==3.11.1",
         "huggingface_hub",
         "fastapi",
         "pydantic>=2",

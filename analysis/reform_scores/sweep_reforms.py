@@ -194,9 +194,9 @@ def main():
     label = f"{build}_{build_folder(args.label)}" if args.label else build
     banner = None
     if deployed != pin:
-        banner = (f"⚠️ Deployed Modal runs policyengine-us **{deployed}**, but the repo pins "
+        banner = (f"⚠️ Deployed Modal runs policyengine-us **{deployed or 'unknown'}**, but the repo pins "
                   f"**{pin}** — redeploy the endpoint to score the pinned version.")
-        print(f"WARNING: deployed Modal {deployed} != pinned {pin}; labeling snapshot '{label}'.", flush=True)
+        print(f"WARNING: deployed Modal {deployed or 'version unknown'} != pinned {pin}; labeling snapshot '{label}'.", flush=True)
     scenarios = manifest_scenarios()
     if args.only:
         wanted = set(args.only.split(","))

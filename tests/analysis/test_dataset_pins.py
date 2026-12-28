@@ -15,6 +15,8 @@ import json
 import re
 from pathlib import Path
 
+import pytest
+
 ENDPOINT = Path(__file__).resolve().parents[2] / "scripts" / "modal_cpid_endpoint.py"
 
 
@@ -91,20 +93,22 @@ def test_build_rev_names_the_slices_and_model_pin():
     assert f"pe-us-{_pe_us_pin(tree)}+" in rev
 
 
-def test_pandas_is_the_version_that_checked_the_slices():
-    # The slicing workflow reads every slice back with one pandas version, and
-    # another can read the same text differently.
+@pytest.mark.parametrize("package", ["pandas", "tables"])
+def test_slices_are_read_with_the_version_that_wrote_them(package):
+    # The slicing workflow writes every slice and reads it back with one version.
+    # Another pandas can read the same text differently, and PyTables 3.12.0
+    # writes different bytes for the same input.
     pins = [
         node.value
         for node in ast.walk(_tree())
-        if isinstance(node, ast.Constant) and str(node.value).startswith("pandas")
+        if isinstance(node, ast.Constant) and str(node.value).startswith(f"{package}==")
     ]
     workflow = (ENDPOINT.parents[1] / ".github/workflows/slice-microcosm.yml").read_text()
-    assert pins == re.findall(r"pandas==[\d.]+", workflow)
+    assert pins == re.findall(rf"{package}==[\d.]+", workflow)
     assert len(pins) == 1
     # Local analysis and CI read the same files, so they use it too.
     root = ENDPOINT.parents[1]
-    assert re.findall(r"pandas[=><~]=[\d.]+", (root / "pyproject.toml").read_text()) == pins
+    assert re.findall(rf'"({package}[=><~]=[\d.]+)"', (root / "pyproject.toml").read_text()) == pins
     ci = (root / ".github/workflows/ci.yml").read_text()
     installs = [line for line in ci.splitlines() if "pip install" in line and "policyengine-us==" in line]
     assert installs and all(f'"{pins[0]}"' in line for line in installs)

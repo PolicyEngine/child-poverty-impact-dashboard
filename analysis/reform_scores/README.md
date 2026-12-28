@@ -60,7 +60,7 @@ cd frontend && npm run score-scenarios && cd ..
 pip install requests pyyaml
 python analysis/reform_scores/score_reforms.py             # dashboard vs priors
 python analysis/reform_scores/score_reforms.py --with-api  # + PolicyEngine-API reference
-python analysis/reform_scores/score_reforms.py --offline   # re-render from cache
+python analysis/reform_scores/score_reforms.py --offline   # re-render the build scored last (needs one online run first)
 ```
 
 Runtime: each dashboard economy run takes from a few minutes to over an hour (Modal, per state; California is the slowest). On-demand /
