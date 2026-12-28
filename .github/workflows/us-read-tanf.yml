@@ -1,0 +1,64 @@
+# Test-only: branches us-read-*, never merged. Public data; no secrets, no Modal.
+name: us-read TANF
+
+on:
+  push:
+    branches: ["us-read-tanf-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  october:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      TAG: populace-us-2024-buildo-acs-local-766b7c7-20261017T030317Z
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.11"}
+      - run: pip install -q pandas==3.1.2 tables==3.11.1 numpy==2.4.6
+      - shell: bash
+        run: |
+          sudo mkdir -p /mnt/slicing && sudo chown "$USER" /mnt/slicing
+          curl -L --fail -sS --retry 5 --retry-delay 15 -o /mnt/slicing/national.h5 "https://huggingface.co/datasets/policyengine/populace-us/resolve/$TAG/populace_us_2024_acs_local.h5"
+          echo "3ce781c440a7f933b1d952ff4e9d9f65f4698c64b94d2fad165af0c662838d6c  /mnt/slicing/national.h5" | sha256sum -c -
+          python scripts/slice_states_streaming.py /mnt/slicing/national.h5 --states ALL --out /mnt/slicing/out --report /mnt/slicing/slices.json
+          mkdir -p /mnt/slicing/part && cd /mnt/slicing/out && [ "$(ls *.h5 | wc -l)" = 51 ]
+          i=1; while read -r line; do mkdir -p ../part/p$i; for st in $line; do mv $st.h5 ../part/p$i/; done; i=$((i+1)); done < "$GITHUB_WORKSPACE/.github/us-read-tanf/parts.txt"; ls ../part/*
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p1, path: /mnt/slicing/part/p1, retention-days: 14, compression-level: 1}}
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p2, path: /mnt/slicing/part/p2, retention-days: 14, compression-level: 1}}
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p3, path: /mnt/slicing/part/p3, retention-days: 14, compression-level: 1}}
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p4, path: /mnt/slicing/part/p4, retention-days: 14, compression-level: 1}}
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p5, path: /mnt/slicing/part/p5, retention-days: 14, compression-level: 1}}
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p6, path: /mnt/slicing/part/p6, retention-days: 14, compression-level: 1}}
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p7, path: /mnt/slicing/part/p7, retention-days: 14, compression-level: 1}}
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p8, path: /mnt/slicing/part/p8, retention-days: 14, compression-level: 1}}
+      - {uses: actions/upload-artifact@v4, with: {name: oct-p9, path: /mnt/slicing/part/p9, retention-days: 14, compression-level: 1}}
+
+  dec:
+    name: dec p${{ matrix.p }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy: {fail-fast: false, max-parallel: 9, matrix: {p: [1, 2, 3, 4, 5, 6, 7, 8, 9]}}
+    env: {GH_TOKEN: "${{ github.token }}", P: "${{ matrix.p }}", FILE: december}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: bash .github/us-read-tanf/run.sh
+      - {uses: actions/upload-artifact@v4, if: always(), with: {name: "sealed-december-p${{ matrix.p }}", path: sealed, retention-days: 30}}
+
+  oct:
+    name: oct p${{ matrix.p }}
+    needs: october
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy: {fail-fast: false, max-parallel: 9, matrix: {p: [1, 2, 3, 4, 5, 6, 7, 8, 9]}}
+    env: {GH_TOKEN: "${{ github.token }}", P: "${{ matrix.p }}", FILE: october}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: bash .github/us-read-tanf/run.sh
+      - {uses: actions/upload-artifact@v4, if: always(), with: {name: "sealed-october-p${{ matrix.p }}", path: sealed, retention-days: 30}}
