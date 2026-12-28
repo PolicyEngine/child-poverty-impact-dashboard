@@ -222,8 +222,9 @@ export default function AboutPage() {
             dashboard.
           </p>
           <p>
-            <strong>State child poverty:</strong>{' '}we compare each state&apos;s simulated
-            child SPM rate with the{' '}
+            <strong>State child poverty:</strong>{' '}we don&apos;t fit our data to poverty
+            rates, because they come from surveys whose gaps we correct. For context, the
+            table sets each state&apos;s simulated child SPM rate beside the{' '}
             <a
               href="https://www.census.gov/library/publications/2026/demo/p60-290.html"
               target="_blank"
@@ -232,30 +233,16 @@ export default function AboutPage() {
             >
               2023–25 average that the Census Bureau publishes
             </a>{' '}
-            for that state from the Current Population Survey. We don&apos;t fit our data to
-            poverty rates, and the two are measured differently. Both estimates calculate
-            taxes. For benefits such as SNAP, the Census Bureau relies mainly on what
-            families report to its survey, while we calculate them from program rules
-            and weight families to match published totals. For 2024, the middle of those
-            years, we estimate that 10.5% of children nationally are in SPM poverty,
-            against 13.5% in the Census Bureau&apos;s figures. Most of that gap comes from
-            our weights: with the Census Bureau&apos;s own household weights, the same data
-            would show higher rates nationally and in most states, including California and
-            New York, and a lower one in Georgia. The reason is how we fit the data:
-            matching official totals, mainly for tax credits and age groups, moved weight
-            away from poor families. So our rates are probably too low in many states. The
-            table shows every state.
+            from the Current Population Survey. The two are measured differently. Both
+            calculate taxes. For benefits such as SNAP, the Census Bureau relies mainly on
+            what families report to its survey, while we calculate them from program rules
+            and weight families to match published totals. For 2024, we estimate that 10.5%
+            of children nationally are in SPM poverty, and the Census Bureau&apos;s figure
+            is 13.5%. Most of that difference comes from our weights, which match official
+            totals, mainly for tax credits and age groups. With the Census Bureau&apos;s own
+            household weights, the same data would show a higher national rate.
           </p>
           <StateRates />
-          <p>
-            <strong>Percentage cuts in child poverty:</strong>{' '}where our starting rate is
-            too low, the percentage cut in child poverty is probably too large. For a flat
-            $1,000 per child in 2024, our data shows a 17.5% cut nationally. When we add the
-            same payment to incomes in the Census Bureau&apos;s 2023–25 survey, the cut is
-            about 14%. The payment lifts about the same number of children out of poverty
-            nationally, 1.3 million against 1.4 million, but our number for a single state
-            can be well off in either direction.
-          </p>
           <p>
             <strong>State credit costs (2026 vs official outlays):</strong>{' '}state EITC
             totals land at a median 11% above official figures (20 of 28 states within
@@ -302,8 +289,7 @@ export default function AboutPage() {
             </table>
           </div>
           <p>
-            These changes reflect new data and weights, not a fall in poverty. Our 2024
-            poverty rate moved further from the Census Bureau&apos;s 13.5%. In 41 of 51
+            These changes reflect new data and weights, not a fall in poverty. In 41 of 51
             states, counting the District of Columbia, the 2026 rate moved by more than a
             percentage point (see the table above), though in most of them the change is
             within sampling error. The typical state&apos;s 90% sampling margin is now about
