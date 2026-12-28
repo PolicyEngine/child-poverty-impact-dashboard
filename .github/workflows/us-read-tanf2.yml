@@ -1,0 +1,23 @@
+# Test-only: branches us-read-*, never merged. Public data; no secrets, no Modal.
+name: us-read TANF families
+
+on:
+  push:
+    branches: ["us-read-tnf2-*"]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  dec:
+    name: dec p${{ matrix.p }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy: {fail-fast: false, max-parallel: 9, matrix: {p: [1, 2, 3, 4, 5, 6, 7, 8, 9]}}
+    env: {GH_TOKEN: "${{ github.token }}", P: "${{ matrix.p }}", FILE: december}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: bash .github/us-read-tanf/run2.sh
+      - {uses: actions/upload-artifact@v4, if: always(), with: {name: "sealed-december-p${{ matrix.p }}", path: sealed, retention-days: 30}}
