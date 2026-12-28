@@ -89,23 +89,22 @@ Flow on a version bump:
 # 1. bump the policyengine-us pin (pyproject.toml / scripts/modal_cpid_endpoint.py /
 #    ci.yml) and redeploy the Modal endpoint:
 PYTHONUTF8=1 modal deploy scripts/modal_cpid_endpoint.py
-# 2. sweep all reforms at the new version (auto-reads the pin if --label omitted):
+# 2. sweep all reforms on the new build:
 cd frontend && npm run manifest && cd ..
-python analysis/reform_scores/sweep_reforms.py --label 1.741.0
+python analysis/reform_scores/sweep_reforms.py
 # 3. review SWEEP.md → "Cost changes vs <prev>" lists any reform whose cost moved.
 ```
 
-The sweep labels the snapshot by the version the **deployed endpoint actually
-runs** (read from `/healthz`), not the repo pin — and **warns if the deploy is
-behind the pin**, so you can't accidentally baseline a stale endpoint. (Redeploy
-the endpoint first; older deploys whose `/healthz` lacks the version field fall
-back to the pin with a warning.)
+The sweep names the snapshot after the build the **deployed endpoint actually
+runs** (`build_rev` from `/healthz`: the model version and the data release), not
+the repo pin, and **warns if the deploy is behind the pin**. `--label` adds a word
+to that name. If `/healthz` gives no build, the sweep stops without scoring.
 
 Snapshots are committed at `sweep/<build>.json` (so the next bump has a
 baseline to diff against); raw economy dumps under `sweep/cache/` are not.
 The full sweep is ~80 economy runs (~1–2h) — run it in the background or via the
-`reform-sweep` GitHub Actions workflow (`workflow_dispatch`, takes a version
-label). Smoke-test with `--only CA:ca_ctc` or `--limit 3`.
+`reform-sweep` GitHub Actions workflow (`workflow_dispatch`, takes an
+optional word for the name). Smoke-test with `--only CA:ca_ctc` or `--limit 3`.
 
 A move beyond ±10% **and** ±$5M vs the baseline snapshot is flagged.
 

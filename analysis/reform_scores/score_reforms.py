@@ -65,6 +65,7 @@ SCENARIOS_PATH = HERE / "score-scenarios.json"
 PRIORS_PATH = HERE / "priors.yaml"
 DASH_DIR = HERE / "results_dashboard"
 API_DIR = HERE / "results_api"
+LAST_BUILD_FILE = "last_build.txt"  # in DASH_DIR
 
 DEFAULT_MODAL_URL = os.environ.get(
     "NEXT_PUBLIC_MODAL_CPID_URL", "https://policyengine--cpid-backend-web.modal.run"
@@ -84,38 +85,16 @@ MAX_FAILED_POLLS = 10  # in a row, about 5 minutes; the report keeps running mea
 
 
 # ---------------------------------------------------------------- dashboard (Modal)
-def dashboard_build(modal_url: str) -> str:
-    """The live endpoint's CPID_BUILD_REV: the model version and data release behind
-    every result. Saved results are kept per build, so one release's scores are never
-    read back as another's."""
-    answer = requests.get(f"{modal_url}/healthz", timeout=60)
-    answer.raise_for_status()
-    build = answer.json().get("build_rev")
-    if not build:
-        raise RuntimeError(f"{modal_url}/healthz names no build")
-    return build_folder(build)
-
-
-def build_folder(build: str) -> str:
-    return re.sub(r"[^A-Za-z0-9._+-]", "_", build)
-
-
-def latest_saved_build() -> str | None:
-    """The build scored last, for --offline, which can't ask the endpoint."""
-    folders = [p for p in DASH_DIR.glob("*") if p.is_dir()]
-    return max(folders, key=lambda p: p.stat().st_mtime).name if folders else None
-
-
-def _poll_dashboard(url: str) -> dict:
-    """One status answer. Raises RuntimeError when asking again can't help, and
-    ConnectionError when it can (a dropped connection, a 5xx, a page that isn't JSON)."""
+def _ask_dashboard(url: str) -> dict:
+    """One answer from the dashboard. Raises RuntimeError when asking again can't help,
+    and ConnectionError when it can (a dropped connection, a 5xx, a page that isn't JSON)."""
     try:
         answer = requests.get(url, timeout=120)
     except requests.RequestException as e:
         raise ConnectionError(f"{type(e).__name__}: {e}") from e
     code = answer.status_code
     if 400 <= code < 500 and code not in (408, 429):
-        raise RuntimeError(f"dashboard status answered HTTP {code}")
+        raise RuntimeError(f"dashboard answered HTTP {code}")
     if code >= 400:
         raise ConnectionError(f"HTTP {code}")
     try:
@@ -124,6 +103,42 @@ def _poll_dashboard(url: str) -> dict:
         raise ConnectionError("the answer was not JSON") from e
     if not isinstance(body, dict):
         raise ConnectionError("the answer was not a JSON object")
+    return body
+
+
+def dashboard_build(modal_url: str) -> tuple[str, str | None]:
+    """The live endpoint's CPID_BUILD_REV, as a folder name, and its policyengine-us
+    version. The build names the model version and the data release behind every result.
+    Saved results are kept per build, so one release's scores are never read back as
+    another's; without a build nothing is scored."""
+    for attempt in range(1, MAX_FAILED_POLLS + 1):
+        try:
+            health = _ask_dashboard(f"{modal_url}/healthz")
+            break
+        except ConnectionError as e:
+            if attempt == MAX_FAILED_POLLS:
+                raise RuntimeError(f"{modal_url}/healthz failed {attempt} times, last: {e}") from e
+            time.sleep(POLL_INTERVAL_S)
+    if not health.get("build_rev"):
+        raise RuntimeError(f"{modal_url}/healthz names no build")
+    return build_folder(health["build_rev"]), health.get("policyengine_us")
+
+
+def build_folder(build: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._+-]", "_", build)
+
+
+def last_scored_build() -> str | None:
+    """The build scored last, for --offline, which can't ask the endpoint."""
+    path = DASH_DIR / LAST_BUILD_FILE
+    return path.read_text(encoding="utf-8").strip() if path.exists() else None
+
+
+def _poll_dashboard(url: str) -> dict:
+    """One status answer. An answer without a known status is asked for again."""
+    body = _ask_dashboard(url)
+    if body.get("status") not in ("ok", "error", "computing"):
+        raise ConnectionError("the answer named no known status")
     return body
 
 
@@ -512,7 +527,7 @@ def main():
     ap.add_argument("--concurrency", type=int, default=4)
     args = ap.parse_args()
     # Offline, the build scored last; "none" finds no saved result, so each row says so.
-    args.build = (latest_saved_build() or "none") if args.offline else dashboard_build(args.modal_url)
+    args.build = (last_scored_build() or "none") if args.offline else dashboard_build(args.modal_url)[0]
 
     scenarios = json.loads(SCENARIOS_PATH.read_text(encoding="utf-8"))["scenarios"]
     if args.only:
@@ -527,6 +542,8 @@ def main():
           f"({'+API ' if args.with_api else ''}{args.concurrency}x)…", flush=True)
     with ThreadPoolExecutor(max_workers=args.concurrency) as ex:
         results = list(ex.map(lambda s: score_one(s, args, public_api), scenarios))
+    if not args.offline and any("error" not in r for r in results):
+        (DASH_DIR / LAST_BUILD_FILE).write_text(args.build, encoding="utf-8")
     by_id = {r["id"]: r for r in results}
 
     rows = []

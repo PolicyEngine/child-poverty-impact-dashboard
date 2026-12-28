@@ -127,6 +127,7 @@ class FakeNetwork:
     # The dashboard's build, and its status answers before the final "ok".
     build_rev: str = "2026-01-01-pe-us-2.147.3+aaaaaaa"
     status_answers: list[FakeAnswer | Exception] = field(default_factory=list)
+    health_answers: list[FakeAnswer] = field(default_factory=list)
     requests_sent: list[RecordedRequest] = field(default_factory=list)
 
     def answer(self, request: RecordedRequest) -> FakeAnswer:
@@ -134,6 +135,8 @@ class FakeNetwork:
         parsed = urllib.parse.urlsplit(request.url)
         if request.url.startswith(MODAL_URL):
             if parsed.path == "/healthz":
+                if self.health_answers:
+                    return self.health_answers.pop(0)
                 return FakeAnswer(200, {"ok": True, "policyengine_us": "2.147.3", "build_rev": self.build_rev})
             if parsed.path == "/economy/start":
                 return FakeAnswer(200, {"job_id": "dashboard-job"})
@@ -503,7 +506,7 @@ def test_a_new_data_release_is_scored_again(
     network.build_rev = "2026-01-02-pe-us-2.147.3+bbbbbbb"
     run_scorecard(monkeypatch)
     assert len(starts()) == 2, "another data release on the same model is scored again"
-    assert {p.name for p in (scorecard_folder / "results_dashboard").iterdir()} == {
+    assert {p.name for p in (scorecard_folder / "results_dashboard").iterdir() if p.is_dir()} == {
         "2026-01-01-pe-us-2.147.3+aaaaaaa",
         "2026-01-02-pe-us-2.147.3+bbbbbbb",
     }
@@ -526,6 +529,7 @@ def test_a_dropped_status_check_is_asked_again(
         FakeAnswer(503, {"detail": "Try again."}),
         FakeAnswer(200, {"status": "computing"}),
         FakeAnswer(429, {}),
+        FakeAnswer(200, {}),
     ]
     assert "error" not in run_scorecard(monkeypatch)[scenario_id]
 
@@ -535,7 +539,7 @@ def test_status_checks_stop_after_enough_failures_in_a_row(
 ) -> None:
     (scenario_id,) = write_scenarios(scorecard_folder, 1)
     limit = score_reforms.MAX_FAILED_POLLS
-    network.status_answers = [FakeAnswer(503, {}) for _ in range(limit)]
+    network.status_answers = [FakeAnswer(503, {}), FakeAnswer(200, {})] * (limit // 2)
     assert f"{limit} status checks failed in a row" in run_scorecard(monkeypatch)[scenario_id]["error"]
 
 
@@ -549,8 +553,39 @@ def test_an_expired_report_stops_at_once(
     assert len(status) == 1
 
 
+def test_offline_shows_the_build_scored_last(
+    network: FakeNetwork, scorecard_folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Refreshing build A after scoring B makes A the last one, though its folder is older."""
+    write_scenarios(scorecard_folder, 1)
+    for build in ["build+a", "build+b"]:
+        network.build_rev = build
+        run_scorecard(monkeypatch)
+    network.build_rev = "build+a"
+    run_scorecard(monkeypatch, "--refresh")
+    assert score_reforms.last_scored_build() == "build+a"
+    sent = len(network.requests_sent)
+    assert all("error" not in row for row in run_scorecard(monkeypatch, "--offline").values())
+    assert len(network.requests_sent) == sent
+
+
+def test_a_failed_health_check_is_asked_again_but_never_guessed(
+    network: FakeNetwork, scorecard_folder: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    write_scenarios(scorecard_folder, 1)
+    network.health_answers = [FakeAnswer(503, {})]
+    assert all("error" not in row for row in run_scorecard(monkeypatch).values())
+    network.health_answers = [FakeAnswer(503, {}) for _ in range(score_reforms.MAX_FAILED_POLLS)]
+    with pytest.raises(RuntimeError, match="healthz failed"):
+        run_scorecard(monkeypatch)
+    network.health_answers = [FakeAnswer(200, {"ok": True, "policyengine_us": "2.147.3"})]
+    with pytest.raises(RuntimeError, match="names no build"):
+        run_scorecard(monkeypatch)
+
+
+@pytest.mark.parametrize("label", [None, "2.147.3"])
 def test_the_sweep_keeps_each_data_release_apart(
-    scorecard_folder: Path, monkeypatch: pytest.MonkeyPatch
+    network: FakeNetwork, scorecard_folder: Path, monkeypatch: pytest.MonkeyPatch, label: str | None
 ) -> None:
     import sweep_reforms
 
@@ -559,15 +594,22 @@ def test_the_sweep_keeps_each_data_release_apart(
     monkeypatch.setattr(sweep_reforms, "CACHE_DIR", scorecard_folder / "sweep" / "cache")
     monkeypatch.setattr(sweep_reforms, "pinned_version", lambda: "2.147.3")
     monkeypatch.setattr(sweep_reforms, "manifest_scenarios", lambda: [{"id": "NY:ny_ctc", "state": "NY"}])
-    monkeypatch.setattr(sys, "argv", ["sweep_reforms.py", "--modal-url", MODAL_URL])
+    monkeypatch.setattr(
+        sys, "argv", ["sweep_reforms.py", "--modal-url", MODAL_URL, *(["--label", label] if label else [])]
+    )
     scored = []
     monkeypatch.setattr(
         sweep_reforms, "run_dashboard", lambda url, scenario: scored.append(1) or DASHBOARD_RESULT
     )
     builds = ["2026-01-01-pe-us-2.147.3+aaaaaaa", "2026-01-02-pe-us-2.147.3+bbbbbbb"]
-    for build in [builds[0], builds[0], builds[1]]:
-        monkeypatch.setattr(sweep_reforms, "deployed_version", lambda url, b=build: ("2.147.3", b))
+    for network.build_rev in [builds[0], builds[0], builds[1]]:
         sweep_reforms.main()
+    names = [f"{build}_{label}" if label else build for build in builds]
     assert len(scored) == 2
-    assert sorted(p.stem for p in (scorecard_folder / "sweep").glob("*.json")) == builds
-    assert f"Cost changes vs {builds[0]}" in (scorecard_folder / "SWEEP.md").read_text(encoding="utf-8")
+    assert sorted(p.stem for p in (scorecard_folder / "sweep").glob("*.json")) == names
+    assert f"Cost changes vs {names[0]}" in (scorecard_folder / "SWEEP.md").read_text(encoding="utf-8")
+
+    network.health_answers = [FakeAnswer(503, {}) for _ in range(score_reforms.MAX_FAILED_POLLS)]
+    with pytest.raises(RuntimeError, match="healthz failed"):
+        sweep_reforms.main()
+    assert len(scored) == 2, "without a build nothing is scored or saved"

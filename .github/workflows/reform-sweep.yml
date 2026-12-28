@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       label:
-        description: "Version label for this snapshot (blank = pinned policyengine-us)"
+        description: "A word to add to this snapshot's name, which is the live build (optional)"
         required: false
         default: ""
       baseline:
