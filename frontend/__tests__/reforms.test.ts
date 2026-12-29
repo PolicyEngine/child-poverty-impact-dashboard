@@ -816,6 +816,8 @@ describe('buildReformDict', () => {
       [`${C}.in_effect`]: true,
       [`${C}.age_limit.in_effect`]: true,
       [`${C}.age_limit.threshold`]: 17,
+      // The amount is untouched, so the reform carries current law's.
+      [`${C}.amount`]: 1000,
     });
   });
 
@@ -856,7 +858,29 @@ describe('buildReformDict', () => {
       [`${C}.in_effect`]: true,
       [`${C}.age_limit.in_effect`]: true,
       [`${C}.age_limit.threshold`]: 6,
+      [`${C}.amount`]: 29,
     });
+  });
+
+  it('sends the exact current-law amount when only the age toggle is on (MI, NE)', () => {
+    // The contrib's own default drifts from current law: MI's is $5,950 in
+    // 2026 where the law says $5,900, NE's $174.97 where the law says $176.
+    const mi = 'gov.contrib.states.mi.dependent_exemption.amount';
+    const ne = 'gov.contrib.states.ne.dependent_exemption.amount';
+    const toggle = { age_limit_enabled: 1 };
+    expect(buildReformDict(['mi_dependent_exemption'], { mi_dependent_exemption: toggle }, 2026)[mi]).toBe(5900);
+    expect(buildReformDict(['mi_dependent_exemption'], { mi_dependent_exemption: toggle }, 2028)[mi]).toBe(6200);
+    // The exact engine value, not the editor's rounded $181.
+    expect(
+      buildReformDict(['ne_dependent_exemption'], { ne_dependent_exemption: toggle }, 2027)[ne],
+    ).toBeCloseTo(181.353, 3);
+    // Eliminate and an edited amount still win.
+    expect(
+      buildReformDict(['mi_dependent_exemption'], { mi_dependent_exemption: { ...toggle, eliminate: 1 } }, 2026)[mi],
+    ).toBe(0);
+    expect(
+      buildReformDict(['mi_dependent_exemption'], { mi_dependent_exemption: { ...toggle, amount: 4000 } }, 2026)[mi],
+    ).toBe(4000);
   });
 
   it('edits and eliminates AL across its three AGI brackets', () => {
