@@ -19,6 +19,7 @@ import {
   getStatePrograms,
   getReformOptions,
 } from '@/lib/household-api';
+import { ageLimitSummary } from '@/lib/state-programs';
 
 // RCC-style flow: pick a state + year, pick a reform, then optionally
 // specify a household example (or skip and go straight to the statewide
@@ -285,7 +286,8 @@ export default function ReportBuilderPage() {
           if (p.depends_on_off && effectiveValue(p.depends_on_off)) {
             return null;
           }
-          // Folded into "Only dependents under N" / "Ages 6–N" below.
+          // Folded into "Applies only to dependents under N" / "Only
+          // dependents under N" / "Ages 6–N" below.
           if (p.name === 'age_limit_age' || p.name === 'cutoff_age') {
             return null;
           }
@@ -296,9 +298,7 @@ export default function ReportBuilderPage() {
             if (!cur) return null;
             if (p.name === 'age_limit_enabled') {
               const age = paramValue('age_limit_age');
-              return age !== undefined
-                ? `Only dependents under ${age}`
-                : p.label;
+              return age !== undefined ? ageLimitSummary(p.label, age) : p.label;
             }
             return p.label;
           }
