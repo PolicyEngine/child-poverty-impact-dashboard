@@ -14,6 +14,7 @@ import eitcReforms from '@/data/eitc-reforms.json';
 import dependentExemptionReforms from '@/data/dependent-exemption-reforms.json';
 import {
   currentLawDefault,
+  currentLawExact,
   emitAnchoredParams,
   fillCurrentLawText,
 } from './current-law-defaults';
@@ -996,6 +997,14 @@ interface DependentExemptionEntry {
      *  (AL, AR, AZ, GA, IL, KS, MS, NY). Checked against the pinned model by
      *  tests/calculations/test_dependent_age_limit.py. */
     older_dependents: 'keep' | 'lose';
+    /** The contrib amount means the same as this option's `amount` (one
+     *  per-dependent value), so with the toggle on and the amount untouched
+     *  the reform sends the exact current-law amount. Without it, younger
+     *  dependents get the contrib's own default, which can drift from current
+     *  law. Unset where the contrib amount means something else: AL, AZ, MD
+     *  and OH default to -1 (keep current law's brackets) and IN's is a
+     *  different piece of its exemption. */
+    send_current_amount?: boolean;
   };
   note?: string;
 }
@@ -1072,6 +1081,12 @@ export function buildDependentExemptionReform(
       reform[al.reform_amount] = 0;
     } else if (editedAmount !== undefined && editedAmount !== currentAmount) {
       reform[al.reform_amount] = editedAmount;
+    } else if (al.send_current_amount) {
+      // The contrib's own default can drift from current law (its uprating
+      // rounds differently: MI's is $5,950 in 2026 where the law says
+      // $5,900), so pin it to the exact current-law amount.
+      const exact = currentLawExact(oid, 'amount', year);
+      if (exact !== null) reform[al.reform_amount] = exact;
     }
     // Baseline per-bracket threshold/amount edits compose (read by the contrib).
     for (const extra of entry.extra_params ?? []) {
