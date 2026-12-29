@@ -12,7 +12,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ca.dependent_credit.in_effect",
    "reform_amount": "gov.contrib.states.ca.dependent_credit.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "note": "Note: California's exemption is a non-refundable credit against tax, so raising it has no effect once CA tax reaches $0 \u2014 which happens at fairly high incomes for families with children (a $50,000 single parent of two already owes no CA income tax)."
  },
@@ -28,7 +29,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ga.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.ga.dependent_exemption.amount",
-   "older_dependents": "lose"
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "IA": {
@@ -43,7 +45,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ia.dependent_credit.in_effect",
    "reform_amount": "gov.contrib.states.ia.dependent_credit.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   }
  },
  "IL": {
@@ -58,7 +61,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.il.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.il.dependent_exemption.amount",
-   "older_dependents": "lose"
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "IN": {
@@ -89,7 +93,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ks.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.ks.dependent_exemption.amount",
-   "older_dependents": "lose"
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "MA": {
@@ -111,7 +116,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ms.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.ms.dependent_exemption.amount",
-   "older_dependents": "lose"
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "NJ": {
@@ -134,7 +140,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.nj.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.nj.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   }
  },
  "NY": {
@@ -149,7 +156,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ny.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.ny.dependent_exemption.amount",
-   "older_dependents": "lose"
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "RI": {
@@ -165,7 +173,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ri.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.ri.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.ri.tax.income.exemption.amount"
  },
@@ -182,7 +191,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.de.dependent_credit.in_effect",
    "reform_amount": "gov.contrib.states.de.dependent_credit.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.de.tax.income.credits.personal_credits.personal"
  },
@@ -199,7 +209,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.or.dependent_exemption_credit.in_effect",
    "reform_amount": "gov.contrib.states.or.dependent_exemption_credit.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.or.tax.income.credits.exemption.amount"
  },
@@ -216,7 +227,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.va.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.va.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.va.tax.income.exemptions.personal"
  },
@@ -234,7 +246,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.hi.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.hi.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.hi.tax.income.exemptions.base"
  },
@@ -351,7 +364,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.mi.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.mi.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.mi.tax.income.exemptions.personal"
  },
@@ -369,7 +383,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ne.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.ne.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.ne.tax.income.exemptions.amount"
  },
@@ -436,7 +451,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ok.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.ok.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.ok.tax.income.exemptions.amount"
  },
@@ -454,7 +470,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.vt.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.vt.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.vt.tax.income.exemption.personal"
  },
@@ -472,7 +489,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.wi.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.wi.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.wi.tax.income.exemption.base"
  },
@@ -490,7 +508,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.wv.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.wv.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.wv.tax.income.exemptions.personal"
  },
@@ -592,7 +611,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ar.dependent_credit.in_effect",
    "reform_amount": "gov.contrib.states.ar.dependent_credit.amount",
-   "older_dependents": "lose"
+   "older_dependents": "lose",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.ar.tax.income.credits.personal.amount.base"
  },
@@ -609,7 +629,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.mn.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.mn.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   }
  },
  "NC": {
@@ -651,7 +672,8 @@
    "default": 18,
    "reform_in_effect": "gov.contrib.states.sc.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.sc.dependent_exemption.amount",
-   "older_dependents": "keep"
+   "older_dependents": "keep",
+   "send_current_amount": true
   }
  },
  "UT": {
