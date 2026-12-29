@@ -965,7 +965,7 @@
       "2028": 20.0
     }
   },
-  "in_dependent_exemption.amount": {
+  "in_dependent_exemption.additional_amount": {
     "paths": {
       "gov.states.in.tax.income.exemptions.additional.amount": {
         "2026": 1500.0,
@@ -977,6 +977,20 @@
       "2026": 1500.0,
       "2027": 1500.0,
       "2028": 1500.0
+    }
+  },
+  "in_dependent_exemption.amount": {
+    "paths": {
+      "gov.states.in.tax.income.exemptions.base.amount": {
+        "2026": 1000.0,
+        "2027": 1000.0,
+        "2028": 1000.0
+      }
+    },
+    "ui_default": {
+      "2026": 1000.0,
+      "2027": 1000.0,
+      "2028": 1000.0
     }
   },
   "in_eitc.match_rate": {

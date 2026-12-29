@@ -954,6 +954,11 @@ interface DependentExtraParam {
    *  user eliminates the exemption (only the amounts are), and is emitted
    *  only when the user actually changes it. */
   is_threshold?: boolean;
+  /** A separate piece the contrib's age limit doesn't reach (IN's $1,500
+   *  additional exemption, which has its own age rules). Eliminate zeroes it
+   *  even with the age toggle on, and an edit applies to everyone who gets
+   *  it. */
+  outside_age_limit?: boolean;
 }
 
 interface DependentExemptionEntry {
@@ -1002,9 +1007,11 @@ interface DependentExemptionEntry {
      *  the reform sends the exact current-law amount. Without it, younger
      *  dependents get the contrib's own default, which can drift from current
      *  law. Unset where the contrib amount means something else: AL, AZ, MD
-     *  and OH default to -1 (keep current law's brackets) and IN's is a
-     *  different piece of its exemption. */
+     *  and OH default to -1 (keep current law's brackets). */
     send_current_amount?: boolean;
+    /** Appended to the toggle's description, e.g. to say which piece the age
+     *  limit doesn't reach. */
+    note?: string;
   };
   note?: string;
 }
@@ -1088,9 +1095,12 @@ export function buildDependentExemptionReform(
       const exact = currentLawExact(oid, 'amount', year);
       if (exact !== null) reform[al.reform_amount] = exact;
     }
-    // Baseline per-bracket threshold/amount edits compose (read by the contrib).
+    // Baseline per-bracket threshold/amount edits compose (read by the
+    // contrib). A piece outside the age limit is zeroed by Eliminate too.
     for (const extra of entry.extra_params ?? []) {
-      if (pv?.[extra.name] !== undefined && pv[extra.name] !== extraCurrent(extra)) {
+      if (eliminate && extra.outside_age_limit) {
+        emitTo(extra.path, 0);
+      } else if (pv?.[extra.name] !== undefined && pv[extra.name] !== extraCurrent(extra)) {
         emitTo(extra.path, pv[extra.name]);
       }
     }
@@ -1111,6 +1121,15 @@ export function buildDependentExemptionReform(
     } else if (editedAmount !== undefined && editedAmount !== currentAmount) {
       if (entry.in_effect) reform[entry.in_effect] = true;
       if (entry.amount) reform[entry.amount] = editedAmount;
+    }
+    // Baseline pieces alongside the contrib (IN's additional exemption):
+    // Eliminate zeroes the amounts; an edit is applied.
+    for (const extra of entry.extra_params ?? []) {
+      if (eliminate && !extra.is_threshold) {
+        emitTo(extra.path, 0);
+      } else if (pv?.[extra.name] !== undefined && pv[extra.name] !== extraCurrent(extra)) {
+        emitTo(extra.path, pv[extra.name]);
+      }
     }
     return reform;
   }
@@ -1239,9 +1258,11 @@ function buildDependentExemptionOptions(
       default_value: 0,
       step: 1,
       unit: '',
-      description: olderKeep
-        ? `Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law ${kindLabel}. For example, turn on Eliminate and set the age to 18 to repeal the ${kindLabel} for children only.`
-        : `Limit the ${kindLabel} to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it.${amountSentence}`,
+      description:
+        (olderKeep
+          ? `Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law ${kindLabel}. For example, turn on Eliminate and set the age to 18 to repeal the ${kindLabel} for children only.`
+          : `Limit the ${kindLabel} to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it.${amountSentence}`) +
+        (entry.age_limit.note ? ` ${entry.age_limit.note}` : ''),
     });
     params.push({
       name: 'age_limit_age',

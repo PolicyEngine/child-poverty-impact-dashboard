@@ -455,13 +455,15 @@ then parameter defaults vs the actual statute.
 
 **Dependent exemption options:**
 - **Indiana Dependent exemption**
-  - _Adjust, partially repeal, or eliminate Indiana's dependent exemption. Pair it with a state EITC or child allowance to model a swap. Indiana's additional exemption per qualifying child ($1,500). The base $1,000 per-person exemption that also covers dependents is bundled and would need a contributed reform to separate._
+  - _Adjust, partially repeal, or eliminate Indiana's dependent exemption. Pair it with a state EITC or child allowance to model a swap. Indiana gives each dependent a $1,000 exemption, and each dependent child under 19 (or full-time student under 24) an additional $1,500 exemption. Eliminate removes both._
   - Eliminate the dependent exemption (eliminate): default 0, range 0-1
     - _Repeal Indiana's dependent exemption entirely (set it to $0)._
-  - Amount per dependent (amount): default 1500$, range 0-10000$
-    - _Per-dependent dependent exemption amount. Current: $1,500. Lower it to partially repeal._
+  - Exemption per dependent (amount): default 1000$, range 0-10000$
+    - _Per-dependent dependent exemption amount. Current law in 2026: $1,000. Lower it to partially repeal._
+  - Additional exemption per child (additional_amount): default 1500$, range 0-10000$
+    - _Current law in 2026: $1,500. Set to 0 to drop just this piece, or use Eliminate to remove all of Indiana's dependent exemption._
   - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only. The age limit applies only to the $1,000 exemption. The additional exemption keeps its own age rules, so Eliminate or a change to it reaches every child who gets it, whatever the age limit._
   - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
