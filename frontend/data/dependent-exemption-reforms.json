@@ -66,20 +66,34 @@
   }
  },
  "IN": {
-  "mechanism": "baseline",
-  "amount_path": "gov.states.in.tax.income.exemptions.additional.amount",
-  "current_amount": 1500,
+  "mechanism": "contrib",
+  "in_effect": "gov.contrib.states.in.dependent_exemption.in_effect",
+  "amount": "gov.contrib.states.in.dependent_exemption.amount",
+  "current_amount": 1000,
   "amount_editable": true,
+  "amount_label": "Exemption per dependent",
   "kind": "exemption",
-  "note": "Indiana's additional exemption per qualifying child ($1,500). The base $1,000 per-person exemption that also covers dependents is bundled and would need a contributed reform to separate.",
+  "note": "Indiana gives each dependent a $1,000 exemption, and each dependent child under 19 (or full-time student under 24) an additional $1,500 exemption. Eliminate removes both.",
+  "extra_params": [
+   {
+    "name": "additional_amount",
+    "label": "Additional exemption per child",
+    "path": "gov.states.in.tax.income.exemptions.additional.amount",
+    "current_amount": 1500,
+    "outside_age_limit": true
+   }
+  ],
   "age_limit": {
    "in_effect": "gov.contrib.states.in.dependent_exemption.age_limit.in_effect",
    "threshold": "gov.contrib.states.in.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.in.dependent_exemption.in_effect",
    "reform_amount": "gov.contrib.states.in.dependent_exemption.amount",
-   "older_dependents": "keep"
-  }
+   "older_dependents": "keep",
+   "send_current_amount": true,
+   "note": "The age limit applies only to the $1,000 exemption. The additional exemption keeps its own age rules, so Eliminate or a change to it reaches every child who gets it, whatever the age limit."
+  },
+  "anchor_path": "gov.states.in.tax.income.exemptions.base.amount"
  },
  "KS": {
   "mechanism": "baseline",
