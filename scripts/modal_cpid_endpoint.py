@@ -689,6 +689,43 @@ def _build_core_reform_dict(reform: dict | None, year: int) -> dict | None:
     return out
 
 
+def _reformed_simulation(factory, state, year, reform, **kwargs):
+    sim = factory(reform=reform, **kwargs)
+    if state not in ("GA", "UT"):
+        return sim
+
+    # Remove once our policyengine-us pin includes the fix for
+    # policyengine-us#13081. The EITC formula overrides the child credit's
+    # addition to the total, so update it after structural reforms run.
+    system = sim.tax_benefit_system
+    params = getattr(system.parameters.gov.contrib.states, state.lower())
+    ctc = params.ctc.refundable if state == "GA" else params.ctc
+    eitc = params.child_poverty_impact_dashboard.eitc
+    date = f"{year}-01-01"
+    if not (ctc.in_effect(date) and eitc.in_effect(date)):
+        return sim
+
+    from policyengine_core.variables import Variable
+
+    if state == "GA":
+        class ga_refundable_credits(Variable):
+            adds = None
+
+            def formula(tax_unit, period, parameters):
+                return tax_unit("ga_eitc", period) + tax_unit("ga_refundable_ctc", period)
+
+        system.update_variable(ga_refundable_credits)
+    else:
+        class ut_refundable_credits(Variable):
+            def formula(tax_unit, period, parameters):
+                return tax_unit("ut_fully_refundable_eitc", period) + tax_unit(
+                    "ut_refundable_ctc", period
+                )
+
+        system.update_variable(ut_refundable_credits)
+    return sim
+
+
 # Stacked provision scoring (JCT convention): the fiscal table's provision
 # rows are scored sequentially — each row's cost is the change in total
 # budgetary impact from adding that provision's parameters on top of the
@@ -1107,12 +1144,16 @@ def compute_household_sweep(payload: dict) -> dict:
         )
         sim_b = Simulation(situation=situation, spm=HOUSEHOLD_SPM)
         sim_r = (
-            Simulation(situation=situation, reform=reform, spm=HOUSEHOLD_SPM)
+            _reformed_simulation(
+                Simulation, state_code, year, reform, situation=situation, spm=HOUSEHOLD_SPM
+            )
             if reform is not None
             else sim_b
         )
         sim_dep = (
-            Simulation(situation=situation, reform=dep_reform, spm=HOUSEHOLD_SPM)
+            _reformed_simulation(
+                Simulation, state_code, year, dep_reform, situation=situation, spm=HOUSEHOLD_SPM
+            )
             if dep_reform is not None
             else None
         )
@@ -1137,7 +1178,9 @@ def compute_household_sweep(payload: dict) -> dict:
         )
         sim_b = Simulation(situation=situation, spm=HOUSEHOLD_SPM)
         sim_r = (
-            Simulation(situation=situation, reform=reform, spm=HOUSEHOLD_SPM)
+            _reformed_simulation(
+                Simulation, state_code, year, reform, situation=situation, spm=HOUSEHOLD_SPM
+            )
             if reform is not None
             else sim_b
         )
@@ -1214,7 +1257,9 @@ def compute_household_sweep(payload: dict) -> dict:
             ]
 
         sim_dep = (
-            Simulation(situation=situation, reform=dep_reform, spm=HOUSEHOLD_SPM)
+            _reformed_simulation(
+                Simulation, state_code, year, dep_reform, situation=situation, spm=HOUSEHOLD_SPM
+            )
             if dep_reform is not None
             else None
         )
@@ -1359,7 +1404,7 @@ def compute_economy(payload: dict) -> dict:
     # side IS the baseline and no simulation is built at all.
     bl = _baseline_for(state, year, _dataset, log=_log)
     sim_reform = (
-        Microsimulation(dataset=_dataset(), reform=reform)
+        _reformed_simulation(Microsimulation, state, year, reform, dataset=_dataset())
         if reform is not None
         else None
     )
@@ -1860,8 +1905,8 @@ def compute_economy(payload: dict) -> dict:
         sim_reform = None
         _bl_sim.clear()
         gc.collect()
-        sim_dep = Microsimulation(
-            dataset=_dataset(), reform=Reform.from_dict(dep_dict)
+        sim_dep = _reformed_simulation(
+            Microsimulation, state, year, Reform.from_dict(dep_dict), dataset=_dataset()
         )
         dependent_exemption_change = baseline_state_tax_total - _hh_sum(
             sim_dep, "state_income_tax"
@@ -1899,8 +1944,8 @@ def compute_economy(payload: dict) -> dict:
                 """(federal, state) budget-signed deltas vs baseline for a
                 partial stack of the reform's parameters."""
                 sub = _build_core_reform_dict(payload_subset, year)
-                sim = Microsimulation(
-                    dataset=_dataset(), reform=Reform.from_dict(sub)
+                sim = _reformed_simulation(
+                    Microsimulation, state, year, Reform.from_dict(sub), dataset=_dataset()
                 )
                 fed = (
                     _hh_sum(sim, "income_tax") - baseline_federal_tax_total

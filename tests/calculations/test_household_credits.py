@@ -88,3 +88,27 @@ def test_montanas_eitc_counts_when_the_spouse_is_older(sweep):
     )
     assert younger_first["state_eitc"] > 0
     assert younger_first["state_eitc"] == pytest.approx(older_first["state_eitc"])
+
+
+@pytest.mark.parametrize("state,child,earned", [("GA", 500, 600), ("UT", 1000, 1200)])
+def test_both_refundable_credits_reach_state_income_tax(sweep, state, child, earned):
+    prefix = f"gov.contrib.states.{state.lower()}"
+    ctc = {f"{prefix}.ctc.refundable.amount": child}
+    eitc = {f"{prefix}.child_poverty_impact_dashboard.eitc.in_effect": True}
+    if state == "GA":
+        ctc["gov.states.ga.tax.income.credits.ctc.amount"] = child
+        ctc[f"{prefix}.ctc.refundable.in_effect"] = True
+        eitc[f"{prefix}.child_poverty_impact_dashboard.eitc.match"] = 0.1
+    else:
+        ctc[f"{prefix}.ctc.in_effect"] = True
+        ctc[f"{prefix}.ctc.amount"] = child
+
+    def refund(reform):
+        result = sweep(
+            {**PARENT, "state": state, "income_range": [15_000], "reform": reform}
+        )
+        return -result["data_points"][0]["state_income_tax"]
+
+    assert refund(ctc) == pytest.approx(child)
+    assert refund(eitc) == pytest.approx(earned)
+    assert refund(ctc | eitc) == pytest.approx(child + earned)
