@@ -2109,18 +2109,59 @@ def web():
     # detection doesn't trip over the polymorphic reform field.
     @api.post("/economy/start")
     def economy_start(payload: dict) -> dict:
+        import time
+
         key = _cache_key("economy", payload)
-        cached = _cache_get(key)
-        if cached is not None:
-            # Backfill the durable store on Dict hits: results pre-warmed
-            # BEFORE Supabase activation land in Supabase the next time
-            # they're requested (e.g. re-running the pre-warm script),
-            # without recomputing. Upsert semantics make repeats cheap.
-            _supabase_put(key, "economy", payload, cached)
-            return {"job_id": f"cache:{key}"}
-        _read_request(payload)  # answers other text with a 400
-        call = compute_economy.spawn(payload)
-        return {"job_id": call.object_id}
+        running = f"running:{key}"
+
+        def completed():
+            cached = _cache_get(key)
+            if cached is not None:
+                # Backfill the durable store on Dict hits.
+                _supabase_put(key, "economy", payload, cached)
+                return {"job_id": f"cache:{key}"}
+
+        if hit := completed():
+            return hit
+        _read_request(payload)
+        while True:
+            previous = results_cache.get(running)
+            if previous:
+                try:
+                    modal.FunctionCall.from_id(previous).get(timeout=0)
+                except TimeoutError:
+                    return {"job_id": previous}
+                except (modal.exception.ConnectionError, modal.exception.ServiceError):
+                    raise  # A transport error says nothing about the job.
+                except Exception:
+                    import logging
+
+                    logging.getLogger(__name__).exception(
+                        "Economy job %s failed or expired", previous
+                    )
+
+            # One writer per observed job, across web containers. After the
+            # web function's 300s lifetime, contend on a successor key instead
+            # of deleting a lock another requester may have just acquired.
+            slot = f"reserve:{key}:{previous or 'initial'}"
+            while (expires := results_cache.get(slot)) is not None:
+                if expires > time.time():
+                    time.sleep(0.1)
+                    break
+                slot = f"{slot}:{expires}"
+            else:
+                if not results_cache.put(slot, time.time() + 300, skip_if_exists=True):
+                    continue
+                try:
+                    if results_cache.get(running) != previous:
+                        continue
+                    if hit := completed():
+                        return hit
+                    call = compute_economy.spawn(payload)
+                    results_cache[running] = call.object_id
+                    return {"job_id": call.object_id}
+                finally:
+                    results_cache.pop(slot, None)
 
     @api.post("/household/start")
     def household_start(payload: dict) -> dict:
