@@ -11,7 +11,9 @@
    "threshold": "gov.contrib.states.ca.dependent_credit.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ca.dependent_credit.in_effect",
-   "reform_amount": "gov.contrib.states.ca.dependent_credit.amount"
+   "reform_amount": "gov.contrib.states.ca.dependent_credit.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "note": "Note: California's exemption is a non-refundable credit against tax, so raising it has no effect once CA tax reaches $0 \u2014 which happens at fairly high incomes for families with children (a $50,000 single parent of two already owes no CA income tax)."
  },
@@ -26,7 +28,9 @@
    "threshold": "gov.contrib.states.ga.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ga.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.ga.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.ga.dependent_exemption.amount",
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "IA": {
@@ -40,7 +44,9 @@
    "threshold": "gov.contrib.states.ia.dependent_credit.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ia.dependent_credit.in_effect",
-   "reform_amount": "gov.contrib.states.ia.dependent_credit.amount"
+   "reform_amount": "gov.contrib.states.ia.dependent_credit.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   }
  },
  "IL": {
@@ -54,23 +60,40 @@
    "threshold": "gov.contrib.states.il.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.il.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.il.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.il.dependent_exemption.amount",
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "IN": {
-  "mechanism": "baseline",
-  "amount_path": "gov.states.in.tax.income.exemptions.additional.amount",
-  "current_amount": 1500,
+  "mechanism": "contrib",
+  "in_effect": "gov.contrib.states.in.dependent_exemption.in_effect",
+  "amount": "gov.contrib.states.in.dependent_exemption.amount",
+  "current_amount": 1000,
   "amount_editable": true,
+  "amount_label": "Exemption per dependent",
   "kind": "exemption",
-  "note": "Indiana's additional exemption per qualifying child ($1,500). The base $1,000 per-person exemption that also covers dependents is bundled and would need a contributed reform to separate.",
+  "note": "Indiana gives each dependent a $1,000 exemption, and each dependent child under 19 (or full-time student under 24) an additional $1,500 exemption. Eliminate removes both.",
+  "extra_params": [
+   {
+    "name": "additional_amount",
+    "label": "Additional exemption per child",
+    "path": "gov.states.in.tax.income.exemptions.additional.amount",
+    "current_amount": 1500,
+    "outside_age_limit": true
+   }
+  ],
   "age_limit": {
    "in_effect": "gov.contrib.states.in.dependent_exemption.age_limit.in_effect",
    "threshold": "gov.contrib.states.in.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.in.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.in.dependent_exemption.amount"
-  }
+   "reform_amount": "gov.contrib.states.in.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true,
+   "note": "The age limit applies only to the $1,000 exemption. The additional exemption keeps its own age rules, so Eliminate or a change to it reaches every child who gets it, whatever the age limit."
+  },
+  "anchor_path": "gov.states.in.tax.income.exemptions.base.amount"
  },
  "KS": {
   "mechanism": "baseline",
@@ -83,7 +106,9 @@
    "threshold": "gov.contrib.states.ks.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ks.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.ks.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.ks.dependent_exemption.amount",
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "MA": {
@@ -104,7 +129,9 @@
    "threshold": "gov.contrib.states.ms.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ms.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.ms.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.ms.dependent_exemption.amount",
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "NJ": {
@@ -126,7 +153,9 @@
    "threshold": "gov.contrib.states.nj.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.nj.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.nj.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.nj.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   }
  },
  "NY": {
@@ -140,7 +169,9 @@
    "threshold": "gov.contrib.states.ny.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ny.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.ny.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.ny.dependent_exemption.amount",
+   "older_dependents": "lose",
+   "send_current_amount": true
   }
  },
  "RI": {
@@ -155,7 +186,9 @@
    "threshold": "gov.contrib.states.ri.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ri.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.ri.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.ri.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.ri.tax.income.exemption.amount"
  },
@@ -171,7 +204,9 @@
    "threshold": "gov.contrib.states.de.dependent_credit.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.de.dependent_credit.in_effect",
-   "reform_amount": "gov.contrib.states.de.dependent_credit.amount"
+   "reform_amount": "gov.contrib.states.de.dependent_credit.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.de.tax.income.credits.personal_credits.personal"
  },
@@ -187,7 +222,9 @@
    "threshold": "gov.contrib.states.or.dependent_exemption_credit.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.or.dependent_exemption_credit.in_effect",
-   "reform_amount": "gov.contrib.states.or.dependent_exemption_credit.amount"
+   "reform_amount": "gov.contrib.states.or.dependent_exemption_credit.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.or.tax.income.credits.exemption.amount"
  },
@@ -203,7 +240,9 @@
    "threshold": "gov.contrib.states.va.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.va.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.va.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.va.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.va.tax.income.exemptions.personal"
  },
@@ -220,7 +259,9 @@
    "threshold": "gov.contrib.states.hi.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.hi.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.hi.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.hi.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.hi.tax.income.exemptions.base"
  },
@@ -319,7 +360,8 @@
    "threshold": "gov.contrib.states.md.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.md.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.md.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.md.dependent_exemption.amount",
+   "older_dependents": "keep"
   }
  },
  "MI": {
@@ -335,7 +377,9 @@
    "threshold": "gov.contrib.states.mi.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.mi.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.mi.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.mi.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.mi.tax.income.exemptions.personal"
  },
@@ -352,7 +396,9 @@
    "threshold": "gov.contrib.states.ne.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ne.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.ne.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.ne.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.ne.tax.income.exemptions.amount"
  },
@@ -401,7 +447,8 @@
    "threshold": "gov.contrib.states.oh.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.oh.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.oh.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.oh.dependent_exemption.amount",
+   "older_dependents": "keep"
   }
  },
  "OK": {
@@ -417,7 +464,9 @@
    "threshold": "gov.contrib.states.ok.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ok.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.ok.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.ok.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.ok.tax.income.exemptions.amount"
  },
@@ -434,7 +483,9 @@
    "threshold": "gov.contrib.states.vt.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.vt.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.vt.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.vt.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.vt.tax.income.exemption.personal"
  },
@@ -451,7 +502,9 @@
    "threshold": "gov.contrib.states.wi.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.wi.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.wi.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.wi.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.wi.tax.income.exemption.base"
  },
@@ -468,7 +521,9 @@
    "threshold": "gov.contrib.states.wv.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.wv.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.wv.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.wv.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.wv.tax.income.exemptions.personal"
  },
@@ -517,7 +572,8 @@
    "threshold": "gov.contrib.states.al.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.al.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.al.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.al.dependent_exemption.amount",
+   "older_dependents": "lose"
   }
  },
  "AZ": {
@@ -551,7 +607,8 @@
    "threshold": "gov.contrib.states.az.dependent_credit.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.az.dependent_credit.in_effect",
-   "reform_amount": "gov.contrib.states.az.dependent_credit.amount"
+   "reform_amount": "gov.contrib.states.az.dependent_credit.amount",
+   "older_dependents": "lose"
   }
  },
  "AR": {
@@ -567,7 +624,9 @@
    "threshold": "gov.contrib.states.ar.dependent_credit.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.ar.dependent_credit.in_effect",
-   "reform_amount": "gov.contrib.states.ar.dependent_credit.amount"
+   "reform_amount": "gov.contrib.states.ar.dependent_credit.amount",
+   "older_dependents": "lose",
+   "send_current_amount": true
   },
   "anchor_path": "gov.states.ar.tax.income.credits.personal.amount.base"
  },
@@ -583,7 +642,9 @@
    "threshold": "gov.contrib.states.mn.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.mn.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.mn.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.mn.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   }
  },
  "NC": {
@@ -624,7 +685,9 @@
    "threshold": "gov.contrib.states.sc.dependent_exemption.age_limit.threshold",
    "default": 18,
    "reform_in_effect": "gov.contrib.states.sc.dependent_exemption.in_effect",
-   "reform_amount": "gov.contrib.states.sc.dependent_exemption.amount"
+   "reform_amount": "gov.contrib.states.sc.dependent_exemption.amount",
+   "older_dependents": "keep",
+   "send_current_amount": true
   }
  },
  "UT": {

@@ -14,6 +14,7 @@ import eitcReforms from '@/data/eitc-reforms.json';
 import dependentExemptionReforms from '@/data/dependent-exemption-reforms.json';
 import {
   currentLawDefault,
+  currentLawExact,
   emitAnchoredParams,
   fillCurrentLawText,
 } from './current-law-defaults';
@@ -953,6 +954,11 @@ interface DependentExtraParam {
    *  user eliminates the exemption (only the amounts are), and is emitted
    *  only when the user actually changes it. */
   is_threshold?: boolean;
+  /** A separate piece the contrib's age limit doesn't reach (IN's $1,500
+   *  additional exemption, which has its own age rules). Eliminate zeroes it
+   *  even with the age toggle on, and an edit applies to everyone who gets
+   *  it. */
+  outside_age_limit?: boolean;
 }
 
 interface DependentExemptionEntry {
@@ -972,21 +978,40 @@ interface DependentExemptionEntry {
    *  (e.g. AL's AGI brackets, AZ's age brackets). Each gets its own editable
    *  input; "eliminate" zeroes them all. */
   extra_params?: DependentExtraParam[];
-  /** Optional age cap (us#8696/us#8816 contrib `age_limit`): restrict the
-   *  exemption/credit to dependents under a chosen age. Activating it turns on
-   *  the contrib reform (which reads any edited baseline brackets); dependents
-   *  at or above the age no longer qualify at all. */
+  /** Optional age cap (us#8696/us#8816 contrib `age_limit`). Activating it
+   *  turns on the contrib reform (which reads any edited baseline brackets),
+   *  and the amount set above, or Eliminate, then applies only to dependents
+   *  under the chosen age. What happens to dependents at or above the age
+   *  depends on the state's contrib; see `older_dependents`. */
   age_limit?: {
     /** contrib `…age_limit.in_effect` flag. */
     in_effect: string;
-    /** contrib `…age_limit.threshold` (the maximum dependent age). */
+    /** contrib `…age_limit.threshold`. Every contrib compares `age <
+     *  threshold`, so 18 means dependents under 18. */
     threshold: string;
-    /** Default maximum age (18). */
+    /** Default age limit (18). */
     default: number;
     /** The contrib reform's main in_effect flag to activate. */
     reform_in_effect: string;
     /** The contrib per-dependent amount param (eliminate -> 0). */
     reform_amount: string;
+    /** What the contrib does to dependents at or above the age:
+     *  'keep' — they keep the current-law exemption/credit, so the toggle
+     *  limits the change to younger dependents (MI, CA, MN, ...);
+     *  'lose' — they no longer receive it at all, even with no other change
+     *  (AL, AR, AZ, GA, IL, KS, MS, NY). Checked against the pinned model by
+     *  tests/calculations/test_dependent_age_limit.py. */
+    older_dependents: 'keep' | 'lose';
+    /** The contrib amount means the same as this option's `amount` (one
+     *  per-dependent value), so with the toggle on and the amount untouched
+     *  the reform sends the exact current-law amount. Without it, younger
+     *  dependents get the contrib's own default, which can drift from current
+     *  law. Unset where the contrib amount means something else: AL, AZ, MD
+     *  and OH default to -1 (keep current law's brackets). */
+    send_current_amount?: boolean;
+    /** Appended to the toggle's description, e.g. to say which piece the age
+     *  limit doesn't reach. */
+    note?: string;
   };
   note?: string;
 }
@@ -1003,6 +1028,21 @@ export function dependentExemptionEntry(
   return entry && typeof entry === 'object' && 'mechanism' in entry
     ? entry
     : null;
+}
+
+/** The age toggle's label, by what the state does to older dependents. */
+export const AGE_LIMIT_TOGGLE_LABELS = {
+  keep: 'Apply only to dependents under a certain age',
+  lose: 'Only dependents under a certain age',
+} as const;
+
+/** The report's summary of an active age toggle, e.g. "Applies only to
+ *  dependents under 18" where older dependents keep current law, or "Only
+ *  dependents under 18" where they lose the exemption/credit. */
+export function ageLimitSummary(toggleLabel: string, age: number): string {
+  return toggleLabel === AGE_LIMIT_TOGGLE_LABELS.keep
+    ? `Applies only to dependents under ${age}`
+    : `Only dependents under ${age}`;
 }
 
 /** PolicyEngine-US reform dict for a state's dependent exemption/credit.
@@ -1048,10 +1088,19 @@ export function buildDependentExemptionReform(
       reform[al.reform_amount] = 0;
     } else if (editedAmount !== undefined && editedAmount !== currentAmount) {
       reform[al.reform_amount] = editedAmount;
+    } else if (al.send_current_amount) {
+      // The contrib's own default can drift from current law (its uprating
+      // rounds differently: MI's is $5,950 in 2026 where the law says
+      // $5,900), so pin it to the exact current-law amount.
+      const exact = currentLawExact(oid, 'amount', year);
+      if (exact !== null) reform[al.reform_amount] = exact;
     }
-    // Baseline per-bracket threshold/amount edits compose (read by the contrib).
+    // Baseline per-bracket threshold/amount edits compose (read by the
+    // contrib). A piece outside the age limit is zeroed by Eliminate too.
     for (const extra of entry.extra_params ?? []) {
-      if (pv?.[extra.name] !== undefined && pv[extra.name] !== extraCurrent(extra)) {
+      if (eliminate && extra.outside_age_limit) {
+        emitTo(extra.path, 0);
+      } else if (pv?.[extra.name] !== undefined && pv[extra.name] !== extraCurrent(extra)) {
         emitTo(extra.path, pv[extra.name]);
       }
     }
@@ -1072,6 +1121,15 @@ export function buildDependentExemptionReform(
     } else if (editedAmount !== undefined && editedAmount !== currentAmount) {
       if (entry.in_effect) reform[entry.in_effect] = true;
       if (entry.amount) reform[entry.amount] = editedAmount;
+    }
+    // Baseline pieces alongside the contrib (IN's additional exemption):
+    // Eliminate zeroes the amounts; an edit is applied.
+    for (const extra of entry.extra_params ?? []) {
+      if (eliminate && !extra.is_threshold) {
+        emitTo(extra.path, 0);
+      } else if (pv?.[extra.name] !== undefined && pv[extra.name] !== extraCurrent(extra)) {
+        emitTo(extra.path, pv[extra.name]);
+      }
     }
     return reform;
   }
@@ -1180,30 +1238,44 @@ function buildDependentExemptionOptions(
     }
   }
 
-  // Age cap (states with the us#8696/us#8816 contrib age_limit): restrict the
-  // exemption/credit to dependents under a chosen age.
+  // Age cap (states with the us#8696/us#8816 contrib age_limit). The wording
+  // follows what the state's contrib does to dependents at or above the age:
+  // in most states they keep current law, so the toggle limits the change to
+  // younger dependents; in the rest they lose the exemption/credit outright.
   if (entry.age_limit) {
+    const olderKeep = entry.age_limit.older_dependents === 'keep';
+    const amountSentence = entry.amount_editable
+      ? ` Combine with the amount above to change the amount for younger dependents.`
+      : '';
     params.push({
       name: 'age_limit_enabled',
-      label: 'Only dependents under a certain age',
+      label: olderKeep
+        ? AGE_LIMIT_TOGGLE_LABELS.keep
+        : AGE_LIMIT_TOGGLE_LABELS.lose,
       control: 'toggle',
       min_value: 0,
       max_value: 1,
       default_value: 0,
       step: 1,
       unit: '',
-      description: `Limit the ${kindLabel} to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the ${kindLabel} by age.`,
+      description:
+        (olderKeep
+          ? `Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law ${kindLabel}. For example, turn on Eliminate and set the age to 18 to repeal the ${kindLabel} for children only.`
+          : `Limit the ${kindLabel} to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it.${amountSentence}`) +
+        (entry.age_limit.note ? ` ${entry.age_limit.note}` : ''),
     });
     params.push({
       name: 'age_limit_age',
-      label: 'Maximum dependent age',
+      label: 'Age limit',
       min_value: 1,
       max_value: 24,
       default_value: entry.age_limit.default,
       step: 1,
       unit: 'years',
       depends_on: 'age_limit_enabled',
-      description: `Only dependents under this age receive the ${kindLabel}; dependents this age or older get none.`,
+      description: olderKeep
+        ? `The change applies only to dependents under this age; dependents this age or older keep the current-law ${kindLabel}.`
+        : `Only dependents under this age receive the ${kindLabel}; dependents this age or older get none.`,
     });
   }
 

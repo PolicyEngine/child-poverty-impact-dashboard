@@ -45,8 +45,8 @@ then parameter defaults vs the actual statute.
   - AGI where the top tier starts (threshold_high): default 100000$, range 0-500000$
     - _Income/age threshold where this bracket applies. Current: $100,000._
   - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _Limit the dependent exemption to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it. Combine with the amount above to change the amount for younger dependents._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
 
 ## Arkansas (AR)
@@ -71,8 +71,8 @@ then parameter defaults vs the actual statute.
   - Amount per dependent (amount): default 29$, range 0-10000$
     - _Per-dependent dependent credit amount. Current: $29. Lower it to partially repeal._
   - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent credit to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent credit by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _Limit the dependent credit to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it. Combine with the amount above to change the amount for younger dependents._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _Only dependents under this age receive the dependent credit; dependents this age or older get none._
 
 ## Arizona (AZ)
@@ -101,8 +101,8 @@ then parameter defaults vs the actual statute.
   - Age the older-dependent credit starts at (threshold_age): default 17years, range 0-24years
     - _Income/age threshold where this bracket applies. Current: 17 years._
   - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent credit to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent credit by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _Limit the dependent credit to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it. Combine with the amount above to change the amount for younger dependents._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _Only dependents under this age receive the dependent credit; dependents this age or older get none._
 
 ## California (CA)
@@ -140,10 +140,10 @@ then parameter defaults vs the actual statute.
     - _Repeal California's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 486$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $486. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Colorado (CO)
 
@@ -268,10 +268,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Delaware's dependent credit entirely (set it to $0)._
   - Amount per dependent (amount): default 110$, range 0-10000$
     - _Per-dependent dependent credit amount. Current: $110. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent credit to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent credit by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent credit; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent credit. For example, turn on Eliminate and set the age to 18 to repeal the dependent credit for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent credit._
 
 ## Florida (FL)
 
@@ -315,8 +315,8 @@ then parameter defaults vs the actual statute.
   - Amount per dependent (amount): default 5000$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $5,000. Lower it to partially repeal._
   - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _Limit the dependent exemption to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it. Combine with the amount above to change the amount for younger dependents._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
 
 ## Hawaii (HI)
@@ -340,10 +340,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Hawaii's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 1144$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $1,144. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Iowa (IA)
 
@@ -366,10 +366,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Iowa's dependent credit entirely (set it to $0)._
   - Amount per dependent (amount): default 40$, range 0-10000$
     - _Per-dependent dependent credit amount. Current: $40. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent credit to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent credit by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent credit; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent credit. For example, turn on Eliminate and set the age to 18 to repeal the dependent credit for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent credit._
 
 ## Idaho (ID)
 
@@ -435,8 +435,8 @@ then parameter defaults vs the actual statute.
   - Amount per dependent (amount): default 2925$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $2,925. Lower it to partially repeal._
   - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _Limit the dependent exemption to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it. Combine with the amount above to change the amount for younger dependents._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
 
 ## Indiana (IN)
@@ -455,15 +455,17 @@ then parameter defaults vs the actual statute.
 
 **Dependent exemption options:**
 - **Indiana Dependent exemption**
-  - _Adjust, partially repeal, or eliminate Indiana's dependent exemption. Pair it with a state EITC or child allowance to model a swap. Indiana's additional exemption per qualifying child ($1,500). The base $1,000 per-person exemption that also covers dependents is bundled and would need a contributed reform to separate._
+  - _Adjust, partially repeal, or eliminate Indiana's dependent exemption. Pair it with a state EITC or child allowance to model a swap. Indiana gives each dependent a $1,000 exemption, and each dependent child under 19 (or full-time student under 24) an additional $1,500 exemption. Eliminate removes both._
   - Eliminate the dependent exemption (eliminate): default 0, range 0-1
     - _Repeal Indiana's dependent exemption entirely (set it to $0)._
-  - Amount per dependent (amount): default 1500$, range 0-10000$
-    - _Per-dependent dependent exemption amount. Current: $1,500. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Exemption per dependent (amount): default 1000$, range 0-10000$
+    - _Per-dependent dependent exemption amount. Current law in 2026: $1,000. Lower it to partially repeal._
+  - Additional exemption per child (additional_amount): default 1500$, range 0-10000$
+    - _Current law in 2026: $1,500. Set to 0 to drop just this piece, or use Eliminate to remove all of Indiana's dependent exemption._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only. The age limit applies only to the $1,000 exemption. The additional exemption keeps its own age rules, so Eliminate or a change to it reaches every child who gets it, whatever the age limit._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Kansas (KS)
 
@@ -487,8 +489,8 @@ then parameter defaults vs the actual statute.
   - Amount per dependent (amount): default 2320$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $2,320. Lower it to partially repeal._
   - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _Limit the dependent exemption to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it. Combine with the amount above to change the amount for younger dependents._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
 
 ## Kentucky (KY)
@@ -602,10 +604,10 @@ then parameter defaults vs the actual statute.
     - _Income/age threshold where this bracket applies. Current: $125,000._
   - Upper-tier AGI cutoff — joint / head / surviving spouse (threshold_top_joint): default 175000$, range 0-500000$
     - _Income/age threshold where this bracket applies. Current: $175,000._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Maine (ME)
 
@@ -658,10 +660,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Michigan's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 5950$, range 0-11900$
     - _Per-dependent dependent exemption amount. Current: $5,950. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Minnesota (MN)
 
@@ -704,10 +706,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Minnesota's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 5300$, range 0-10600$
     - _Per-dependent dependent exemption amount. Current: $5,300. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Missouri (MO)
 
@@ -747,8 +749,8 @@ then parameter defaults vs the actual statute.
   - Amount per dependent (amount): default 1500$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $1,500. Lower it to partially repeal._
   - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _Limit the dependent exemption to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it. Combine with the amount above to change the amount for younger dependents._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
 
 ## Montana (MT)
@@ -820,10 +822,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Nebraska's dependent credit entirely (set it to $0)._
   - Amount per dependent (amount): default 175$, range 0-10000$
     - _Per-dependent dependent credit amount. Current: $175. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent credit to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent credit by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent credit; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent credit. For example, turn on Eliminate and set the age to 18 to repeal the dependent credit for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent credit._
 
 ## New Hampshire (NH)
 
@@ -884,10 +886,10 @@ then parameter defaults vs the actual statute.
     - _Per-dependent dependent exemption amount. Current: $1,500. Lower it to partially repeal._
   - Additional per college dependent (under 22) (college_amount): default 1000$, range 0-10000$
     - _Current: $1,000. Set to 0 to drop just this piece, or use Eliminate to remove all of New Jersey's dependent exemption._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## New Mexico (NM)
 
@@ -989,8 +991,8 @@ then parameter defaults vs the actual statute.
   - Amount per dependent (amount): default 1000$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $1,000. Lower it to partially repeal._
   - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _Limit the dependent exemption to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it. Combine with the amount above to change the amount for younger dependents._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
     - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
 
 ## Ohio (OH)
@@ -1024,10 +1026,10 @@ then parameter defaults vs the actual statute.
     - _Income/age threshold where this bracket applies. Current: $40,001._
   - MAGI where the top tier starts (threshold_high): default 80001$, range 0-500000$
     - _Income/age threshold where this bracket applies. Current: $80,001._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Oklahoma (OK)
 
@@ -1058,10 +1060,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Oklahoma's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 1000$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $1,000. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Oregon (OR)
 
@@ -1136,10 +1138,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Rhode Island's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 5250$, range 0-10500$
     - _Per-dependent dependent exemption amount. Current: $5,250. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## South Carolina (SC)
 
@@ -1172,10 +1174,10 @@ then parameter defaults vs the actual statute.
     - _Current: $5,040. Set to 0 to drop just this piece, or use Eliminate to remove all of South Carolina's dependent exemption._
   - Young-child deduction age limit (young_child_age): default 6years, range 0-24years
     - _Income/age threshold where this bracket applies. Current: 6 years._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## South Dakota (SD)
 
@@ -1268,10 +1270,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Virginia's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 930$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $930. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Vermont (VT)
 
@@ -1308,10 +1310,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Vermont's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 5400$, range 0-10800$
     - _Per-dependent dependent exemption amount. Current: $5,400. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Washington (WA)
 
@@ -1364,10 +1366,10 @@ then parameter defaults vs the actual statute.
     - _Repeal Wisconsin's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 700$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $700. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## West Virginia (WV)
 
@@ -1390,10 +1392,10 @@ then parameter defaults vs the actual statute.
     - _Repeal West Virginia's dependent exemption entirely (set it to $0)._
   - Amount per dependent (amount): default 2000$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current: $2,000. Lower it to partially repeal._
-  - Only dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Limit the dependent exemption to dependents under the age below; dependents at or above that age no longer receive it. Combine with the amount above to re-target the dependent exemption by age._
-  - Maximum dependent age (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _Only dependents under this age receive the dependent exemption; dependents this age or older get none._
+  - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
+    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only._
+  - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
+    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
 
 ## Wyoming (WY)
 
