@@ -13,7 +13,7 @@ import type { ParameterValues } from '@/components/ReformOptionsSelector';
 import { selectionChangesPolicy } from '@/components/ReformOptionsSelector';
 import { US_STATES } from '@/lib/household-types';
 import { openReport } from '@/lib/report-address';
-import { encodeReportConfig } from '@/lib/share-link';
+import { configVersionFor, encodeReportConfig } from '@/lib/share-link';
 import { reportEventParams, trackEvent } from '@/lib/analytics';
 import {
   getStatePrograms,
@@ -338,7 +338,7 @@ export default function ReportBuilderPage() {
 
     const payload = {
       ...config,
-      configVersion: 2,
+      ...configVersionFor(sortedReforms),
       selectedReforms: sortedReforms,
       parameterValues,
       populationType,

@@ -217,3 +217,53 @@ it('asks the share service only for an id', async () => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
+
+describe('an older report with Indiana\'s dependent exemption', () => {
+  const indiana = (values: Record<string, number>, label: string) => ({
+    ...STATEWIDE,
+    states: ['IN'],
+    selectedReforms: ['in_dependent_exemption'],
+    reformLabels: [`Indiana Dependent exemption: ${label} → $500`],
+    parameterValues: { in_dependent_exemption: values },
+  });
+  const OLD = indiana({ amount: 500 }, 'Amount per dependent $1,500');
+  const UPGRADED = {
+    ...indiana({ additional_amount: 500 }, 'Additional exemption per child $1,500'),
+    configVersion: 2,
+  };
+  const BASE = indiana({ amount: 500 }, 'Exemption per dependent $1,000');
+  const saved = () => JSON.parse(sessionStorage.getItem('reportConfig')!);
+
+  it.each([
+    ['before the two-piece card', OLD, UPGRADED],
+    ['of the $1,000 exemption', BASE, { ...BASE, configVersion: 2 }],
+  ])('%s is stored and kept with its own meaning from a full link', async (_label, old, want) => {
+    open(`${PATH}#c=${encodeReportConfig(old)}`);
+    await show();
+    expect(vi.mocked(createShareLink).mock.calls).toEqual([[want]]);
+    expect(saved()).toEqual(want);
+  });
+
+  it('keeps its meaning from this tab, in the address too', async () => {
+    vi.mocked(createShareLink).mockRejectedValue(new Error('store is off'));
+    sessionStorage.setItem('reportConfig', JSON.stringify(OLD));
+    open(PATH);
+    await show();
+    expect(linked()).toEqual(UPGRADED);
+    expect(vi.mocked(createShareLink).mock.calls).toEqual([[UPGRADED]]);
+  });
+
+  it('keeps its meaning from a short link, whose stored copy stays as it is', async () => {
+    vi.mocked(fetchShareLink).mockResolvedValue(OLD);
+    open(`${PATH}#r=82`);
+    await show();
+    expect(saved()).toEqual(UPGRADED);
+    expect(createShareLink).not.toHaveBeenCalled();
+  });
+});
+
+it('a report without Indiana\'s card is stored exactly as it was', async () => {
+  open(`${PATH}#c=${encodeReportConfig(STATEWIDE)}`);
+  await show();
+  expect(vi.mocked(createShareLink).mock.calls).toEqual([[STATEWIDE]]);
+});

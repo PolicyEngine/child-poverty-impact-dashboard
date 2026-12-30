@@ -33,7 +33,7 @@ def test_no_retired_regional_uris():
 def test_districts_from_state_slice():
     # Run the endpoint's actual path helper and district aggregation in
     # isolation from the rest of the economy simulation and Modal decorators.
-    tree = ast.parse(ENDPOINT.read_text())
+    tree = ast.parse(ENDPOINT.read_text(encoding="utf-8"))
     functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
     district = next(
         n
