@@ -65,7 +65,7 @@ image = (
     )
     # Cache-bust marker, and part of every results-cache and baseline-cache
     # key: bump it whenever the pins, the dataset or the compute code change.
-    .env({"CPID_BUILD_REV": "2026-12-17b-pe-us-2.147.3+766b7c7"})
+    .env({"CPID_BUILD_REV": "2026-12-17b-pe-us-2.147.3+766b7c7-state-benefits"})
     .add_local_python_source("number_inputs")
 )
 
@@ -449,6 +449,7 @@ BASELINE_TOTALS = (
     "income_tax",
     "state_income_tax",
     "household_benefits",
+    "household_state_benefits",
     "ctc",
     "eitc",
     "snap",
@@ -1459,6 +1460,7 @@ def compute_economy(payload: dict) -> dict:
     federal_tax_change = _delta("income_tax")
     state_tax_change = _delta("state_income_tax")
     benefit_change = _delta("household_benefits")
+    state_benefit_change = _delta("household_state_benefits")
     ctc_change = _delta("ctc")
     eitc_change = _delta("eitc")
     snap_change = _delta("snap")
@@ -1520,6 +1522,7 @@ def compute_economy(payload: dict) -> dict:
     # Scalars for the stacked-scoring sims.
     baseline_federal_tax_total = _bl_sum("income_tax")
     baseline_benefits_total = _bl_sum("household_benefits")
+    baseline_state_benefits_total = _bl_sum("household_state_benefits")
 
     # ---- Poverty: overall, children, young children (0-3), deep child poverty.
     age_arr = bl["age"]
@@ -1902,21 +1905,27 @@ def compute_economy(payload: dict) -> dict:
                 sim = Microsimulation(
                     dataset=_dataset(), reform=Reform.from_dict(sub)
                 )
+                state_benefits = (
+                    _hh_sum(sim, "household_state_benefits")
+                    - baseline_state_benefits_total
+                )
                 fed = (
                     _hh_sum(sim, "income_tax") - baseline_federal_tax_total
                 ) - (
                     _hh_sum(sim, "household_benefits")
                     - baseline_benefits_total
+                    - state_benefits
                 )
                 st_delta = (
                     _hh_sum(sim, "state_income_tax") - baseline_state_tax_total
+                    - state_benefits
                 )
                 del sim
                 gc.collect()
                 return fed, st_delta
 
-            full_federal = federal_tax_change - benefit_change
-            full_state = state_tax_change
+            full_federal = federal_tax_change - (benefit_change - state_benefit_change)
+            full_state = state_tax_change - state_benefit_change
             cum_payload = dict(nongroup)
             prev_fed, prev_state = (
                 _budget_at(cum_payload) if nongroup else (0.0, 0.0)
@@ -1959,6 +1968,7 @@ def compute_economy(payload: dict) -> dict:
             "federal_tax_change": federal_tax_change,
             "state_tax_change": state_tax_change,
             "benefit_change": benefit_change,
+            "state_benefit_change": state_benefit_change,
             "total_budgetary_impact": federal_tax_change
             + state_tax_change
             - benefit_change,

@@ -74,6 +74,8 @@ export interface EconomyImpactResult {
     federal_tax_change: number;
     state_tax_change: number;
     benefit_change: number;
+    /** State-paid portion of benefit_change, absent on older builds. */
+    state_benefit_change?: number;
     total_budgetary_impact: number;
     ctc_change: number;
     eitc_change: number;

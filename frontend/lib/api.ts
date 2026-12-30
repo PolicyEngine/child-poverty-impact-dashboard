@@ -110,6 +110,7 @@ function mapEconomyToAnalysisResponse(
       total_cost_billions: totalCostBillions,
       federal_cost_billions: federalCostBillions,
       state_cost_billions: stateCostBillions,
+      state_benefit_cost_billions: (economy.fiscal?.state_benefit_change ?? 0) / 1e9,
       // Stacked provision scoring (budget-signed dollars → billions, sign
       // preserved: negative = cost).
       stacked_rows: economy.fiscal?.stacked?.rows?.map((r) => ({

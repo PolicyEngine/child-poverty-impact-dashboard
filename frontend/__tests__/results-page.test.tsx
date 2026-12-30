@@ -16,6 +16,7 @@ const fiscal_cost = {
   total_cost_billions: 3.15,
   federal_cost_billions: 0,
   state_cost_billions: 0,
+  state_benefit_cost_billions: 0,
   ubi_cost_billions: 3.15,
   ctc_cost_billions: 0,
   eitc_cost_billions: 0,
