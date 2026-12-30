@@ -1,20 +1,22 @@
 # State Dataset Audit
 
-Validates the per-state PolicyEngine datasets
-(`hf://policyengine/policyengine-us-data/states/{ST}.h5`) that power the
-dashboard. For all 50 states + DC at **2026** it reports population counts,
+The dashboard uses state slices of a national file and groups households
+within each slice by `congressional_district_geoid`. For audits of staged
+slices, see the dataset-adoption sweep below.
+
+## Historical split-file audit
+
+The original audit used independently calibrated state files that have
+since been retired. For all 50 states + DC at **2026** it reports population counts,
 SPM child-poverty rates, and the budgetary cost of each state's EITC and CTC,
 each compared to an external target with a percent difference.
 
-## Run
+### Rebuild the historical tables from archived results
+
+The original Modal job has been retired. The following command uses
+`output/state_audit_raw.json` and the historical targets.
 
 ```bash
-# 1. Compute PE values for all 51 states (parallel on Modal, ~10-20 min)
-PYTHONUTF8=1 modal run analysis/state_audit/state_audit_modal.py --year 2026
-#    -> output/state_audit_raw.json
-#    (dry-run a few: --states CA,TX,VT)
-
-# 2. Merge with targets and write the two deliverable CSVs
 python analysis/state_audit/build_csvs.py
 #    -> output/state_populations_poverty.csv
 #    -> output/state_credit_costs.csv

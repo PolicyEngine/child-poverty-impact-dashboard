@@ -1,13 +1,10 @@
-"""Standalone Modal batch job: audit the PRODUCTION per-state datasets.
+"""Standalone Modal batch job for the pinned Build P state slices.
 
 Same metrics as ``state_audit_modal.py`` (#61) — population counts, SPM
-poverty rates, state EITC/CTC program cost — but computed from what the
-dashboard actually serves: the per-state slices of the pinned Populace
-revision on the ``cpid-populace-slices`` Volume, under the dashboard's
-policyengine-us pin. The #61 run audited the legacy
-``policyengine-us-data/states/{ST}.h5`` files, which the dashboard left
-behind on 2026-07-07, so its numbers do not validate production; this
-run does. Diff the two raw JSONs (plus the targets CSVs) via
+poverty rates, state EITC/CTC program cost — computed from state slices
+of the pinned national file on the ``cpid-populace-slices`` Volume.
+The #61 run used the retired independently calibrated state files.
+Diff the two raw JSONs (plus the targets CSVs) via
 ``build_csvs.py --raw state_audit_buildp_raw.json --suffix _buildp``.
 
 Usage::
@@ -21,14 +18,16 @@ Writes ``analysis/state_audit/output/state_audit_buildp_raw.json``.
 from __future__ import annotations
 
 import json
+import logging
 import os
 
 import modal
 
+logger = logging.getLogger(__name__)
+
 app = modal.App("state-dataset-audit-populace")
 
-# Pins match scripts/modal_cpid_endpoint.py exactly — this audits the
-# production build, so the two must move together.
+# Historical pins for the Build P comparison.
 PE_US_PIN = "1.808.0"
 SLICE_TAG = "592ae5d6"  # buildp-acs-local, adopted 2026-08-20
 
@@ -94,6 +93,7 @@ def audit_state(state_code: str, year: int) -> dict:
             sim.calculate("in_deep_poverty", period=year, map_to="person")
         ).astype(bool)
     except Exception:
+        logger.exception("Deep poverty unavailable for %s", state_code)
         deep = np.zeros_like(pov)
 
     def _rate(arr, mask) -> float:
@@ -115,6 +115,7 @@ def audit_state(state_code: str, year: int) -> dict:
             )
             return float((arr * household_weight).sum())
         except Exception:
+            logger.exception("Credit unavailable for %s: %s", state_code, name)
             return 0.0
 
     # Sum only THIS state's own credit variables (the state_eitc/state_ctc
@@ -129,10 +130,11 @@ def audit_state(state_code: str, year: int) -> dict:
                 node = getattr(node, part)
             names = list(node(date))
         except Exception:
+            logger.exception("Credit list unavailable for %s: %s", state_code, param_path)
             return []
         return [
             v for v in names
-            if v.startswith(f"{st}_") or v.startswith(f"taxsim_{st}_")
+            if v.startswith((f"{st}_", f"taxsim_{st}_"))
         ]
 
     eitc_vars = _own_vars("gov.states.household.state_eitcs")
@@ -172,7 +174,7 @@ def main(states: str = "", year: int = 2026):
         else STATES
     )
     print(
-        f"Auditing {len(targets)} production slices "
+        f"Auditing {len(targets)} Build P slices "
         f"(buildp@{SLICE_TAG}, pe-us {PE_US_PIN}) for {year}..."
     )
     results = list(audit_state.map(targets, kwargs={"year": year}))
