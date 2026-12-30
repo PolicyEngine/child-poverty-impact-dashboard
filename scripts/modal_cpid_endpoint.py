@@ -39,8 +39,8 @@ import modal
 
 # One variable can need dozens of others, each a few calls deep, and some
 # totals count an error as no change. Python's own limit is 1,000. jedi, which
-# core installs, raised it to 3,000 until 0.20.1, and policyengine-us does so
-# itself only from 2.224.0 on.
+# core installs, raised it to 3,000 until 0.20.1. policyengine-us has done so
+# itself since its PR #12446 (December 2026), after the version pinned below.
 RECURSION_LIMIT = 3000
 sys.setrecursionlimit(max(sys.getrecursionlimit(), RECURSION_LIMIT))
 
