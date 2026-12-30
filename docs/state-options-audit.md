@@ -457,15 +457,15 @@ then parameter defaults vs the actual statute.
 - **Indiana Dependent exemption**
   - _Adjust, partially repeal, or eliminate Indiana's dependent exemption. Pair it with a state EITC or child allowance to model a swap. Indiana gives each dependent a $1,000 exemption, and each dependent child under 19 (or full-time student under 24) an additional $1,500 exemption. Eliminate removes both._
   - Eliminate the dependent exemption (eliminate): default 0, range 0-1
-    - _Repeal Indiana's dependent exemption entirely (set it to $0)._
+    - _Remove both exemptions. With an age limit, older dependents keep the $1,000 exemption but lose any additional exemption._
   - Exemption per dependent (amount): default 1000$, range 0-10000$
     - _Per-dependent dependent exemption amount. Current law in 2026: $1,000. Lower it to partially repeal._
   - Additional exemption per child (additional_amount): default 1500$, range 0-10000$
     - _Current law in 2026: $1,500. Set to 0 to drop just this piece, or use Eliminate to remove all of Indiana's dependent exemption._
   - Apply only to dependents under a certain age (age_limit_enabled): default 0, range 0-1
-    - _Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law dependent exemption. For example, turn on Eliminate and set the age to 18 to repeal the dependent exemption for children only. The age limit applies only to the $1,000 exemption. The additional exemption keeps its own age rules, so Eliminate or a change to it reaches every child who gets it, whatever the age limit._
+    - _The age limit applies only to the $1,000 exemption. The additional exemption keeps its own age rules, so Eliminate or a change to it reaches every child who gets it, whatever the age limit._
   - Age limit (age_limit_age): default 18years, range 1-24years, shown when age_limit_enabled
-    - _The change applies only to dependents under this age; dependents this age or older keep the current-law dependent exemption._
+    - _Dependents this age or older keep the $1,000 exemption. Changes to the additional exemption still apply to all qualifying children._
 
 ## Kansas (KS)
 

@@ -81,4 +81,16 @@ describe('dependent age toggle wording', () => {
       'Only dependents under 18',
     );
   });
+
+  it('limits only the Indiana base change in both age controls and the report', () => {
+    const { toggle, age } = ageParams('IN');
+    for (const text of [toggle.description, age.description]) {
+      expect(text).not.toContain('keep the current-law dependent exemption');
+      expect(text).toContain('$1,000');
+      expect(text).toContain('additional exemption');
+    }
+    expect(ageLimitSummary(toggle.label, 18, 'in_dependent_exemption')).toBe(
+      'Changes to the $1,000 exemption apply only under age 18. Changes to the additional exemption apply to all qualifying children.',
+    );
+  });
 });

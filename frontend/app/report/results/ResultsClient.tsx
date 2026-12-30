@@ -13,7 +13,7 @@ import type {
   IncomeSweepResponse,
 } from '@/lib/household-types';
 import type { AnalysisResponse } from '@/lib/types';
-import { SHARE_PARAM, SHORT_PARAM, decodeReportConfig, encodeReportConfig, shareUrl, shortShareUrl } from '@/lib/share-link';
+import { SHARE_PARAM, SHORT_PARAM, decodeReportConfig, encodeReportConfig, shareUrl, shortShareUrl, upgradeReportConfig } from '@/lib/share-link';
 import {
   moveReportOutOfQuery,
   reloadOnReportLink,
@@ -342,7 +342,7 @@ export default function ReportResultsPage() {
     const adopt = (parsed: ReportConfig): boolean => {
       const parsedStates = normaliseStates(parsed);
       if (parsedStates.length === 0) return false;
-      setConfig(parsed);
+      setConfig(upgradeReportConfig(parsed));
       if (parsedStates.length >= 2) {
         setActiveTab('compare');
       } else if (parsed.populationType === 'household' && parsed.household) {

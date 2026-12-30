@@ -298,7 +298,7 @@ export default function ReportBuilderPage() {
             if (!cur) return null;
             if (p.name === 'age_limit_enabled') {
               const age = paramValue('age_limit_age');
-              return age !== undefined ? ageLimitSummary(p.label, age) : p.label;
+              return age !== undefined ? ageLimitSummary(p.label, age, id) : p.label;
             }
             return p.label;
           }
@@ -338,6 +338,7 @@ export default function ReportBuilderPage() {
 
     const payload = {
       ...config,
+      configVersion: 2,
       selectedReforms: sortedReforms,
       parameterValues,
       populationType,

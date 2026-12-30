@@ -1009,8 +1009,7 @@ interface DependentExemptionEntry {
      *  law. Unset where the contrib amount means something else: AL, AZ, MD
      *  and OH default to -1 (keep current law's brackets). */
     send_current_amount?: boolean;
-    /** Appended to the toggle's description, e.g. to say which piece the age
-     *  limit doesn't reach. */
+    /** Full toggle description for states with a separate exemption. */
     note?: string;
   };
   note?: string;
@@ -1039,7 +1038,10 @@ export const AGE_LIMIT_TOGGLE_LABELS = {
 /** The report's summary of an active age toggle, e.g. "Applies only to
  *  dependents under 18" where older dependents keep current law, or "Only
  *  dependents under 18" where they lose the exemption/credit. */
-export function ageLimitSummary(toggleLabel: string, age: number): string {
+export function ageLimitSummary(toggleLabel: string, age: number, optionId?: string): string {
+  if (optionId === 'in_dependent_exemption') {
+    return `Changes to the $1,000 exemption apply only under age ${age}. Changes to the additional exemption apply to all qualifying children.`;
+  }
   return toggleLabel === AGE_LIMIT_TOGGLE_LABELS.keep
     ? `Applies only to dependents under ${age}`
     : `Only dependents under ${age}`;
@@ -1203,7 +1205,9 @@ function buildDependentExemptionOptions(
       default_value: 0,
       step: 1,
       unit: '',
-      description: `Repeal ${programs.state_name}'s ${kindLabel} entirely (set it to $0).`,
+      description: programs.state_code === 'IN'
+        ? 'Remove both exemptions. With an age limit, older dependents keep the $1,000 exemption but lose any additional exemption.'
+        : `Repeal ${programs.state_name}'s ${kindLabel} entirely (set it to $0).`,
     },
   ];
   if (entry.amount_editable && entry.current_amount !== undefined) {
@@ -1258,11 +1262,10 @@ function buildDependentExemptionOptions(
       default_value: 0,
       step: 1,
       unit: '',
-      description:
+      description: entry.age_limit.note ??
         (olderKeep
           ? `Apply the change above only to dependents under the age below. Dependents that age or older keep the current-law ${kindLabel}. For example, turn on Eliminate and set the age to 18 to repeal the ${kindLabel} for children only.`
-          : `Limit the ${kindLabel} to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it.${amountSentence}`) +
-        (entry.age_limit.note ? ` ${entry.age_limit.note}` : ''),
+          : `Limit the ${kindLabel} to dependents under the age below. Dependents that age or older no longer receive it, even if nothing else changes. With Eliminate on, no dependent receives it.${amountSentence}`),
     });
     params.push({
       name: 'age_limit_age',
@@ -1273,9 +1276,11 @@ function buildDependentExemptionOptions(
       step: 1,
       unit: 'years',
       depends_on: 'age_limit_enabled',
-      description: olderKeep
-        ? `The change applies only to dependents under this age; dependents this age or older keep the current-law ${kindLabel}.`
-        : `Only dependents under this age receive the ${kindLabel}; dependents this age or older get none.`,
+      description: programs.state_code === 'IN'
+        ? 'Dependents this age or older keep the $1,000 exemption. Changes to the additional exemption still apply to all qualifying children.'
+        : olderKeep
+          ? `The change applies only to dependents under this age; dependents this age or older keep the current-law ${kindLabel}.`
+          : `Only dependents under this age receive the ${kindLabel}; dependents this age or older get none.`,
     });
   }
 

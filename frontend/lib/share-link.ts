@@ -17,6 +17,35 @@ import { BASE_PATH } from './base-path';
 
 const SHARE_VERSION = 1;
 
+// Config versions also travel through short links and session storage,
+// independently of the compressed URL envelope.
+export function upgradeReportConfig<T extends {
+  configVersion?: number;
+  parameterValues?: Record<string, Record<string, number>>;
+  reformLabels?: string[];
+}>(config: T): T {
+  if ((config.configVersion ?? 1) >= 2) return config;
+  const values = config.parameterValues;
+  const indiana = values?.in_dependent_exemption;
+  // Before the two-piece card, an uncapped amount edited the additional
+  // exemption. The first two-piece wizard already labeled base edits.
+  if (
+    indiana?.amount === undefined || indiana.additional_amount !== undefined ||
+    indiana.age_limit_enabled || indiana.eliminate ||
+    config.reformLabels?.some(label => label.includes('Exemption per dependent'))
+  ) return config;
+
+  const { amount, ...rest } = indiana;
+  return {
+    ...config,
+    configVersion: 2,
+    parameterValues: {
+      ...values,
+      in_dependent_exemption: { ...rest, additional_amount: amount },
+    },
+  };
+}
+
 /** Parameter carrying the encoded config on /report/results. */
 export const SHARE_PARAM = 'c';
 
