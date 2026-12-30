@@ -125,6 +125,8 @@ export interface FiscalCostResponse {
   total_cost_billions: number;
   federal_cost_billions: number;
   state_cost_billions: number;
+  // State outlays, separate from the tax cost and the child allowance.
+  state_benefit_cost_billions: number;
   // Stacked provision scoring (absent on payloads computed before the
   // 2026-09-05 build; the table falls back to the legacy display).
   stacked_rows?: StackedProvisionRow[];

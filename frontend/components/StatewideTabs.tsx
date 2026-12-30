@@ -169,7 +169,7 @@ export function StatewideOverview({ results, state, year }: TabProps) {
         <HeadlineCard
           label="Total cost"
           value={formatBillions(fiscal_cost.total_cost_billions).replace(/^\+/, '')}
-          subtext="Annual, federal + state"
+          subtext="Annual federal and state cost, excluding local income taxes"
           positive={fiscal_cost.total_cost_billions <= 0}
         />
         <HeadlineCard
@@ -344,7 +344,9 @@ export function StatewideFiscal({
   };
   const totalImpact = quantize(-fiscal_cost.total_cost_billions);
   const stateImpact = quantize(
-    -(fiscal_cost.state_cost_billions + (fiscal_cost.ubi_cost_billions ?? 0)),
+    -(fiscal_cost.state_cost_billions
+      + (fiscal_cost.state_benefit_cost_billions ?? 0)
+      + (fiscal_cost.ubi_cost_billions ?? 0)),
   );
   const federalImpact = quantize(totalImpact - stateImpact);
   const hasChildAllowance =
@@ -369,8 +371,8 @@ export function StatewideFiscal({
     federal: r.federal_billions,
     state: r.state_billions,
   }));
-  // Move the child allowance from the benefits side (federal in the raw
-  // base) to the State column, mirroring the budget cards.
+  // The backend already splits state benefits in every stack step.
+  // Only the child allowance still needs moving to State.
   const ubiCost = fiscal_cost.ubi_cost_billions ?? 0;
   const stackedBaseFederal =
     (fiscal_cost.stacked_base_federal_billions ?? 0) + ubiCost;
@@ -440,7 +442,7 @@ export function StatewideFiscal({
     + (fiscal_cost.grocery_credit_cost_billions ?? 0)
     + (fiscal_cost.ubi_cost_billions ?? 0);
   // -federalImpact / -stateImpact = positive-cost totals matching the
-  // budget cards (benefits fold into federal; child allowance into state).
+  // budget cards, including benefits at each level of government.
   const federalInteraction = -federalImpact - federalRowsCost;
   const stateInteraction = -stateImpact - stateRowsCost;
   if (Math.abs(federalInteraction) > 0.001) {
@@ -451,7 +453,7 @@ export function StatewideFiscal({
   }
   if (Math.abs(stateInteraction) > 0.001) {
     programBreakdown.push({
-      name: 'State tax interactions',
+      name: 'State tax and benefit interactions',
       value: stateInteraction,
     });
   }
@@ -587,6 +589,7 @@ export function StatewideFiscal({
       {/* Reconciled totals */}
       <div>
         <h3 className="text-lg font-semibold text-gray-800 mb-3">Budgetary impact ({year})</h3>
+        <p className="text-sm text-gray-600 mb-3">Totals exclude local income taxes.</p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <FiscalCard label="Total" value={totalImpact} />
           <FiscalCard label="Federal" value={federalImpact} />

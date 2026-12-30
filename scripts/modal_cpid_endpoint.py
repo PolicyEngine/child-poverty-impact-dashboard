@@ -65,7 +65,7 @@ image = (
     )
     # Cache-bust marker, and part of every results-cache and baseline-cache
     # key: bump it whenever the pins, the dataset or the compute code change.
-    .env({"CPID_BUILD_REV": "2026-12-17b-pe-us-2.147.3+766b7c7"})
+    .env({"CPID_BUILD_REV": "2026-12-17b-pe-us-2.147.3+766b7c7-state-benefits"})
     .add_local_python_source("number_inputs")
 )
 
@@ -449,6 +449,7 @@ BASELINE_TOTALS = (
     "income_tax",
     "state_income_tax",
     "household_benefits",
+    "household_state_benefits",
     "ctc",
     "eitc",
     "snap",
@@ -1459,6 +1460,7 @@ def compute_economy(payload: dict) -> dict:
     federal_tax_change = _delta("income_tax")
     state_tax_change = _delta("state_income_tax")
     benefit_change = _delta("household_benefits")
+    state_benefit_change = _delta("household_state_benefits")
     ctc_change = _delta("ctc")
     eitc_change = _delta("eitc")
     snap_change = _delta("snap")
@@ -1520,6 +1522,7 @@ def compute_economy(payload: dict) -> dict:
     # Scalars for the stacked-scoring sims.
     baseline_federal_tax_total = _bl_sum("income_tax")
     baseline_benefits_total = _bl_sum("household_benefits")
+    baseline_state_benefits_total = _bl_sum("household_state_benefits")
 
     # ---- Poverty: overall, children, young children (0-3), deep child poverty.
     age_arr = bl["age"]
@@ -1902,21 +1905,27 @@ def compute_economy(payload: dict) -> dict:
                 sim = Microsimulation(
                     dataset=_dataset(), reform=Reform.from_dict(sub)
                 )
+                state_benefits = (
+                    _hh_sum(sim, "household_state_benefits")
+                    - baseline_state_benefits_total
+                )
                 fed = (
                     _hh_sum(sim, "income_tax") - baseline_federal_tax_total
                 ) - (
                     _hh_sum(sim, "household_benefits")
                     - baseline_benefits_total
+                    - state_benefits
                 )
                 st_delta = (
                     _hh_sum(sim, "state_income_tax") - baseline_state_tax_total
+                    - state_benefits
                 )
                 del sim
                 gc.collect()
                 return fed, st_delta
 
-            full_federal = federal_tax_change - benefit_change
-            full_state = state_tax_change
+            full_federal = federal_tax_change - (benefit_change - state_benefit_change)
+            full_state = state_tax_change - state_benefit_change
             cum_payload = dict(nongroup)
             prev_fed, prev_state = (
                 _budget_at(cum_payload) if nongroup else (0.0, 0.0)
@@ -1959,6 +1968,7 @@ def compute_economy(payload: dict) -> dict:
             "federal_tax_change": federal_tax_change,
             "state_tax_change": state_tax_change,
             "benefit_change": benefit_change,
+            "state_benefit_change": state_benefit_change,
             "total_budgetary_impact": federal_tax_change
             + state_tax_change
             - benefit_change,
@@ -2109,18 +2119,59 @@ def web():
     # detection doesn't trip over the polymorphic reform field.
     @api.post("/economy/start")
     def economy_start(payload: dict) -> dict:
+        import time
+
         key = _cache_key("economy", payload)
-        cached = _cache_get(key)
-        if cached is not None:
-            # Backfill the durable store on Dict hits: results pre-warmed
-            # BEFORE Supabase activation land in Supabase the next time
-            # they're requested (e.g. re-running the pre-warm script),
-            # without recomputing. Upsert semantics make repeats cheap.
-            _supabase_put(key, "economy", payload, cached)
-            return {"job_id": f"cache:{key}"}
-        _read_request(payload)  # answers other text with a 400
-        call = compute_economy.spawn(payload)
-        return {"job_id": call.object_id}
+        running = f"running:{key}"
+
+        def completed():
+            cached = _cache_get(key)
+            if cached is not None:
+                # Backfill the durable store on Dict hits.
+                _supabase_put(key, "economy", payload, cached)
+                return {"job_id": f"cache:{key}"}
+
+        if hit := completed():
+            return hit
+        _read_request(payload)
+        while True:
+            previous = results_cache.get(running)
+            if previous:
+                try:
+                    modal.FunctionCall.from_id(previous).get(timeout=0)
+                except TimeoutError:
+                    return {"job_id": previous}
+                except (modal.exception.ConnectionError, modal.exception.ServiceError):
+                    raise  # A transport error says nothing about the job.
+                except Exception:
+                    import logging
+
+                    logging.getLogger(__name__).exception(
+                        "Economy job %s failed or expired", previous
+                    )
+
+            # One writer per observed job, across web containers. After the
+            # web function's 300s lifetime, contend on a successor key instead
+            # of deleting a lock another requester may have just acquired.
+            slot = f"reserve:{key}:{previous or 'initial'}"
+            while (expires := results_cache.get(slot)) is not None:
+                if expires > time.time():
+                    time.sleep(0.1)
+                    break
+                slot = f"{slot}:{expires}"
+            else:
+                if not results_cache.put(slot, time.time() + 300, skip_if_exists=True):
+                    continue
+                try:
+                    if results_cache.get(running) != previous:
+                        continue
+                    if hit := completed():
+                        return hit
+                    call = compute_economy.spawn(payload)
+                    results_cache[running] = call.object_id
+                    return {"job_id": call.object_id}
+                finally:
+                    results_cache.pop(slot, None)
 
     @api.post("/household/start")
     def household_start(payload: dict) -> dict:
