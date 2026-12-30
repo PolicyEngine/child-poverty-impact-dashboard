@@ -33,7 +33,16 @@ Test locally with::
 
 from __future__ import annotations
 
+import sys
+
 import modal
+
+# One variable can need dozens of others, each a few calls deep, and some
+# totals count an error as no change. Python's own limit is 1,000. jedi, which
+# core installs, raised it to 3,000 until 0.20.1, and policyengine-us does so
+# itself only from 2.224.0 on.
+RECURSION_LIMIT = 3000
+sys.setrecursionlimit(max(sys.getrecursionlimit(), RECURSION_LIMIT))
 
 # Modal's client passes this one on when its server drops a connection.
 try:
@@ -84,7 +93,7 @@ image = (
     )
     # Cache-bust marker, and part of every results-cache and baseline-cache
     # key: bump it whenever the pins, the dataset or the compute code change.
-    .env({"CPID_BUILD_REV": "2026-12-28-pe-us-2.147.3+15dab735d-1219"})
+    .env({"CPID_BUILD_REV": "2026-12-30-pe-us-2.147.3+15dab735d-1219"})
     .add_local_python_source("number_inputs")
 )
 

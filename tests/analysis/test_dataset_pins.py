@@ -130,3 +130,10 @@ def test_about_page_table_names_the_pinned_release():
         _pe_us_pin(_tree()),
     )
     assert len({row["state"] for row in table["states"]}) == 51
+
+
+def test_the_backend_raises_pythons_recursion_limit_as_it_loads():
+    # At module level, so it holds in every container before any calculation.
+    lines = [ast.unparse(node) for node in _tree().body]
+    limit = next(i for i, line in enumerate(lines) if line == "RECURSION_LIMIT = 3000")
+    assert lines[limit + 1] == "sys.setrecursionlimit(max(sys.getrecursionlimit(), RECURSION_LIMIT))"
