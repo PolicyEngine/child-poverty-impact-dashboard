@@ -23,20 +23,20 @@ export default function StateRates() {
           </caption>
           <thead>
             <tr className="border-b border-gray-200 text-left">
-              <th scope="col" className="py-2 pr-4">State</th>
-              <th scope="col" className="py-2 pr-4 text-right">Ours, 2024</th>
-              <th scope="col" className="py-2 pr-4 text-right">Census Bureau, 2023–25</th>
-              <th scope="col" className="py-2 pr-4 text-right">Ours, 2026</th>
+              <th scope="col" className="py-2 pr-2 sm:pr-4">State</th>
+              <th scope="col" className="py-2 pr-2 sm:pr-4 text-right">Ours, 2024</th>
+              <th scope="col" className="py-2 pr-2 sm:pr-4 text-right">Census Bureau, 2023–25</th>
+              <th scope="col" className="py-2 pr-2 sm:pr-4 text-right">Ours, 2026</th>
               <th scope="col" className="py-2 text-right">Ours, 2026, before the update</th>
             </tr>
           </thead>
           <tbody>
             {byName.map((r) => (
               <tr key={r.state} className="border-b border-gray-100">
-                <th scope="row" className="py-1 pr-4 font-normal text-left">{US_STATES[r.state]}</th>
-                <td className="py-1 pr-4 text-right">{r.now2024.toFixed(1)}</td>
-                <td className="py-1 pr-4 text-right">{r.census.toFixed(1)} ±{r.censusMargin.toFixed(1)}</td>
-                <td className="py-1 pr-4 text-right">{r.now2026.toFixed(1)}</td>
+                <th scope="row" className="py-1 pr-2 sm:pr-4 font-normal text-left">{US_STATES[r.state]}</th>
+                <td className="py-1 pr-2 sm:pr-4 text-right">{r.now2024.toFixed(1)}</td>
+                <td className="py-1 pr-2 sm:pr-4 text-right">{r.census.toFixed(1)} ±{r.censusMargin.toFixed(1)}</td>
+                <td className="py-1 pr-2 sm:pr-4 text-right">{r.now2026.toFixed(1)}</td>
                 <td className="py-1 text-right">{r.before2026.toFixed(1)}</td>
               </tr>
             ))}
