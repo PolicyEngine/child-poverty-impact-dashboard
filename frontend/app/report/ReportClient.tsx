@@ -16,6 +16,7 @@ import { openReport } from '@/lib/report-address';
 import { encodeReportConfig } from '@/lib/share-link';
 import { reformLabel } from '@/lib/reform-label';
 import { asSavedToday } from '@/lib/saved-report';
+import { AVAILABLE_YEARS } from '@/lib/state-programs';
 import { reportEventParams, trackEvent } from '@/lib/analytics';
 import {
   getStatePrograms,
@@ -43,12 +44,6 @@ interface ReportConfig {
   parameterValues: ParameterValues;
   year: number | null;
 }
-
-// Available years for analysis. Limited to 2026–2028 for now: the per-state
-// datasets are calibrated for these years, and the modelled reforms (e.g. the
-// 2027 RI CTC, the NY credit reversion at 2028) are all covered. Extend to
-// 2029–2030 once those years are calibrated.
-const AVAILABLE_YEARS = [2026, 2027, 2028];
 
 const STEPS: { key: Step; label: string; icon: React.ReactNode }[] = [
   {

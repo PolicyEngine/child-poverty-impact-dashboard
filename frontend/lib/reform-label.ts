@@ -1,5 +1,6 @@
 import type { ReformOption } from './household-types';
-import { ageLimitSummary } from './state-programs';
+import { optionsByCategory } from './reform-coverage';
+import { ageLimitSummary, type StateReformOptions } from './state-programs';
 
 // $ goes in front of the amount ($600, not 600$); other units suffix (50%).
 const fmtValue = (val: number, unit: string) =>
@@ -92,4 +93,18 @@ export function reformLabel(
     opt?.is_configurable &&
     (opt?.adjustable_params?.length ?? 0) > 0;
   return isNoOp ? null : name;
+}
+
+/** A report's summary: a line for each reform that changes something, in the
+ *  order the site saves them. */
+export function reformLabels(
+  ids: string[],
+  options: StateReformOptions[],
+  values: Record<string, Record<string, number>>,
+): string[] {
+  const all = options.flatMap((o) => optionsByCategory(o).flat());
+  return [...ids]
+    .sort()
+    .map((id) => reformLabel(id, all.find((o) => o.id === id), values[id]))
+    .filter((label): label is string => label !== null);
 }

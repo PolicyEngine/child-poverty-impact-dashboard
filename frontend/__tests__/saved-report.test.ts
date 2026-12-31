@@ -1,14 +1,25 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { reformLabel } from '@/lib/reform-label';
 import { buildReformDict } from '@/lib/reforms';
 import { asSavedToday } from '@/lib/saved-report';
 import { getReformOptionsForState } from '@/lib/state-programs';
 
+// Current law is the same in every year now, so give 2028 another amount.
+vi.mock('@/data/current-law-defaults.json', async (load) => {
+  const { default: defaults } = await load<{
+    default: Record<string, { ui_default: Record<string, number> }>;
+  }>();
+  const id = 'in_dependent_exemption.additional_amount';
+  const { ui_default, ...rest } = defaults[id];
+  return {
+    default: { ...defaults, [id]: { ...rest, ui_default: { ...ui_default, 2028: 1600 } } },
+  };
+});
+
 const CARD = 'in_dependent_exemption';
 const NAME = 'Indiana Dependent exemption';
 const C = 'gov.contrib.states.in.dependent_exemption';
 const ADDITIONAL = 'gov.states.in.tax.income.exemptions.additional.amount';
-const option = getReformOptionsForState('IN').dependent_exemption_options[0];
 type Values = Record<string, number>;
 
 const report = (values: Values, summary?: string) => ({
@@ -69,17 +80,61 @@ it.each<[string, Values, string, Values, string | undefined, Record<string, numb
   expect(asSavedToday(opened)).toEqual(opened);
 });
 
-it("replaces the card's oldest summary, its id", () => {
-  const older = { ...report({ amount: 500 }), reformLabels: [CARD, 'in_eitc'] };
-  expect(asSavedToday(older).reformLabels).toEqual([
+// The share store keeps the last summary saved, so an older one must match
+// what today's page says for the same values.
+it.each<[string, string[] | undefined]>([
+  ['its ids', [CARD, 'in_eitc', 'snap_reform']],
+  ['cards that change nothing', [
+    `${NAME}: Amount per dependent $1,500 → $500`,
+    'Indiana EITC: Match rate 10% → 20%',
+    'SNAP expansion',
+  ]],
+  ['another order', [
+    'Indiana EITC: Match rate 10% → 20%',
+    `${NAME}: Amount per dependent $1,500 → $500`,
+  ]],
+  ['nothing', undefined],
+])('says what an older report changes when its summary had %s', (_had, reformLabels) => {
+  const opened = asSavedToday({
+    ...report({ amount: 500 }),
+    selectedReforms: ['snap_reform', 'in_eitc', CARD],
+    reformLabels,
+  });
+  expect(opened.reformLabels).toEqual([
     `${NAME}: Additional exemption per child $1,500 → $500`,
-    'in_eitc',
+    'Indiana EITC: Match rate 10% → 20%',
   ]);
 });
 
-it('drops a summary of the card that changes nothing', () => {
-  // Reports were once saved with the current-law amount in the summary only.
-  expect(asSavedToday(report({}, 'Amount per dependent $1,500'))).toEqual(report({}));
+it("names another state's reform that was kept with the card", () => {
+  const { reformLabels } = asSavedToday({
+    ...report({ amount: 500 }),
+    states: ['OH'],
+    selectedReforms: [CARD, 'oh_eitc'],
+    parameterValues: { [CARD]: { amount: 500 }, oh_eitc: { match_rate: 40 } },
+  });
+  expect(reformLabels).toEqual([
+    `${NAME}: Additional exemption per child $1,500 → $500`,
+    'Ohio EITC: Match rate 30% → 40%',
+  ]);
+});
+
+it("leaves the additional exemption at its own year's current law", () => {
+  const values = { amount: 500 };
+  const summary = 'Exemption per dependent $1,000 → $500';
+  const saved = asSavedToday({ ...report(values, summary), year: 2028 });
+  expect(saved.parameterValues[CARD]).toEqual({ amount: 500, additional_amount: 1600 });
+  expect(sent(saved, 2028)).not.toHaveProperty([ADDITIONAL]);
+  // The older card started from $1,500 in every year.
+  const older = asSavedToday({ ...report({ amount: 1500 }), year: 2028 });
+  expect(older.parameterValues[CARD]).toBeUndefined();
+});
+
+it.each([2024, 2030, null])('opens an older report whose year, %s, the page no longer offers', (year) => {
+  const older = { ...report({ amount: 500 }, 'Amount per dependent $1,500 → $500'), year };
+  expect(asSavedToday(older)).toEqual({
+    ...report({ additional_amount: 500 }, 'Additional exemption per child $1,500 → $500'), year,
+  });
 });
 
 describe('every way to fill the card today', () => {
@@ -91,13 +146,15 @@ describe('every way to fill the card today', () => {
     some('age_limit_enabled', [undefined, 1]),
     some('age_limit_age', [undefined, 6]),
   ].reduce<Values[]>((sets, more) => sets.flatMap((a) => more.map((b) => ({ ...a, ...b }))), [{}]);
-  const filled = (values: Values) =>
-    report(values, reformLabel(CARD, option, values)?.slice(NAME.length + 2));
+  const filled = (values: Values, year = 2026) => {
+    const [option] = getReformOptionsForState('IN', year).dependent_exemption_options;
+    return { ...report(values, reformLabel(CARD, option, values)?.slice(NAME.length + 2)), year };
+  };
 
   it.each([2026, 2027, 2028])('keeps its meaning in %s, and opens as it was saved', (year) => {
     for (const values of all) {
-      const saved = asSavedToday(filled(values));
-      expect(sent(saved, year)).toEqual(sent(filled(values), year));
+      const saved = asSavedToday(filled(values, year));
+      expect(sent(saved, year)).toEqual(sent(filled(values, year), year));
       expect(asSavedToday(saved)).toEqual(saved);
     }
   });
