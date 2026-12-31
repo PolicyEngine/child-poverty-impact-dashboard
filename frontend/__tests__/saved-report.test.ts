@@ -126,6 +126,10 @@ describe("the other reforms' lines", () => {
       .toEqual(['SNAP expansion: Minimum benefit (% of max allotment) 8% → 20%']);
   });
 
+  it.each([[18, 17], [18.5, 18], [19, 18]])('give the ages a cutoff of %s covers', (cutoff_age, last) => {
+    expect(lines({ child_allowance: { cutoff_age } })[0]).toContain(`Ages 6–${last} $1,000`);
+  });
+
   it.each([2026, 2027, 2028])('name every value that changes what the model gets in %s', (year) => {
     let named = 0;
     for (const option of optionsByCategory(getReformOptionsForState('IN', year)).flat()) {

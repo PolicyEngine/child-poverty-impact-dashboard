@@ -74,11 +74,12 @@ export function reformLabel(
           : fmtValue(cur, p.unit);
       // The oldest child-allowance band runs from 6 up to (not
       // including) the cutoff age — name the actual band, e.g.
-      // "Ages 6–17" for a cutoff of 18.
+      // "Ages 6–17" for a cutoff of 18. Ages are whole years, so a typed
+      // cutoff of 18.5 still pays at 18.
       if (p.name === 'older_child_amount') {
         const cutoff = paramValue('cutoff_age');
         const label =
-          cutoff !== undefined ? `Ages 6–${cutoff - 1}` : p.label;
+          cutoff !== undefined ? `Ages 6–${Math.ceil(cutoff) - 1}` : p.label;
         return `${label} ${value}`;
       }
       return `${p.label} ${value}`;

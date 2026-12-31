@@ -27,15 +27,16 @@ export function asSavedToday<T extends {
   if (!selectedReforms?.includes(CARD) || states?.join() !== 'IN' || !year) return config;
   const options = getReformOptionsForState('IN', year);
 
-  const { [CARD]: saved = {}, ...others } = config.parameterValues ?? {};
+  const { [CARD]: card, ...others } = config.parameterValues ?? {};
+  const saved = card ?? {};
   const { amount, ...rest } = saved;
   let values = saved;
   if (amount !== undefined && rest.additional_amount === undefined && !rest.eliminate) {
-    const [card] = options.dependent_exemption_options;
-    const unchanged = card.adjustable_params!.find((p) => p.name === 'additional_amount')!;
+    const [today] = options.dependent_exemption_options;
+    const unchanged = today.adjustable_params!.find((p) => p.name === 'additional_amount')!;
     const both = { ...saved, additional_amount: unchanged.default_value };
-    const today = config.reformLabels?.some((l) => l.includes('Exemption per dependent'));
-    if (today) values = both;
+    const fromToday = config.reformLabels?.some((l) => l.includes('Exemption per dependent'));
+    if (fromToday) values = both;
     // Current law, which the older card could save but never sent.
     else if (amount === OLDER_START) values = rest;
     else if (rest.age_limit_enabled) values = both;
