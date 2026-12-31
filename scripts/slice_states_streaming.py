@@ -461,11 +461,15 @@ def in_fresh_process(fn, *args):
 def cut_in_passes(path: str, states: list, out_dir: str, chunk_bytes: int,
                   max_households: int) -> dict:
     """Cut the states pass by pass, each in a fresh process, and merge the
-    reports. Slices these states already have in out_dir are removed first, so
-    a failed run leaves none from an earlier file."""
-    for st in states:
-        Path(out_dir, f"{st}.h5").unlink(missing_ok=True)
+    reports. Slices these states already have in out_dir are removed once the
+    national file's household table has been read, so a run that fails while
+    cutting leaves none from an earlier file."""
+    outputs = [Path(out_dir, f"{st}.h5") for st in states]
+    if Path(path).resolve() in {out.resolve() for out in outputs}:
+        raise RuntimeError(f"{path} is one of the slices this run would replace")
     passes = plan_passes(household_counts(path), states, max_households)
+    for out in outputs:
+        out.unlink(missing_ok=True)
     log(f"{len(states)} states in {len(passes)} passes: "
         + "; ".join(",".join(p) for p in passes))
     merged: dict = {"slices": {}, "passes": []}

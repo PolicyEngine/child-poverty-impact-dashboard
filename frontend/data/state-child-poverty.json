@@ -1,0 +1,413 @@
+{
+ "_source": "Child SPM poverty, percent. before2026: Microcosm populace-us-2024-buildo-acs-local-766b7c7-20261017T030317Z. now2026 and now2024: populace-us-2024-buildo-acs-local-15dab735d-20261219T042828Z. Both with policyengine-us 2.147.3, computed 24 December 2026 with the backend's baseline code. census: 2023-2025 average and its 90% margin of error, Census Bureau P60-290, Table 18.",
+ "states": [
+  {
+   "state": "AK",
+   "before2026": 8.7,
+   "now2026": 5.4,
+   "now2024": 5.7,
+   "census": 10.5,
+   "censusMargin": 2.1
+  },
+  {
+   "state": "AL",
+   "before2026": 17.2,
+   "now2026": 13.5,
+   "now2024": 11.8,
+   "census": 15.5,
+   "censusMargin": 2.4
+  },
+  {
+   "state": "AR",
+   "before2026": 6.9,
+   "now2026": 9.8,
+   "now2024": 7.5,
+   "census": 13.3,
+   "censusMargin": 2.7
+  },
+  {
+   "state": "AZ",
+   "before2026": 16.7,
+   "now2026": 13.9,
+   "now2024": 11.2,
+   "census": 13.3,
+   "censusMargin": 2.3
+  },
+  {
+   "state": "CA",
+   "before2026": 20.5,
+   "now2026": 14.7,
+   "now2024": 12.5,
+   "census": 17.9,
+   "censusMargin": 1.0
+  },
+  {
+   "state": "CO",
+   "before2026": 18.9,
+   "now2026": 11.8,
+   "now2024": 6.1,
+   "census": 7.7,
+   "censusMargin": 1.8
+  },
+  {
+   "state": "CT",
+   "before2026": 12.7,
+   "now2026": 10.5,
+   "now2024": 8.6,
+   "census": 12.8,
+   "censusMargin": 3.2
+  },
+  {
+   "state": "DC",
+   "before2026": 25.8,
+   "now2026": 25.1,
+   "now2024": 18.3,
+   "census": 20.3,
+   "censusMargin": 3.7
+  },
+  {
+   "state": "DE",
+   "before2026": 21.7,
+   "now2026": 13.5,
+   "now2024": 9.4,
+   "census": 8.7,
+   "censusMargin": 2.6
+  },
+  {
+   "state": "FL",
+   "before2026": 24.5,
+   "now2026": 20.3,
+   "now2024": 15.9,
+   "census": 18.4,
+   "censusMargin": 1.8
+  },
+  {
+   "state": "GA",
+   "before2026": 17.1,
+   "now2026": 21.2,
+   "now2024": 17.0,
+   "census": 15.1,
+   "censusMargin": 2.2
+  },
+  {
+   "state": "HI",
+   "before2026": 6.9,
+   "now2026": 6.9,
+   "now2024": 6.0,
+   "census": 13.0,
+   "censusMargin": 2.6
+  },
+  {
+   "state": "IA",
+   "before2026": 5.2,
+   "now2026": 5.9,
+   "now2024": 4.5,
+   "census": 8.2,
+   "censusMargin": 1.9
+  },
+  {
+   "state": "ID",
+   "before2026": 8.3,
+   "now2026": 9.0,
+   "now2024": 7.5,
+   "census": 6.5,
+   "censusMargin": 1.3
+  },
+  {
+   "state": "IL",
+   "before2026": 13.2,
+   "now2026": 11.3,
+   "now2024": 9.5,
+   "census": 12.4,
+   "censusMargin": 1.6
+  },
+  {
+   "state": "IN",
+   "before2026": 8.8,
+   "now2026": 11.2,
+   "now2024": 10.1,
+   "census": 10.6,
+   "censusMargin": 2.2
+  },
+  {
+   "state": "KS",
+   "before2026": 10.1,
+   "now2026": 8.6,
+   "now2024": 7.7,
+   "census": 9.7,
+   "censusMargin": 2.5
+  },
+  {
+   "state": "KY",
+   "before2026": 12.5,
+   "now2026": 11.2,
+   "now2024": 10.2,
+   "census": 13.3,
+   "censusMargin": 2.9
+  },
+  {
+   "state": "LA",
+   "before2026": 11.6,
+   "now2026": 11.5,
+   "now2024": 10.1,
+   "census": 20.7,
+   "censusMargin": 3.0
+  },
+  {
+   "state": "MA",
+   "before2026": 21.6,
+   "now2026": 13.1,
+   "now2024": 10.2,
+   "census": 12.8,
+   "censusMargin": 2.0
+  },
+  {
+   "state": "MD",
+   "before2026": 17.0,
+   "now2026": 11.6,
+   "now2024": 10.1,
+   "census": 10.7,
+   "censusMargin": 2.5
+  },
+  {
+   "state": "ME",
+   "before2026": 7.5,
+   "now2026": 4.8,
+   "now2024": 3.9,
+   "census": 6.5,
+   "censusMargin": 2.3
+  },
+  {
+   "state": "MI",
+   "before2026": 10.4,
+   "now2026": 6.2,
+   "now2024": 5.1,
+   "census": 10.3,
+   "censusMargin": 1.9
+  },
+  {
+   "state": "MN",
+   "before2026": 3.9,
+   "now2026": 5.7,
+   "now2024": 5.1,
+   "census": 6.9,
+   "censusMargin": 1.9
+  },
+  {
+   "state": "MO",
+   "before2026": 15.0,
+   "now2026": 11.1,
+   "now2024": 9.7,
+   "census": 9.7,
+   "censusMargin": 2.3
+  },
+  {
+   "state": "MS",
+   "before2026": 13.7,
+   "now2026": 11.5,
+   "now2024": 9.6,
+   "census": 19.1,
+   "censusMargin": 2.6
+  },
+  {
+   "state": "MT",
+   "before2026": 4.3,
+   "now2026": 7.5,
+   "now2024": 6.1,
+   "census": 9.3,
+   "censusMargin": 2.3
+  },
+  {
+   "state": "NC",
+   "before2026": 13.6,
+   "now2026": 13.7,
+   "now2024": 10.0,
+   "census": 14.4,
+   "censusMargin": 2.2
+  },
+  {
+   "state": "ND",
+   "before2026": 7.7,
+   "now2026": 9.1,
+   "now2024": 9.0,
+   "census": 10.3,
+   "censusMargin": 2.1
+  },
+  {
+   "state": "NE",
+   "before2026": 5.4,
+   "now2026": 6.1,
+   "now2024": 5.1,
+   "census": 7.1,
+   "censusMargin": 1.9
+  },
+  {
+   "state": "NH",
+   "before2026": 9.0,
+   "now2026": 11.0,
+   "now2024": 9.7,
+   "census": 7.5,
+   "censusMargin": 2.4
+  },
+  {
+   "state": "NJ",
+   "before2026": 9.8,
+   "now2026": 11.2,
+   "now2024": 9.8,
+   "census": 13.3,
+   "censusMargin": 1.9
+  },
+  {
+   "state": "NM",
+   "before2026": 14.1,
+   "now2026": 7.6,
+   "now2024": 6.3,
+   "census": 10.9,
+   "censusMargin": 2.1
+  },
+  {
+   "state": "NV",
+   "before2026": 15.4,
+   "now2026": 14.6,
+   "now2024": 10.1,
+   "census": 15.0,
+   "censusMargin": 2.5
+  },
+  {
+   "state": "NY",
+   "before2026": 17.3,
+   "now2026": 12.2,
+   "now2024": 10.1,
+   "census": 16.2,
+   "censusMargin": 1.9
+  },
+  {
+   "state": "OH",
+   "before2026": 9.3,
+   "now2026": 9.0,
+   "now2024": 7.5,
+   "census": 12.3,
+   "censusMargin": 2.1
+  },
+  {
+   "state": "OK",
+   "before2026": 15.4,
+   "now2026": 9.8,
+   "now2024": 8.3,
+   "census": 9.9,
+   "censusMargin": 2.0
+  },
+  {
+   "state": "OR",
+   "before2026": 13.9,
+   "now2026": 11.1,
+   "now2024": 10.0,
+   "census": 11.0,
+   "censusMargin": 2.4
+  },
+  {
+   "state": "PA",
+   "before2026": 12.5,
+   "now2026": 7.9,
+   "now2024": 6.2,
+   "census": 11.1,
+   "censusMargin": 2.0
+  },
+  {
+   "state": "RI",
+   "before2026": 15.7,
+   "now2026": 8.9,
+   "now2024": 5.5,
+   "census": 8.4,
+   "censusMargin": 2.3
+  },
+  {
+   "state": "SC",
+   "before2026": 11.1,
+   "now2026": 13.6,
+   "now2024": 11.3,
+   "census": 11.1,
+   "censusMargin": 2.1
+  },
+  {
+   "state": "SD",
+   "before2026": 5.1,
+   "now2026": 12.2,
+   "now2024": 10.4,
+   "census": 7.8,
+   "censusMargin": 2.2
+  },
+  {
+   "state": "TN",
+   "before2026": 19.2,
+   "now2026": 14.4,
+   "now2024": 11.6,
+   "census": 10.0,
+   "censusMargin": 1.7
+  },
+  {
+   "state": "TX",
+   "before2026": 15.1,
+   "now2026": 17.5,
+   "now2024": 14.5,
+   "census": 16.1,
+   "censusMargin": 1.3
+  },
+  {
+   "state": "UT",
+   "before2026": 6.9,
+   "now2026": 10.0,
+   "now2024": 7.9,
+   "census": 7.3,
+   "censusMargin": 1.6
+  },
+  {
+   "state": "VA",
+   "before2026": 15.7,
+   "now2026": 13.0,
+   "now2024": 10.5,
+   "census": 12.1,
+   "censusMargin": 2.4
+  },
+  {
+   "state": "VT",
+   "before2026": 12.6,
+   "now2026": 6.7,
+   "now2024": 5.8,
+   "census": 8.3,
+   "censusMargin": 2.5
+  },
+  {
+   "state": "WA",
+   "before2026": 13.8,
+   "now2026": 10.6,
+   "now2024": 8.8,
+   "census": 9.3,
+   "censusMargin": 1.9
+  },
+  {
+   "state": "WI",
+   "before2026": 6.5,
+   "now2026": 7.9,
+   "now2024": 6.6,
+   "census": 7.3,
+   "censusMargin": 1.7
+  },
+  {
+   "state": "WV",
+   "before2026": 16.6,
+   "now2026": 9.4,
+   "now2024": 7.8,
+   "census": 11.3,
+   "censusMargin": 2.4
+  },
+  {
+   "state": "WY",
+   "before2026": 6.8,
+   "now2026": 7.5,
+   "now2024": 6.8,
+   "census": 6.5,
+   "censusMargin": 1.4
+  }
+ ]
+}

@@ -6,7 +6,7 @@
 // changing the reform when moved. A card or control that is added, removed,
 // moved or broken fails here until the page matches.
 import { beforeEach, describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import AboutPage from '@/app/about/page';
 import { SINGLE_SELECT_CATEGORIES } from '@/components/ReformOptionsSelector';
 import { buildReformDict } from '@/lib/reforms';
@@ -362,4 +362,25 @@ describe('Methodology page', () => {
     expect(usable(picks(grocery[0].grocery_credit_options)[0], grocery[0], year))
       .toBe(true);
   });
+});
+
+it('shows every state beside the Census Bureau, before and after the update', () => {
+  render(<AboutPage />);
+  const table = screen.getByRole('table', { hidden: true, name: /Supplemental Poverty Measure/ });
+  const rows = within(table).getAllByRole('row', { hidden: true }).slice(1);
+  expect(rows).toHaveLength(51);
+  const newYork = rows.find((row) => row.textContent?.startsWith('New York'));
+  expect(newYork).toHaveTextContent('New York10.116.2 ±1.912.217.3');
+});
+
+it('lists the main results before and after the January 2027 update, newest entry first', () => {
+  const { container } = render(<AboutPage />);
+  const table = screen.getByRole('table', { name: /before and after the January 4, 2027 update/ });
+  const rows = within(table).getAllByRole('row').map((row) => row.textContent);
+  expect(rows).toHaveLength(9);
+  expect(rows).toContain('Child poverty, 202412.4%10.5%');
+  const text = container.textContent!;
+  const at = ['January 4, 2027):', 'mid-December 2026):', 'August 2026):'].map((s) => text.indexOf(s));
+  expect(at.every((i) => i > 0)).toBe(true);
+  expect(at).toEqual([...at].sort((a, b) => a - b));
 });

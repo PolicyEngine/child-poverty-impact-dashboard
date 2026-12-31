@@ -163,21 +163,37 @@ interface StatusResponse<T> {
 }
 
 const POLL_INTERVAL_MS = 10000;
+/** Status checks that may fail in a row before the page gives up: about five
+ *  minutes for a statewide report, which can take hundreds of checks, and one
+ *  minute for a household, which usually takes less than that. */
+const MAX_FAILED_CHECKS = { economy: 30, household: 6 };
+
+/** A reply from the backend with an error status. */
+class ModalResponseError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 
 async function fetchJson<T>(url: string, init: RequestInit): Promise<T> {
   const response = await fetch(url, init);
   if (!response.ok) {
+    const text = await response.text();
     let detail: unknown;
     try {
-      detail = await response.json();
+      detail = JSON.parse(text);
     } catch {
-      detail = await response.text();
+      detail = text;
     }
     const message =
       typeof detail === 'object' && detail && 'detail' in detail
         ? (detail as { detail: unknown }).detail
         : detail;
-    throw new Error(
+    throw new ModalResponseError(
+      response.status,
       `Modal endpoint ${response.status}: ${
         typeof message === 'string' ? message : JSON.stringify(message)
       }`,
@@ -203,12 +219,29 @@ async function spawnAndPoll<T>(
     },
   );
 
+  let failedChecks = 0;
   while (true) {
     if (signal?.aborted) throw new Error('Aborted');
-    const status = await fetchJson<StatusResponse<T>>(
-      `${base}/${route}/status/${encodeURIComponent(job_id)}`,
-      { method: 'GET', signal },
-    );
+    let status: StatusResponse<T>;
+    try {
+      status = await fetchJson<StatusResponse<T>>(
+        `${base}/${route}/status/${encodeURIComponent(job_id)}`,
+        { method: 'GET', signal },
+      );
+      failedChecks = 0;
+    } catch (error) {
+      // The backend's own refusals, such as an expired result, are final. A
+      // dropped connection, a server error or a rate limit may pass.
+      const final =
+        error instanceof ModalResponseError &&
+        error.status < 500 &&
+        ![408, 429].includes(error.status);
+      failedChecks += 1;
+      if (signal?.aborted || final || failedChecks >= MAX_FAILED_CHECKS[route]) {
+        throw error;
+      }
+      status = { status: 'computing' };
+    }
     if (status.status === 'ok') {
       if (!status.result) {
         throw new Error(`Modal ${route} ok but no result attached.`);

@@ -34,6 +34,12 @@ REQUEST = {
     "reform": {FLAT: 2000},
     "dependent_exemption_reform": None,
 }
+UNREACHABLE = [
+    "ConnectionError",
+    "ServiceError",
+    "InternalError",
+    "ResourceExhaustedError",
+]
 OTHER_TEXT = ["abc", "12 apples", "1,200", "nan", ""]
 
 
@@ -44,10 +50,15 @@ def backend(monkeypatch):
     for name in ("function", "local_entrypoint"):
         getattr(modal.App.return_value, name).side_effect = lambda *a, **k: lambda f: f
     modal.asgi_app.side_effect = lambda *a, **k: lambda f: f
-    modal.exception.OutputExpiredError = type("OutputExpiredError", (Exception,), {})
+    for name in ("OutputExpiredError", *UNREACHABLE):
+        setattr(modal.exception, name, type(name, (Exception,), {}))
     fake = ModuleType("modal")
     fake.__getattr__ = lambda name: getattr(modal, name)
     monkeypatch.setitem(sys.modules, "modal", fake)
+    dropped = ModuleType("grpclib.exceptions")
+    dropped.StreamTerminatedError = type("StreamTerminatedError", (Exception,), {})
+    monkeypatch.setitem(sys.modules, "grpclib", ModuleType("grpclib"))
+    monkeypatch.setitem(sys.modules, "grpclib.exceptions", dropped)
     spec = importlib.util.spec_from_file_location("cpid_endpoint_under_test", ENDPOINT)
     endpoint = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(endpoint)
@@ -276,6 +287,25 @@ def test_the_status_of_a_job(backend, route):
         "status": "error",
         "message": "a detail of the calculation",
     }
+
+
+@pytest.mark.parametrize("route", ["household", "economy"])
+@pytest.mark.parametrize("name", [*UNREACHABLE, "StreamTerminatedError"])
+def test_a_check_that_does_not_reach_modal_is_not_the_end(backend, route, name):
+    # The page asks again after a 503, and stops after an "error" status.
+    client = backend.client
+    [error] = [e for e in backend.endpoint._UNREACHABLE if e.__name__ == name]
+    job = backend.modal.FunctionCall.from_id
+    for call in (job, job.return_value.get):
+        call.side_effect = error("Deadline exceeded")
+        reply = client.get(f"/{route}/status/job")
+        assert reply.status_code == 503
+        assert reply.json() == {"detail": "Couldn't check the report. Try again."}
+        call.side_effect = None
+
+    # A report that failed is still final.
+    job.return_value.get.side_effect = ValueError("a detail of the calculation")
+    assert client.get(f"/{route}/status/job").json()["status"] == "error"
 
 
 @pytest.mark.parametrize("missing", ["year", "state"])

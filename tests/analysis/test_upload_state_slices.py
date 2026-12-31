@@ -179,6 +179,15 @@ def test_a_release_tag_can_name_the_source():
     })
 
 
+def test_the_path_decides_when_it_names_a_build():
+    with pytest.raises(RuntimeError, match="does not name the file"):
+        uploader.check_tag_names_source("15dab735d-1219", {
+            "revision": "populace-us-2024-buildo-acs-local-15dab735d-20261219T042828Z",
+            "file_path": "releases/us/populace-us-2024-buildo-acs-local-15dab735d-"
+                         "20261218T153440Z/microcosm_us_2024_acs_local.h5",
+        })
+
+
 def test_a_complete_folder_is_never_added_to(fake):
     uploader.upload("1", TAG)
     del fake.volume[f"/{TAG}/AK.h5"]

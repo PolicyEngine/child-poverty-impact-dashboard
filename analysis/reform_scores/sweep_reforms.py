@@ -10,13 +10,14 @@ caught.
 
 Intended flow on a version bump:
     1. Bump the policyengine-us pin and redeploy the Modal endpoint.
-    2. `python analysis/reform_scores/sweep_reforms.py --label <new-version>`
-       (auto-reads the pinned version if --label omitted).
+    2. `python analysis/reform_scores/sweep_reforms.py`
+       (labels the snapshot by the live endpoint's build, which names the model
+       version and the data release; --label adds a word to it).
     3. Review SWEEP.md — anything under "Cost changes vs <prev>" is a reform whose
        cost shifted with the bump.
 
 Snapshots live in `sweep/<label>.json` (committed); raw results cache under
-`sweep/cache/` (git-ignored). Each dashboard economy run is ~8-15 min, so the
+`sweep/cache/` (git-ignored). Each dashboard economy run takes minutes to over an hour, so the
 full sweep is a long batch — run it in the background / via the reform-sweep
 workflow, not inline.
 
@@ -39,6 +40,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 from score_reforms import (  # noqa: E402
     DEFAULT_MODAL_URL,
+    build_folder,
+    dashboard_build,
     run_dashboard,
     summarize_dashboard,
 )
@@ -57,17 +60,6 @@ def pinned_version() -> str:
     txt = (REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8")
     m = re.search(r"policyengine-us==([0-9][0-9.]*)", txt)
     return m.group(1) if m else "unknown"
-
-
-def deployed_version(modal_url: str) -> str | None:
-    """The policyengine-us version the live Modal endpoint actually runs — what
-    the dashboard computes with. None if the deploy predates the /healthz field."""
-    try:
-        import requests
-
-        return requests.get(f"{modal_url}/healthz", timeout=20).json().get("policyengine_us")
-    except Exception:  # noqa: BLE001
-        return None
 
 
 def manifest_scenarios() -> list[dict]:
@@ -184,7 +176,7 @@ def write_report(label: str, rows: list[dict], baseline_label: str | None, basel
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--label", default=None, help="version label (default: pinned policyengine-us)")
+    ap.add_argument("--label", default=None, help="a word added to the build in the snapshot's name")
     ap.add_argument("--baseline", default=None, help="snapshot label to diff against (default: latest other)")
     ap.add_argument("--only", help="comma-separated reform ids (state:option)")
     ap.add_argument("--limit", type=int, help="score only the first N options (smoke test)")
@@ -194,19 +186,17 @@ def main():
     args = ap.parse_args()
 
     pin = pinned_version()
-    deployed = deployed_version(args.modal_url)
-    # Label by what the endpoint ACTUALLY runs (that's what was scored), not the
-    # repo pin — they differ until the endpoint is redeployed.
-    label = args.label or deployed or pin
+    # Label by the build the endpoint ACTUALLY runs (that's what was scored), not the
+    # repo pin. A build names the data release too: two releases can share a model
+    # version, and their results must not share a cache or a snapshot, so a --label is
+    # added to the build and never replaces it.
+    build, deployed = dashboard_build(args.modal_url)
+    label = f"{build}_{build_folder(args.label)}" if args.label else build
     banner = None
-    if deployed and deployed != pin:
-        banner = (f"⚠️ Deployed Modal runs policyengine-us **{deployed}**, but the repo pins "
+    if deployed != pin:
+        banner = (f"⚠️ Deployed Modal runs policyengine-us **{deployed or 'unknown'}**, but the repo pins "
                   f"**{pin}** — redeploy the endpoint to score the pinned version.")
-        print(f"WARNING: deployed Modal {deployed} != pinned {pin}; labeling snapshot '{label}'.", flush=True)
-    elif not deployed:
-        banner = (f"⚠️ Deployed Modal version unknown (its /healthz predates the version field) — "
-                  f"labeled '{label}'; redeploy so future sweeps self-label.")
-        print(f"NOTE: deployed Modal version unknown; labeling '{label}'.", flush=True)
+        print(f"WARNING: deployed Modal {deployed or 'version unknown'} != pinned {pin}; labeling snapshot '{label}'.", flush=True)
     scenarios = manifest_scenarios()
     if args.only:
         wanted = set(args.only.split(","))

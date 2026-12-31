@@ -12,6 +12,10 @@ from __future__ import annotations
 
 import ast
 from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
 
 ENDPOINT = Path(__file__).resolve().parents[2] / "scripts" / "modal_cpid_endpoint.py"
 
@@ -63,3 +67,37 @@ def test_compute_economy_reads_only_cached_baseline_totals():
         f"compute_economy reads {missing} from the baseline, but BASELINE_TOTALS "
         "doesn't cache them; add them there and bump CPID_BUILD_REV"
     )
+
+
+def _warm_baseline(root: str, commit):
+    """warm_baseline and its cache code, without the Modal app around them."""
+    tree = _module()
+    names = {"warm_baseline", "_baseline_for", "_baseline_path"}
+    tree.body = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in names]
+    assert {n.name for n in tree.body} == names
+    for node in tree.body:
+        node.decorator_list = []
+    ns = {
+        "BASELINE_ROOT": root,
+        "baseline_volume": SimpleNamespace(reload=lambda: None, commit=commit),
+        "_state_slice_path": lambda state: "",
+        "_load_slice": lambda path: None,
+        "_compute_baseline": lambda *a: {"hh_id": np.arange(3)},
+    }
+    exec(compile(tree, str(ENDPOINT), "exec"), ns)  # noqa: S102 - only the local helpers
+    return ns["warm_baseline"]
+
+
+def test_a_warm_up_reports_what_it_saved_and_what_it_found(tmp_path):
+    warm = _warm_baseline(str(tmp_path), lambda: None)
+    assert warm("WY", 2026)["status"] == "baseline computed and cached"
+    assert warm("WY", 2026)["status"] == "baseline loaded from cache"
+
+
+def test_a_warm_up_that_could_not_save_counts_as_failed(tmp_path):
+    # A report can do without the cache; warm_baselines counts exceptions as failures.
+    def no_room():
+        raise OSError("no room")
+
+    with pytest.raises(RuntimeError, match="WY 2026: .*no room"):
+        _warm_baseline(str(tmp_path), no_room)("WY", 2026)

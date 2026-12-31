@@ -21,7 +21,7 @@ Pipeline:
    poll, extract child/overall poverty, cost, Gini.
 3. Compare the dashboard's relative child-poverty reduction to the prior band
    (priors.yaml) + direction-aware sanity -> PASS / PASS-WITH-NOTES / INVESTIGATE.
-4. Emit REPORT.md + results.json; cache raw results under results_dashboard/.
+4. Emit REPORT.md + results.json; cache raw results under results_dashboard/<build>/.
 
 The dashboard is per-state, so a federal reform is evaluated in a representative
 state and compared to the (national) prior's RELATIVE reduction directionally —
@@ -38,6 +38,7 @@ import argparse
 import http.client
 import json
 import os
+import re
 import threading
 import time
 import urllib.error
@@ -64,6 +65,7 @@ SCENARIOS_PATH = HERE / "score-scenarios.json"
 PRIORS_PATH = HERE / "priors.yaml"
 DASH_DIR = HERE / "results_dashboard"
 API_DIR = HERE / "results_api"
+LAST_BUILD_FILE = "last_build.txt"  # in DASH_DIR
 
 DEFAULT_MODAL_URL = os.environ.get(
     "NEXT_PUBLIC_MODAL_CPID_URL", "https://policyengine--cpid-backend-web.modal.run"
@@ -77,9 +79,69 @@ WRONG_DIR_POV_SLACK = 5e-4
 
 POLL_INTERVAL_S = 30
 MAX_POLLS = 80  # 40 min ceiling
+# The dashboard gives a report up to three hours, and California's need it most.
+DASHBOARD_MAX_POLLS = 370  # just over 3 hours
+MAX_FAILED_POLLS = 10  # in a row, about 5 minutes; the report keeps running meanwhile
 
 
 # ---------------------------------------------------------------- dashboard (Modal)
+def _ask_dashboard(url: str) -> dict:
+    """One answer from the dashboard. Raises RuntimeError when asking again can't help,
+    and ConnectionError when it can (a dropped connection, a 5xx, a page that isn't JSON)."""
+    try:
+        answer = requests.get(url, timeout=120)
+    except requests.RequestException as e:
+        raise ConnectionError(f"{type(e).__name__}: {e}") from e
+    code = answer.status_code
+    if 400 <= code < 500 and code not in (408, 429):
+        raise RuntimeError(f"dashboard answered HTTP {code}")
+    if code >= 400:
+        raise ConnectionError(f"HTTP {code}")
+    try:
+        body = answer.json()
+    except ValueError as e:
+        raise ConnectionError("the answer was not JSON") from e
+    if not isinstance(body, dict):
+        raise ConnectionError("the answer was not a JSON object")
+    return body
+
+
+def dashboard_build(modal_url: str) -> tuple[str, str | None]:
+    """The live endpoint's CPID_BUILD_REV, as a folder name, and its policyengine-us
+    version. The build names the model version and the data release behind every result.
+    Saved results are kept per build, so one release's scores are never read back as
+    another's; without a build nothing is scored."""
+    for attempt in range(1, MAX_FAILED_POLLS + 1):
+        try:
+            health = _ask_dashboard(f"{modal_url}/healthz")
+            break
+        except ConnectionError as e:
+            if attempt == MAX_FAILED_POLLS:
+                raise RuntimeError(f"{modal_url}/healthz failed {attempt} times, last: {e}") from e
+            time.sleep(POLL_INTERVAL_S)
+    if not health.get("build_rev"):
+        raise RuntimeError(f"{modal_url}/healthz names no build")
+    return build_folder(health["build_rev"]), health.get("policyengine_us")
+
+
+def build_folder(build: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._+-]", "_", build)
+
+
+def last_scored_build() -> str | None:
+    """The build scored last, for --offline, which can't ask the endpoint."""
+    path = DASH_DIR / LAST_BUILD_FILE
+    return path.read_text(encoding="utf-8").strip() if path.exists() else None
+
+
+def _poll_dashboard(url: str) -> dict:
+    """One status answer. An answer without a known status is asked for again."""
+    body = _ask_dashboard(url)
+    if body.get("status") not in ("ok", "error", "computing"):
+        raise ConnectionError("the answer named no known status")
+    return body
+
+
 def run_dashboard(modal_url: str, scenario: dict) -> dict:
     """Run the reform through the dashboard's Modal economy endpoint."""
     body = {
@@ -94,15 +156,24 @@ def run_dashboard(modal_url: str, scenario: dict) -> dict:
     start = requests.post(f"{modal_url}/economy/start", json=body, timeout=60)
     start.raise_for_status()
     job_id = start.json()["job_id"]
-    for _ in range(MAX_POLLS):
-        st = requests.get(f"{modal_url}/economy/status/{job_id}", timeout=120).json()
+    failed = 0
+    for _ in range(DASHBOARD_MAX_POLLS):
+        try:
+            st = _poll_dashboard(f"{modal_url}/economy/status/{job_id}")
+            failed = 0
+        except ConnectionError as e:
+            failed += 1
+            if failed >= MAX_FAILED_POLLS:
+                raise RuntimeError(f"{failed} status checks failed in a row, last: {e}") from e
+            time.sleep(POLL_INTERVAL_S)
+            continue
         status = st.get("status")
         if status == "ok":
             return st["result"]
         if status == "error":
             raise RuntimeError(st.get("message", "dashboard economy job failed"))
         time.sleep(POLL_INTERVAL_S)
-    raise TimeoutError(f"dashboard job did not finish within {MAX_POLLS * POLL_INTERVAL_S}s")
+    raise TimeoutError(f"dashboard job did not finish within {DASHBOARD_MAX_POLLS * POLL_INTERVAL_S}s")
 
 
 def summarize_dashboard(raw: dict) -> dict:
@@ -188,7 +259,7 @@ class PublicApiReference:
 
     The settings are read, and the token requested, when the first scenario needs the
     Public API, so a run answered entirely from cache sends nothing. The token is then
-    reused for every request (tokens last 24 hours; a run lasts at most 90 minutes).
+    reused for every request (tokens last 24 hours; a run lasts under six hours).
 
     After a missing setting, a failed token request or a 401 from the Public API, no
     new token is requested, and every scenario that reaches the Public API afterwards
@@ -272,7 +343,7 @@ def _cached(path: Path, runner, scenario, refresh, offline):
         raw = runner(scenario)
     except Exception as e:  # noqa: BLE001
         return None, f"{type(e).__name__}: {e}"
-    path.parent.mkdir(exist_ok=True)
+    path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(raw, indent=2), encoding="utf-8")
     return raw, None
 
@@ -280,7 +351,7 @@ def _cached(path: Path, runner, scenario, refresh, offline):
 def score_one(scenario, args, public_api: PublicApiReference | None = None) -> dict:
     sid = scenario["id"]
     t0 = time.time()
-    raw, err = _cached(DASH_DIR / f"{sid}.json", lambda s: run_dashboard(args.modal_url, s), scenario, args.refresh, args.offline)
+    raw, err = _cached(DASH_DIR / args.build / f"{sid}.json", lambda s: run_dashboard(args.modal_url, s), scenario, args.refresh, args.offline)
     out = {"id": sid, "seconds": round(time.time() - t0)}
     if err:
         out["error"] = err
@@ -455,6 +526,8 @@ def main():
     ap.add_argument("--modal-url", default=DEFAULT_MODAL_URL)
     ap.add_argument("--concurrency", type=int, default=4)
     args = ap.parse_args()
+    # Offline, the build scored last; "none" finds no saved result, so each row says so.
+    args.build = (last_scored_build() or "none") if args.offline else dashboard_build(args.modal_url)[0]
 
     scenarios = json.loads(SCENARIOS_PATH.read_text(encoding="utf-8"))["scenarios"]
     if args.only:
@@ -469,6 +542,8 @@ def main():
           f"({'+API ' if args.with_api else ''}{args.concurrency}x)…", flush=True)
     with ThreadPoolExecutor(max_workers=args.concurrency) as ex:
         results = list(ex.map(lambda s: score_one(s, args, public_api), scenarios))
+    if not args.offline and any("error" not in r for r in results):
+        (DASH_DIR / LAST_BUILD_FILE).write_text(args.build, encoding="utf-8")
     by_id = {r["id"]: r for r in results}
 
     rows = []

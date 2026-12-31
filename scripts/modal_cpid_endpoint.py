@@ -33,7 +33,32 @@ Test locally with::
 
 from __future__ import annotations
 
+import sys
+
 import modal
+
+# One variable can need dozens of others, each a few calls deep, and some
+# totals count an error as no change. Python's own limit is 1,000. jedi, which
+# core installs, raised it to 3,000 until 0.20.1. policyengine-us has done so
+# itself since its PR #12446 (December 2026), after the version pinned below.
+RECURSION_LIMIT = 3000
+sys.setrecursionlimit(max(sys.getrecursionlimit(), RECURSION_LIMIT))
+
+# Modal's client passes this one on when its server drops a connection.
+try:
+    from grpclib.exceptions import StreamTerminatedError
+except ImportError:
+    StreamTerminatedError = modal.exception.ConnectionError
+
+# What Modal raises when a request to it doesn't get through. These say
+# nothing about a job, which may still be running.
+_UNREACHABLE = (
+    modal.exception.ConnectionError,
+    modal.exception.ServiceError,
+    modal.exception.InternalError,
+    modal.exception.ResourceExhaustedError,
+    StreamTerminatedError,
+)
 
 app = modal.App("cpid-backend")
 
@@ -55,7 +80,10 @@ image = (
         "policyengine-core==3.49.19",
         "spm-calculator==1.1.0",
         "numpy>=1.24.0",
-        "pandas>=2.0.0",
+        # The versions that write the slices (slice-microcosm.yml). Another
+        # pandas can read some text in the same file differently.
+        "pandas==3.1.2",
+        "tables==3.11.1",
         "huggingface_hub",
         "fastapi",
         "pydantic>=2",
@@ -65,25 +93,37 @@ image = (
     )
     # Cache-bust marker, and part of every results-cache and baseline-cache
     # key: bump it whenever the pins, the dataset or the compute code change.
-    .env({"CPID_BUILD_REV": "2026-12-17b-pe-us-2.147.3+766b7c7"})
+    .env({"CPID_BUILD_REV": "2026-12-30-pe-us-2.147.3+15dab735d-1219"})
     .add_local_python_source("number_inputs")
 )
 
-# Dataset: Build O of Microcosm's ACS-local arm (the dense local-area
-# artifact, released 2026-10-17): 1,586,908 households on a hybrid spine
-# (ASEC PUF + ACS 2024 1-yr), calibrated to 4,765 targets (IRS SOI by
-# state including the federal EITC and CTC, USDA FY2024 SNAP, Medicaid
-# enrollment, and state and congressional-district populations). Adopted
-# 2026-12 after the dataset-move comparison (state child SPM, child counts,
-# federal and state EITC checks, real-report timing). Pre-sliced into 51
-# per-state files on the cpid-populace-slices Volume
-# (scripts/build_populace_state_slices.py after a release bump). Slices are
+# Dataset: the 19 December 2026 county build of Microcosm's ACS-local arm
+# (the dense local-area artifact), the rebuild that adds microcosm#1531's
+# Census age targets by state. Calibrated to 17,878 targets on the county
+# row mapping (consumer_export.json). Adopted once it met the dashboard's
+# three bars: it passes Microcosm's release checks (27 of 27), every
+# state's under-18 count is within 2% of Census Vintage 2025 for July 2024,
+# and the median state's Kish effective sample is at least 331 (measured
+# 2026-12-23). The 18 December district build shares the hash 15dab735d,
+# so the slice folder carries the build date too. Pre-sliced into 51
+# per-state files on the cpid-populace-slices Volume (after a release bump,
+# run slice-microcosm.yml, then scripts/upload_state_slices.py). Slices are
 # exact partitions — no unit straddles a state boundary.
 MICROCOSM_REPO = "policyengine/populace-us"
-MICROCOSM_FILE = "populace_us_2024_acs_local.h5"
-MICROCOSM_RELEASE = "populace-us-2024-buildo-acs-local-766b7c7-20261017T030317Z"
-# Short tag used for the slice directory on the Volume.
-MICROCOSM_REVISION = "766b7c7"
+MICROCOSM_RELEASE = "populace-us-2024-buildo-acs-local-15dab735d-20261219T042828Z"
+# Since November 2026 the dataset keeps each build in its own folder
+# (listed in releases.json) rather than under a tag, so the file is
+# addressed by its path at the commit that published it.
+MICROCOSM_FILE = (
+    f"releases/microcosm-us-2024-local/{MICROCOSM_RELEASE}/"
+    "microcosm_us_2024_acs_local.h5"
+)
+MICROCOSM_HF_REVISION = "5d986da457223e7546cdee72e6d53ebf2aba4167"
+# Short hash of the build, for labels.
+MICROCOSM_REVISION = "15dab735d"
+# Slice directory on the Volume: /slices/{SLICE_TAG}/{ST}.h5. Set it
+# explicitly; never derive it from the hash, which two builds can share.
+SLICE_TAG = "15dab735d-1219"
 
 slices_volume = modal.Volume.from_name(
     "cpid-populace-slices", create_if_missing=True
@@ -391,13 +431,12 @@ def _progress_put(stage: str) -> None:
 def _state_slice_path(state: str) -> str:
     import os
 
-    path = f"/slices/{MICROCOSM_REVISION[:8]}/{state}.h5"
+    path = f"/slices/{SLICE_TAG}/{state}.h5"
     if not os.path.exists(path):
         raise RuntimeError(
-            f"No Microcosm slice for {state} at revision "
-            f"{MICROCOSM_REVISION[:8]} — run "
-            "`modal run scripts/build_populace_state_slices.py` after a "
-            "revision bump."
+            f"No Microcosm slice for {state} in /slices/{SLICE_TAG}. After a "
+            "release bump, run the slice-microcosm.yml workflow, then "
+            "scripts/upload_state_slices.py."
         )
     return path
 
@@ -406,8 +445,9 @@ def _load_slice(path: str):
     """Return a factory for the slice's dataset.
 
     policyengine-us 2.30.2 and later read parent_1_id/parent_2_id as inputs
-    and reject the blanks the Build O slices store. Blanks are filled with 0,
-    the variable's default and documented "unknown" value, in memory only:
+    and reject the blanks the October 2026 (766b7c7) slices store. Blanks are
+    filled with 0, the variable's default and documented "unknown" value, in
+    memory only (a slice with no blanks loads unchanged):
     the file on the Volume is never written. The dataset-move sweeps and timing
     runs used the same fill. Each call returns a fresh dataset over copies
     of the tables, so no simulation shares frames with another."""
@@ -1306,12 +1346,15 @@ def _top_household_share(
 
 @app.function(
     image=image,
-    # 60 minutes: a cold California package report (baseline not yet cached,
-    # two stacked provisions) took 22 minutes on policyengine-us 2.147.3 in
-    # the December 2026 timing, and Modal's speed varies by about a third
-    # between runs.
-    timeout=3600,
-    memory=16384,
+    # Three hours and 24 GB. On the December 2026 file, California's largest
+    # report (four credits, a child allowance and a dependent exemption, no
+    # stored baseline) took 76 minutes on a 16 GB GitHub runner that had to
+    # swap, and California reports peaked at about 22.6 GiB. It hasn't been
+    # timed on Modal, where PR #148 measured 27 minutes for a cold two-credit
+    # California report on October's file. The other eight states tested took
+    # 2 to 16 minutes.
+    timeout=10800,
+    memory=24576,
     cpu=2.0,
     volumes={"/slices": slices_volume, BASELINE_ROOT: baseline_volume},
     secrets=_optional_supabase_secrets(),
@@ -1351,7 +1394,7 @@ def compute_economy(payload: dict) -> dict:
     reform = Reform.from_dict(reform_dict) if reform_dict else None
     _log(
         f"reform loaded (params={len(reform_dict) if reform_dict else 0}) "
-        f"on slice {state}@{MICROCOSM_REVISION[:8]}"
+        f"on slice {SLICE_TAG}/{state}"
     )
 
     # Current law comes from the baseline cache (computed on a miss), so the
@@ -2025,7 +2068,7 @@ STATE_CODES = (
 @app.function(
     image=image,
     timeout=3600,
-    memory=16384,
+    memory=24576,
     cpu=2.0,
     volumes={"/slices": slices_volume, BASELINE_ROOT: baseline_volume},
 )
@@ -2038,6 +2081,9 @@ def warm_baseline(state: str, year: int) -> dict:
     bl = _baseline_for(
         state, year, _load_slice(_state_slice_path(state)), log=lines.append
     )
+    if "cache write failed" in lines[-1]:
+        # A report can do without the cache; a warm-up that saved nothing failed.
+        raise RuntimeError(f"{state} {year}: {lines[-1]}")
     return {
         "state": state,
         "year": year,
@@ -2049,15 +2095,17 @@ def warm_baseline(state: str, year: int) -> dict:
 
 @app.local_entrypoint()
 def warm_baselines(years: str = "2026", states: str = ""):
-    """Fill the baseline cache after a deploy that bumps CPID_BUILD_REV, so
+    """Fill the baseline cache for a deploy that bumps CPID_BUILD_REV, so
     the first report in each state doesn't pay for the baseline:
 
         modal run scripts/modal_cpid_endpoint.py::warm_baselines
         modal run scripts/modal_cpid_endpoint.py::warm_baselines \
             --years 2024,2025,2026,2027,2028 --states CA,TX
 
-    Run it against the deployed app's image (same CPID_BUILD_REV), after
-    `modal deploy`. Entries are skipped when present, so a rerun is cheap."""
+    Run it from the commit to be deployed, before `modal deploy`: it uses a
+    temporary app and the same CPID_BUILD_REV, so it tries the image and the
+    slices without touching the live site. Entries are skipped when present,
+    so a rerun is cheap."""
     year_list = [int(y) for y in years.split(",") if y.strip()]
     state_list = [
         s.strip().upper() for s in states.split(",") if s.strip()
@@ -2192,6 +2240,11 @@ def web():
             return {"status": "computing"}
         except NumberInputError:
             raise
+        except _UNREACHABLE:
+            # The page asks again after a 503.
+            raise HTTPException(
+                status_code=503, detail="Couldn't check the report. Try again."
+            )
         except Exception as exc:
             return {"status": "error", "message": str(exc)}
 
@@ -2212,8 +2265,8 @@ def web():
             "ok": True,
             "policyengine_us": pe_us,
             "dataset": (
-                f"{MICROCOSM_REPO}/{MICROCOSM_FILE}@{MICROCOSM_REVISION[:8]}"
-                " (per-state slices)"
+                f"{MICROCOSM_REPO}/{MICROCOSM_FILE}@{MICROCOSM_HF_REVISION[:12]}"
+                f" (per-state slices {SLICE_TAG})"
             ),
             "dataset_release": MICROCOSM_RELEASE,
             "build_rev": os.environ.get("CPID_BUILD_REV"),
