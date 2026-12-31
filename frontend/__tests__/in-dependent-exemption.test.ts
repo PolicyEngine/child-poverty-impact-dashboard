@@ -72,28 +72,4 @@ describe('Indiana dependent exemption', () => {
     expect(toggle.description).not.toContain('keep the current-law dependent exemption');
     expect(toggle.description).toContain('Eliminate');
   });
-
-  it('preserves legacy shared amounts and distinguishes new base edits', async () => {
-    const { encodeReportConfig, decodeReportConfig, upgradeReportConfig } =
-      await import('@/lib/share-link');
-    const shared = (pv: Record<string, number>, configVersion?: number, reformLabels?: string[]) => {
-      const config = { configVersion, reformLabels, parameterValues: { in_dependent_exemption: pv } };
-      const parsed = decodeReportConfig<typeof config>(encodeReportConfig(config))!;
-      return upgradeReportConfig(parsed).parameterValues.in_dependent_exemption;
-    };
-    for (const year of [2026, 2027, 2028]) {
-      expect(build(shared({ amount: 500 }), year)).toEqual({ [ADDITIONAL]: 500 });
-      expect(build(shared({ amount: 0 }), year)).toEqual({ [ADDITIONAL]: 0 });
-      expect(build(shared({ amount: 1500 }), year)).toEqual({});
-      expect(build(shared({ amount: 500 }, 2), year)).toEqual({
-        [`${C}.in_effect`]: true, [`${C}.amount`]: 500,
-      });
-    }
-    const base = { amount: 500 };
-    expect(shared(base, undefined, ['Indiana Dependent exemption: Exemption per dependent $1,000 → $500'])).toEqual(base);
-    const both = { ...base, additional_amount: 700 };
-    expect(shared(both)).toEqual(both);
-    const capped = { ...base, age_limit_enabled: 1 };
-    expect(shared(capped)).toEqual(capped);
-  });
 });

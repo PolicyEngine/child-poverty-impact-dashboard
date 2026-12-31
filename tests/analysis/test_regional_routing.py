@@ -1,10 +1,9 @@
-"""Exercise regional routing without loading Modal or a real dataset."""
+"""District totals and data addresses, without loading Modal or a real dataset."""
 
 import ast
 import re
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -31,8 +30,8 @@ def test_no_retired_regional_uris():
 
 
 def test_districts_from_state_slice():
-    # Run the endpoint's actual path helper and district aggregation in
-    # isolation from the rest of the economy simulation and Modal decorators.
+    # Run the endpoint's own district aggregation, without the rest of the
+    # economy simulation or Modal's decorators.
     tree = ast.parse(ENDPOINT.read_text(encoding="utf-8"))
     functions = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
     district = next(
@@ -44,7 +43,6 @@ def test_districts_from_state_slice():
         {"household_id": [3, 1, 2], "congressional_district_geoid": [602, 601, 602]}
     )
     scope = {
-        "MICROCOSM_REVISION": "synthetic",
         "np": np,
         "_dataset": lambda: SimpleNamespace(household=households),
         "bl": {
@@ -63,11 +61,8 @@ def test_districts_from_state_slice():
         "_lifted": lambda mask: 0,
         "district_rows": [],
     }
-    body = [functions["_state_slice_path"], *district.body]
-    code = compile(ast.Module(body, []), str(ENDPOINT), "exec")
-    exec(code, scope)  # noqa: S102 - only the local endpoint blocks selected above
-    with patch("os.path.exists", return_value=True):
-        assert scope["_state_slice_path"]("CA") == "/slices/syntheti/CA.h5"
+    code = compile(ast.Module(district.body, []), str(ENDPOINT), "exec")
+    exec(code, scope)  # noqa: S102 - only the endpoint's district block
     assert [
         (r["geoid"], r["households"], r["residents"], r["child_population"])
         for r in scope["district_rows"]

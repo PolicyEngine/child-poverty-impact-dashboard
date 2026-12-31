@@ -13,7 +13,8 @@ import type {
   IncomeSweepResponse,
 } from '@/lib/household-types';
 import type { AnalysisResponse } from '@/lib/types';
-import { SHARE_PARAM, SHORT_PARAM, decodeReportConfig, encodeReportConfig, shareUrl, shortShareUrl, upgradeReportConfig } from '@/lib/share-link';
+import { SHARE_PARAM, SHORT_PARAM, decodeReportConfig, encodeReportConfig, shareUrl, shortShareUrl } from '@/lib/share-link';
+import { upgradeReport } from '@/lib/older-reports';
 import {
   moveReportOutOfQuery,
   reloadOnReportLink,
@@ -125,8 +126,6 @@ interface ReportConfig {
    *  both and canonicalise to states[]. */
   states?: string[];
   state?: string | null;
-  /** See upgradeReportConfig. */
-  configVersion?: number;
   populationType: 'household' | 'statewide';
   household: HouseholdInput | null;
   selectedReforms: string[];
@@ -384,7 +383,7 @@ export default function ReportResultsPage() {
     if (shortId) {
       fetchShareLink<ReportConfig>(shortId).then((stored) => {
         if (left) return;
-        const fromStore = stored && upgradeReportConfig(stored);
+        const fromStore = stored && upgradeReport(stored);
         if (fromStore && adopt(fromStore)) {
           sessionStorage.setItem('reportConfig', JSON.stringify(fromStore));
           // An older short link can lead to a household. The address then
@@ -407,7 +406,7 @@ export default function ReportResultsPage() {
     const encoded = search.get(SHARE_PARAM);
     if (encoded) {
       const decoded = decodeReportConfig<ReportConfig>(encoded);
-      const fromUrl = decoded && upgradeReportConfig(decoded);
+      const fromUrl = decoded && upgradeReport(decoded);
       if (fromUrl && adopt(fromUrl)) {
         // Same-tab navigation elsewhere (e.g. "New Report") keeps working
         // off sessionStorage, so mirror the shared config into it.
@@ -437,7 +436,7 @@ export default function ReportResultsPage() {
       return;
     }
     try {
-      const parsed = upgradeReportConfig<ReportConfig>(JSON.parse(stored));
+      const parsed = upgradeReport<ReportConfig>(JSON.parse(stored));
       if (adopt(parsed)) {
         // Direct navigation without #c=: put the encoded config in the URL
         // immediately so copying the address bar always shares this exact

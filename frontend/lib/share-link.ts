@@ -17,53 +17,6 @@ import { BASE_PATH } from './base-path';
 
 const SHARE_VERSION = 1;
 
-/** Set on reports that use Indiana's dependent exemption card: from version 2
- *  on, `amount` is the $1,000 exemption and `additional_amount` the $1,500 one. */
-export const INDIANA_CONFIG_VERSION = 2;
-const INDIANA_CARD = 'in_dependent_exemption';
-
-/** The version to stamp on a new report. Only reports with Indiana's card get
- *  one: the share store hashes the config, and a stamp on every report would
- *  give reports shared before a second short link. */
-export function configVersionFor(selectedReforms: string[]): { configVersion?: number } {
-  return selectedReforms.includes(INDIANA_CARD) ? { configVersion: INDIANA_CONFIG_VERSION } : {};
-}
-
-/** Give an older report with Indiana's card its first meaning, and stamp it.
- *  Use the result everywhere the report goes: the page, the address, the
- *  share store and session storage. Other reports come back unchanged. */
-export function upgradeReportConfig<T extends {
-  configVersion?: number;
-  parameterValues?: Record<string, Record<string, number>>;
-  reformLabels?: string[];
-}>(config: T): T {
-  const indiana = config.parameterValues?.[INDIANA_CARD];
-  if (!indiana || (config.configVersion ?? 1) >= INDIANA_CONFIG_VERSION) return config;
-  const stamped = { ...config, configVersion: INDIANA_CONFIG_VERSION };
-  // Before the two-piece card, an amount without an age limit edited the
-  // additional exemption. The first two-piece card labeled its base edits.
-  if (
-    indiana.amount === undefined || indiana.additional_amount !== undefined ||
-    indiana.age_limit_enabled || indiana.eliminate ||
-    config.reformLabels?.some(label => label.includes('Exemption per dependent'))
-  ) return stamped;
-
-  const { amount, ...rest } = indiana;
-  return {
-    ...stamped,
-    parameterValues: {
-      ...config.parameterValues,
-      [INDIANA_CARD]: { ...rest, additional_amount: amount },
-    },
-    ...(config.reformLabels && {
-      reformLabels: config.reformLabels.map(label =>
-        label.startsWith('Indiana ')
-          ? label.replace('Amount per dependent', 'Additional exemption per child')
-          : label),
-    }),
-  };
-}
-
 /** Parameter carrying the encoded config on /report/results. */
 export const SHARE_PARAM = 'c';
 

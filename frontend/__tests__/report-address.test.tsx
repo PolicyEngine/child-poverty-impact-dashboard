@@ -2,13 +2,14 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Page from '@/app/report/results/page';
+import { runAnalysisFromOptions } from '@/lib/api';
 import { createShareLink, fetchShareLink } from '@/lib/modalApi';
 import { reloadOnReportLink } from '@/lib/report-address';
 import { decodeReportConfig, encodeReportConfig } from '@/lib/share-link';
 
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock('@/lib/modalApi', () => ({ createShareLink: vi.fn(), fetchShareLink: vi.fn() }));
-vi.mock('@/lib/api', () => ({ runAnalysisFromOptions: () => new Promise(() => {}) }));
+vi.mock('@/lib/api', () => ({ runAnalysisFromOptions: vi.fn(() => new Promise(() => {})) }));
 vi.mock('@/lib/household-api', () => ({
   calculateImpact: () => new Promise(() => {}),
   calculateBaseline: () => new Promise(() => {}),
@@ -59,6 +60,7 @@ beforeEach(() => {
   });
   vi.mocked(createShareLink).mockReset().mockResolvedValue('82');
   vi.mocked(fetchShareLink).mockReset();
+  vi.mocked(runAnalysisFromOptions).mockClear();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -218,46 +220,55 @@ it('asks the share service only for an id', async () => {
   vi.unstubAllEnvs();
 });
 
-describe('an older report with Indiana\'s dependent exemption', () => {
-  const indiana = (values: Record<string, number>, label: string) => ({
+describe('a report from Indiana\'s older dependent exemption card', () => {
+  const indiana = (values: Record<string, number>, summary: string) => ({
     ...STATEWIDE,
     states: ['IN'],
     selectedReforms: ['in_dependent_exemption'],
-    reformLabels: [`Indiana Dependent exemption: ${label} → $500`],
+    reformLabels: [`Indiana Dependent exemption: ${summary}`],
     parameterValues: { in_dependent_exemption: values },
   });
-  const OLD = indiana({ amount: 500 }, 'Amount per dependent $1,500');
-  const UPGRADED = {
-    ...indiana({ additional_amount: 500 }, 'Additional exemption per child $1,500'),
-    configVersion: 2,
-  };
-  const BASE = indiana({ amount: 500 }, 'Exemption per dependent $1,000');
+  const OLDER = indiana({ amount: 500 }, 'Amount per dependent $1,500 → $500');
+  const TODAY = indiana(
+    { additional_amount: 500 },
+    'Additional exemption per child $1,500 → $500',
+  );
   const saved = () => JSON.parse(sessionStorage.getItem('reportConfig')!);
+  const ran = () => vi.mocked(runAnalysisFromOptions).mock.lastCall?.[3];
 
-  it.each([
-    ['before the two-piece card', OLD, UPGRADED],
-    ['of the $1,000 exemption', BASE, { ...BASE, configVersion: 2 }],
-  ])('%s is stored and kept with its own meaning from a full link', async (_label, old, want) => {
-    open(`${PATH}#c=${encodeReportConfig(old)}`);
+  it('runs, is stored and is kept with its own meaning from a full link', async () => {
+    open(`${PATH}#c=${encodeReportConfig(OLDER)}`);
     await show();
-    expect(vi.mocked(createShareLink).mock.calls).toEqual([[want]]);
-    expect(saved()).toEqual(want);
+    expect(ran()).toEqual(TODAY.parameterValues);
+    expect(vi.mocked(createShareLink).mock.calls).toEqual([[TODAY]]);
+    expect(saved()).toEqual(TODAY);
+    expect(document.title).toContain('Additional exemption per child $1,500 → $500');
   });
 
-  it('keeps its meaning from this tab, in the address too', async () => {
+  it('shares that meaning when the store is off', async () => {
     vi.mocked(createShareLink).mockRejectedValue(new Error('store is off'));
-    sessionStorage.setItem('reportConfig', JSON.stringify(OLD));
+    open(`${PATH}#c=${encodeReportConfig(OLDER)}`);
+    await show();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Share' })); });
+    const shared = new URLSearchParams(new URL(copied()!).hash.slice(1)).get('c')!;
+    expect(decodeReportConfig(shared)).toEqual(TODAY);
+  });
+
+  it('puts it in the address from this tab', async () => {
+    vi.mocked(createShareLink).mockRejectedValue(new Error('store is off'));
+    sessionStorage.setItem('reportConfig', JSON.stringify(OLDER));
     open(PATH);
     await show();
-    expect(linked()).toEqual(UPGRADED);
-    expect(vi.mocked(createShareLink).mock.calls).toEqual([[UPGRADED]]);
+    expect(linked()).toEqual(TODAY);
+    expect(ran()).toEqual(TODAY.parameterValues);
   });
 
-  it('keeps its meaning from a short link, whose stored copy stays as it is', async () => {
-    vi.mocked(fetchShareLink).mockResolvedValue(OLD);
+  it('runs it from a short link, whose stored copy stays as it is', async () => {
+    vi.mocked(fetchShareLink).mockResolvedValue(OLDER);
     open(`${PATH}#r=82`);
     await show();
-    expect(saved()).toEqual(UPGRADED);
+    expect(ran()).toEqual(TODAY.parameterValues);
+    expect(saved()).toEqual(TODAY);
     expect(createShareLink).not.toHaveBeenCalled();
   });
 });
