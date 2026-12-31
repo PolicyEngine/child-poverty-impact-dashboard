@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { reformLabel } from '@/lib/reform-label';
 import { defaultParamValues, editedParamValues, optionsByCategory } from '@/lib/reform-coverage';
 import { buildReformDict } from '@/lib/reforms';
+import { reportName } from '@/lib/report-title';
 import { asSavedToday } from '@/lib/saved-report';
-import { allStateCodes, getReformOptionsForState } from '@/lib/state-programs';
+import { getReformOptionsForState } from '@/lib/state-programs';
 
 // Current law is the same in every year now, so give 2028 another amount.
 vi.mock('@/data/current-law-defaults.json', async (load) => {
@@ -107,74 +108,60 @@ it.each<[string, string[] | undefined]>([
   ]);
 });
 
-/** The other reforms' lines in the summary of a report with the card. */
-const others = (states: string[], parameterValues: Record<string, Values>, year = 2026) =>
-  asSavedToday({
-    states,
-    year,
-    selectedReforms: [CARD, ...Object.keys(parameterValues)],
-    parameterValues: { ...parameterValues, [CARD]: { amount: 500 } },
-    reformLabels: [] as string[],
-  }).reformLabels.filter((label) => !label.startsWith(NAME));
+describe("the other reforms' lines", () => {
+  const lines = (parameterValues: Record<string, Values>, year = 2026) =>
+    asSavedToday({
+      states: ['IN'],
+      year,
+      selectedReforms: [CARD, ...Object.keys(parameterValues)],
+      parameterValues: { ...parameterValues, [CARD]: { amount: 500 } },
+      reformLabels: [] as string[],
+    }).reformLabels.filter((label) => !label.startsWith(NAME));
 
-// Pages before #115 also saved a value that was put back to current law, and
-// California's SNAP limit is 200%, so the model ignores a lower one.
-it.each<[string, string, Record<string, Values>, string[]]>([
-  ['a value at current law', 'IN', { snap_reform: { gross_income_limit: 130 } }, []],
-  ['every value at current law', 'IN', {
-    in_eitc: { match_rate: 10 },
-    snap_reform: { gross_income_limit: 130, abolish_net_income_test: 0, min_benefit: 8 },
-  }, []],
-  ['one of two values at current law', 'IN',
-    { snap_reform: { gross_income_limit: 130, min_benefit: 20 } },
-    ['SNAP expansion: Minimum benefit (% of max allotment) 8% → 20%']],
-  ["a value under the state's own limit", 'CA', { snap_reform: { gross_income_limit: 160 } }, []],
-  ["one of two values under the state's own limit", 'CA',
-    { snap_reform: { gross_income_limit: 160, min_benefit: 20 } },
-    ['SNAP expansion: Minimum benefit (% of max allotment) 8% → 20%']],
-  ["a value over the state's own limit", 'CA', { snap_reform: { gross_income_limit: 230 } },
-    ['SNAP expansion: Gross income limit (% of poverty line) 200% → 230%']],
-  // Raising the lower limit alone would raise the higher one with it.
-  ['two values where one already implies the other', 'NY',
-    { snap_reform: { ny_gross_limit_base: 180, ny_gross_limit_earned: 180 } },
-    ['SNAP expansion: Gross limit: no earnings or dependent care (% of poverty line) 130% → 180%, ' +
-      'Gross limit: with earned income 150% → 180%']],
-  ["a value from New York's older SNAP card", 'NY', { snap_reform: { gross_income_limit: 160 } },
-    ['SNAP expansion: Gross income limit (% of poverty line) 130% → 160%']],
-  ["a credit the page doesn't offer for the year", 'RI', { ri_ctc: { amount: 500 } },
-    ['Rhode Island Child Tax Credit: Credit amount $330 → $500']],
-  ['a reform the site no longer has', 'IN', { gone: { amount: 500 } }, ['gone']],
-])('names only what the model gets: %s', (_name, state, values, lines) => {
-  expect(others([state], values)).toEqual(lines);
-});
+  // Pages before #115 also saved a value that was put back to current law.
+  it('leave out values at current law', () => {
+    expect(lines({ in_eitc: { match_rate: 10 }, snap_reform: { gross_income_limit: 130 } }))
+      .toEqual([]);
+    expect(lines({ snap_reform: { gross_income_limit: 130, min_benefit: 20 } }))
+      .toEqual(['SNAP expansion: Minimum benefit (% of max allotment) 8% → 20%']);
+  });
 
-it('names a value that changes the law in any of the states compared', () => {
-  expect(others(['CA', 'TX'], { snap_reform: { gross_income_limit: 180 } })).toHaveLength(1);
-  expect(others(['CA'], { snap_reform: { gross_income_limit: 180 } })).toHaveLength(0);
-});
-
-it('has a line for a reform in any state when the model gets a change, and only then', () => {
-  let changed = 0;
-  const year = 2026;
-  for (const state of allStateCodes())
-    for (const option of optionsByCategory(getReformOptionsForState(state, year)).flat()) {
-      if (option.id === CARD) continue;
-      const { id } = option;
-      const gets = (values: Values) =>
-        JSON.stringify(buildReformDict([id], { [id]: values }, year, state));
+  it.each([2026, 2027, 2028])('name every value that changes what the model gets in %s', (year) => {
+    let named = 0;
+    for (const option of optionsByCategory(getReformOptionsForState('IN', year)).flat()) {
+      const { id, adjustable_params: params = [] } = option;
+      if (id === CARD) continue;
+      const gets = (values: Values) => buildReformDict([id], { [id]: values }, year, 'IN');
+      const current = defaultParamValues(option)[id] ?? {};
+      const edited = editedParamValues(option)[id] ?? {};
       // These change the law as soon as they are chosen.
-      const always = option.creates_program || !option.adjustable_params?.length;
-      for (const { [id]: values = {} } of [
-        {} as Record<string, Values>, defaultParamValues(option), editedParamValues(option),
-      ]) {
-        const lines = others([state], { [id]: values }, year).length;
-        const line = always || gets(values) !== gets({}) ? 1 : 0;
-        expect({ state, year, id, values, lines }).toEqual({ state, year, id, values, lines: line });
-        changed += lines;
+      const always = option.creates_program || !params.length;
+      expect(gets(current)).toEqual(gets({}));
+      expect(lines({ [id]: current }, year)).toHaveLength(always ? 1 : 0);
+      for (const { name, label } of params) {
+        const one = { [name]: edited[name] };
+        const line = lines({ [id]: { ...current, ...one } }, year);
+        expect(line).toEqual(lines({ [id]: one }, year));
+        if (always) continue;
+        const changes = JSON.stringify(gets(one)) !== JSON.stringify(gets({}));
+        expect([id, name, line.join().includes(label)]).toEqual([id, name, changes]);
+        named += Number(changes);
       }
     }
-  expect(changed).toBeGreaterThan(400);
-}, 30_000);
+    expect(named).toBeGreaterThan(10);
+  });
+});
+
+it('says so when an older report changes nothing', () => {
+  const older = {
+    ...report({ amount: 1500 }, 'Amount per dependent $1,500'),
+    selectedReforms: [CARD, 'snap_reform'],
+    parameterValues: { [CARD]: { amount: 1500 }, snap_reform: { gross_income_limit: 130 } },
+  };
+  const opened = asSavedToday(older);
+  expect(reportName(opened)).toEqual({ where: 'Indiana (2026)', reforms: 'No change from current law' });
+  expect(buildReformDict(opened.selectedReforms, opened.parameterValues, 2026, 'IN')).toEqual({});
+});
 
 it('writes amounts the same way in every browser', () => {
   const there = Number.prototype.toLocaleString;
@@ -192,19 +179,6 @@ it('writes amounts the same way in every browser', () => {
   }
 });
 
-it("names another state's reform that was kept with the card", () => {
-  const { reformLabels } = asSavedToday({
-    ...report({ amount: 500 }),
-    states: ['OH'],
-    selectedReforms: [CARD, 'oh_eitc'],
-    parameterValues: { [CARD]: { amount: 500 }, oh_eitc: { match_rate: 40 } },
-  });
-  expect(reformLabels).toEqual([
-    `${NAME}: Additional exemption per child $1,500 → $500`,
-    'Ohio EITC: Match rate 30% → 40%',
-  ]);
-});
-
 it("leaves the additional exemption at its own year's current law", () => {
   const values = { amount: 500 };
   const summary = 'Exemption per dependent $1,000 → $500';
@@ -216,11 +190,14 @@ it("leaves the additional exemption at its own year's current law", () => {
   expect(older.parameterValues[CARD]).toBeUndefined();
 });
 
-it.each([2024, 2030, null])('opens an older report whose year, %s, the page no longer offers', (year) => {
-  const older = { ...report({ amount: 500 }, 'Amount per dependent $1,500 → $500'), year };
-  expect(asSavedToday(older)).toEqual({
-    ...report({ additional_amount: 500 }, 'Additional exemption per child $1,500 → $500'), year,
-  });
+it.each([
+  ['another state', { states: ['OH'] }],
+  ['two states', { states: ['IN', 'OH'] }],
+  ['a year without options', { year: 2030 }],
+  ['no year', { year: null }],
+])('leaves a report for %s alone, which the site has never shared', (_name, other) => {
+  const kept = { ...report({ amount: 500 }), ...other };
+  expect(asSavedToday(kept)).toBe(kept);
 });
 
 describe('every way to fill the card today', () => {

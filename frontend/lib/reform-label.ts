@@ -1,6 +1,5 @@
 import type { ReformOption } from './household-types';
 import { optionsByCategory } from './reform-coverage';
-import { buildReformDict } from './reforms';
 import { ageLimitSummary, type StateReformOptions } from './state-programs';
 
 // $ goes in front of the amount ($600, not 600$); other units suffix (50%).
@@ -97,45 +96,23 @@ export function reformLabel(
   return isNoOp ? null : name;
 }
 
-/** The values that change what the model gets, alone or with the reform's
- *  other values. Older reports also saved values at current law. */
-function valuesSent(
-  id: string,
-  values: Record<string, number>,
-  year: number,
-  states: string[],
-): Record<string, number> {
-  const same = (a: Record<string, number>, b: Record<string, number>) =>
-    states.every((state) => {
-      const [x, y] = [a, b].map((v) => buildReformDict([id], { [id]: v }, year, state));
-      return JSON.stringify(x) === JSON.stringify(y);
-    });
-  return Object.fromEntries(
-    Object.entries(values).filter(([name, value]) => {
-      const { [name]: _, ...others } = values;
-      return !same(values, others) || !same({ [name]: value }, {});
-    }),
-  );
-}
-
-/** A report's summary: a line for each reform that changes something, in the
- *  order the site saves them. `options` starts with those of the report's own
- *  state and year. The others describe what these no longer offer. */
+/** A report's summary from its values: a line for each reform that changes
+ *  something, in the order the site saves them. Older reports also saved
+ *  values at current law, which change nothing. */
 export function reformLabels(
   ids: string[],
-  options: StateReformOptions[],
+  options: StateReformOptions,
   values: Record<string, Record<string, number>>,
-  year: number,
-  states: string[],
 ): string[] {
-  const all = options.flatMap((o) => optionsByCategory(o).flat());
-  return [...ids]
+  const cards = optionsByCategory(options).flat();
+  const labels = [...ids]
     .sort()
     .map((id) => {
-      const cards = all.filter((o) => o.id === id);
-      if (!cards.length) return id;
-      const sent = valuesSent(id, values[id] ?? {}, year, states);
-      return cards.map((card) => reformLabel(id, card, sent)).find((label) => label !== null);
+      const card = cards.find((o) => o.id === id);
+      const changed = Object.entries(values[id] ?? {}).filter(([name, value]) =>
+        value !== card?.adjustable_params?.find((p) => p.name === name)?.default_value);
+      return reformLabel(id, card, Object.fromEntries(changed));
     })
-    .filter((label): label is string => label !== undefined);
+    .filter((label): label is string => label !== null);
+  return labels.length ? labels : ['No change from current law'];
 }

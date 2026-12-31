@@ -21,19 +21,17 @@ export function asSavedToday<T extends {
   parameterValues?: Record<string, Record<string, number>>;
   reformLabels?: string[];
 }>(config: T): T {
-  if (!config.selectedReforms?.includes(CARD)) return config;
-  // Reports made before #91 could keep the card after a change of state.
-  const states = [...(config.states ?? []), 'IN'];
-  // The page once offered 2029 and 2030, which have no options of their own.
-  const year = AVAILABLE_YEARS.find((y) => y === config.year) ?? AVAILABLE_YEARS[0];
-  const years = [...new Set([year, ...AVAILABLE_YEARS])];
-  const options = states.flatMap((s) => years.map((y) => getReformOptionsForState(s, y)));
+  const { states, selectedReforms } = config;
+  const year = AVAILABLE_YEARS.find((y) => y === config.year);
+  // The site has never shared the card with another state or another year.
+  if (!selectedReforms?.includes(CARD) || states?.join() !== 'IN' || !year) return config;
+  const options = getReformOptionsForState('IN', year);
 
   const { [CARD]: saved = {}, ...others } = config.parameterValues ?? {};
   const { amount, ...rest } = saved;
   let values = saved;
   if (amount !== undefined && rest.additional_amount === undefined && !rest.eliminate) {
-    const [card] = getReformOptionsForState('IN', year).dependent_exemption_options;
+    const [card] = options.dependent_exemption_options;
     const unchanged = card.adjustable_params!.find((p) => p.name === 'additional_amount')!;
     const both = { ...saved, additional_amount: unchanged.default_value };
     const today = config.reformLabels?.some((l) => l.includes('Exemption per dependent'));
@@ -48,8 +46,6 @@ export function asSavedToday<T extends {
   return {
     ...config,
     parameterValues,
-    reformLabels: reformLabels(
-      config.selectedReforms, options, parameterValues, config.year ?? year, config.states ?? ['IN'],
-    ),
+    reformLabels: reformLabels(selectedReforms, options, parameterValues),
   };
 }
