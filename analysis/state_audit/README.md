@@ -1,23 +1,28 @@
 # State Dataset Audit
 
-Validates the per-state PolicyEngine datasets
-(`hf://policyengine/policyengine-us-data/states/{ST}.h5`) that power the
-dashboard. For all 50 states + DC at **2026** it reports population counts,
+The dashboard uses state slices of a national file and groups households
+within each slice by `congressional_district_geoid`. For audits of staged
+slices, see the dataset-adoption sweep below.
+
+## Historical split-file audit
+
+The original audit used independently calibrated state files that have
+since been retired. For all 50 states + DC at **2026** it reports population counts,
 SPM child-poverty rates, and the budgetary cost of each state's EITC and CTC,
 each compared to an external target with a percent difference.
 
-## Run
+The Modal job that computed them has been retired. Its results are in
+`output/state_audit_raw.json`, and the two published tables compare them with
+the population targets of the time (see "Approximate age targets" below).
+
+`build_csvs.py` now uses Census's Vintage 2025 counts by single year of age. To
+compare the archived results with those, write new tables beside the published
+ones. The poverty and credit cost columns come out the same.
 
 ```bash
-# 1. Compute PE values for all 51 states (parallel on Modal, ~10-20 min)
-PYTHONUTF8=1 modal run analysis/state_audit/state_audit_modal.py --year 2026
-#    -> output/state_audit_raw.json
-#    (dry-run a few: --states CA,TX,VT)
-
-# 2. Merge with targets and write the two deliverable CSVs
-python analysis/state_audit/build_csvs.py
-#    -> output/state_populations_poverty.csv
-#    -> output/state_credit_costs.csv
+python analysis/state_audit/build_csvs.py --suffix _census_2025
+#    -> output/state_populations_poverty_census_2025.csv
+#    -> output/state_credit_costs_census_2025.csv
 ```
 
 ## Outputs

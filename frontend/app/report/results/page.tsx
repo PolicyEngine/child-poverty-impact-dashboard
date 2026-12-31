@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import ReportResultsPage from './ResultsClient';
 import { SHARE_PARAM, SHORT_PARAM, decodeReportConfig } from '@/lib/share-link';
+import { asSavedToday } from '@/lib/saved-report';
 import { moveReportOutOfQuery } from '@/lib/report-address';
 import { reportName, type TitledReport } from '@/lib/report-title';
 
@@ -38,7 +39,7 @@ export async function generateMetadata({
     }
   }
 
-  const name = config && reportName(config);
+  const name = config && reportName(asSavedToday(config));
   const title = name ? `${name.where}: ${name.reforms}` : DEFAULT_TITLE;
   const description = name
     ? `Child poverty impact of ${name.reforms} in ${name.where} — poverty reduction, fiscal cost, and distributional effects from PolicyEngine microsimulation.`

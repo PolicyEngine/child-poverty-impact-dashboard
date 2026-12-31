@@ -10,7 +10,9 @@ vi.mock('@/lib/household-api', () => ({
   getReformOptions: async () => ({
     ctc_options: [{ id: 'made_up' }],
     eitc_options: [],
-    dependent_exemption_options: [],
+    dependent_exemption_options: (
+      await vi.importActual<typeof import('@/lib/state-programs')>('@/lib/state-programs')
+    ).getReformOptionsForState('IN').dependent_exemption_options,
     grocery_credit_options: [],
     snap_options: [],
     child_allowance_options: [],
@@ -20,8 +22,21 @@ vi.mock('@/lib/household-api', () => ({
 }));
 vi.mock('@/components/ReformOptionsSelector', () => ({
   selectionChangesPolicy: () => true,
-  default: ({ onSelectionChange }: { onSelectionChange: (ids: string[]) => void }) => (
-    <button onClick={() => onSelectionChange(['made_up'])}>Made-up reform</button>
+  default: ({ onSelectionChange, onParameterChange }: {
+    onSelectionChange: (ids: string[]) => void;
+    onParameterChange: (id: string, name: string, value: number) => void;
+  }) => (
+    <>
+      <button onClick={() => onSelectionChange(['made_up'])}>Made-up reform</button>
+      <button
+        onClick={() => {
+          onSelectionChange(['in_dependent_exemption']);
+          onParameterChange('in_dependent_exemption', 'amount', 500);
+        }}
+      >
+        Indiana exemption
+      </button>
+    </>
   ),
 }));
 vi.mock('@/components/HouseholdForm', () => ({ default: () => null }));
@@ -54,4 +69,24 @@ it('opens the new report, and can run another when Back shows this page again', 
   expect(run).toBeDisabled();
   await showPage(true);
   expect(run).toBeEnabled();
+});
+
+it("saves both of Indiana's exemptions when the $1,000 one changes", async () => {
+  render(<ReportClient />);
+  await click('IN');
+  await click('2026');
+  await click('Continue');
+  await click('Indiana exemption');
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Continue' })).toBeEnabled());
+  await click('Continue');
+  await click('Skip and run statewide only');
+
+  const saved = {
+    parameterValues: { in_dependent_exemption: { amount: 500, additional_amount: 1500 } },
+    reformLabels: [
+      'Indiana Dependent exemption: Exemption per dependent $1,000 → $500',
+    ],
+  };
+  expect(decodeReportConfig(vi.mocked(openReport).mock.lastCall![0])).toMatchObject(saved);
+  expect(JSON.parse(sessionStorage.getItem('reportConfig')!)).toMatchObject(saved);
 });

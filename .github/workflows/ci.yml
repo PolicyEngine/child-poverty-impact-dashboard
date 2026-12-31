@@ -90,6 +90,9 @@ jobs:
       - name: Dependent exemption options match the model
         run: pytest tests/calculations/test_dependent_age_limit.py tests/calculations/test_in_dependent_exemption.py -q
 
+      - name: District totals from a state's file, and no retired data addresses
+        run: pytest tests/analysis/test_regional_routing.py -q
+
   reform-compute-full:
     name: Reform compute (full, shard ${{ matrix.shard }})
     runs-on: ubuntu-latest

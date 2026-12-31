@@ -1,8 +1,9 @@
 # State Dataset Audit — Analysis & Findings
 
-**What:** validation of the per-state PolicyEngine datasets
-(`hf://policyengine/policyengine-us-data/states/{ST}.h5`) that power the
-Child Poverty Impact Dashboard, for all 50 states + DC.
+**Historical scope:** These findings cover the retired, independently
+calibrated state files for all 50 states + DC. The dashboard now uses
+state slices of a national file. See [the audit README](README.md) for
+the separate slice comparisons.
 **Year:** 2026 (PolicyEngine estimates). **Compute:** 51-state parallel
 microsimulation on Modal (`state_audit_modal.py`).
 **Deliverables:** [`output/state_populations_poverty.csv`](output/state_populations_poverty.csv),

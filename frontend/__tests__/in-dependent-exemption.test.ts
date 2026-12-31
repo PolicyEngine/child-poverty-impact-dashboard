@@ -65,4 +65,11 @@ describe('Indiana dependent exemption', () => {
     // An edit to the $1,500 piece applies with the toggle on too.
     expect(build({ age_limit_enabled: 1, additional_amount: 500 })[ADDITIONAL]).toBe(500);
   });
+
+  it('does not promise older students keep both pieces', () => {
+    const opt = getReformOptionsForState('IN', 2026).dependent_exemption_options[0];
+    const toggle = opt.adjustable_params!.find(p => p.name === 'age_limit_enabled')!;
+    expect(toggle.description).not.toContain('keep the current-law dependent exemption');
+    expect(toggle.description).toContain('Eliminate');
+  });
 });
