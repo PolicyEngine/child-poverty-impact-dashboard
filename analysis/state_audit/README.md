@@ -11,15 +11,18 @@ since been retired. For all 50 states + DC at **2026** it reports population cou
 SPM child-poverty rates, and the budgetary cost of each state's EITC and CTC,
 each compared to an external target with a percent difference.
 
-### Rebuild the historical tables from archived results
+The Modal job that computed them has been retired. Its results are in
+`output/state_audit_raw.json`, and the two published tables compare them with
+the population targets of the time (see "Approximate age targets" below).
 
-The original Modal job has been retired. The following command uses
-`output/state_audit_raw.json` and the historical targets.
+`build_csvs.py` now uses Census's Vintage 2025 counts by single year of age. To
+compare the archived results with those, write new tables beside the published
+ones. The poverty and credit cost columns come out the same.
 
 ```bash
-python analysis/state_audit/build_csvs.py
-#    -> output/state_populations_poverty.csv
-#    -> output/state_credit_costs.csv
+python analysis/state_audit/build_csvs.py --suffix _census_2025
+#    -> output/state_populations_poverty_census_2025.csv
+#    -> output/state_credit_costs_census_2025.csv
 ```
 
 ## Outputs

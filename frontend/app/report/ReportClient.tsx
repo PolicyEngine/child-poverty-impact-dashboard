@@ -15,6 +15,7 @@ import { US_STATES } from '@/lib/household-types';
 import { openReport } from '@/lib/report-address';
 import { encodeReportConfig } from '@/lib/share-link';
 import { reformLabel } from '@/lib/reform-label';
+import { asSavedToday } from '@/lib/saved-report';
 import { reportEventParams, trackEvent } from '@/lib/analytics';
 import {
   getStatePrograms,
@@ -252,14 +253,14 @@ export default function ReportBuilderPage() {
       .map((id) => reformLabel(id, allOptions.find((o) => o.id === id), parameterValues[id]))
       .filter((l): l is string => l !== null);
 
-    const payload = {
+    const payload = asSavedToday({
       ...config,
       selectedReforms: sortedReforms,
       parameterValues,
       populationType,
       household,
       reformLabels,
-    };
+    });
     sessionStorage.setItem('reportConfig', JSON.stringify(payload));
     trackEvent('report_created', reportEventParams(payload));
     // The encoded config in the URL makes the results page shareable as a

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import Page from '@/app/report/results/page';
+import Page, { generateMetadata } from '@/app/report/results/page';
 import { runAnalysisFromOptions } from '@/lib/api';
 import { createShareLink, fetchShareLink } from '@/lib/modalApi';
 import { reloadOnReportLink } from '@/lib/report-address';
@@ -249,6 +249,7 @@ describe('a report from Indiana\'s older dependent exemption card', () => {
     vi.mocked(createShareLink).mockRejectedValue(new Error('store is off'));
     open(`${PATH}#c=${encodeReportConfig(OLDER)}`);
     await show();
+    expect(linked()).toEqual(OLDER);
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Share' })); });
     const shared = new URLSearchParams(new URL(copied()!).hash.slice(1)).get('c')!;
     expect(decodeReportConfig(shared)).toEqual(TODAY);
@@ -270,6 +271,12 @@ describe('a report from Indiana\'s older dependent exemption card', () => {
     expect(ran()).toEqual(TODAY.parameterValues);
     expect(saved()).toEqual(TODAY);
     expect(createShareLink).not.toHaveBeenCalled();
+  });
+
+  it('names it that way in link previews', async () => {
+    const c = encodeReportConfig(OLDER);
+    const { title } = await generateMetadata({ searchParams: Promise.resolve({ c }) });
+    expect(title).toBe(`Indiana (2026): ${TODAY.reformLabels[0]}`);
   });
 });
 
