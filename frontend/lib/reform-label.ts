@@ -1,10 +1,12 @@
 import type { ReformOption } from './household-types';
 import { optionsByCategory } from './reform-coverage';
+import { buildReformDict } from './reforms';
 import { ageLimitSummary, type StateReformOptions } from './state-programs';
 
 // $ goes in front of the amount ($600, not 600$); other units suffix (50%).
+// Always in US format, so that a report reads the same in every browser.
 const fmtValue = (val: number, unit: string) =>
-  unit === '$' ? `$${val.toLocaleString()}` : `${val}${unit}`;
+  unit === '$' ? `$${val.toLocaleString('en-US')}` : `${val}${unit}`;
 
 /** A reform's name and the values set for it, as a report shows them, e.g.
  *  "Alabama EITC: Match rate 0% → 20%". Null when nothing changes. */
@@ -95,16 +97,45 @@ export function reformLabel(
   return isNoOp ? null : name;
 }
 
+/** The values that change what the model gets, alone or with the reform's
+ *  other values. Older reports also saved values at current law. */
+function valuesSent(
+  id: string,
+  values: Record<string, number>,
+  year: number,
+  states: string[],
+): Record<string, number> {
+  const same = (a: Record<string, number>, b: Record<string, number>) =>
+    states.every((state) => {
+      const [x, y] = [a, b].map((v) => buildReformDict([id], { [id]: v }, year, state));
+      return JSON.stringify(x) === JSON.stringify(y);
+    });
+  return Object.fromEntries(
+    Object.entries(values).filter(([name, value]) => {
+      const { [name]: _, ...others } = values;
+      return !same(values, others) || !same({ [name]: value }, {});
+    }),
+  );
+}
+
 /** A report's summary: a line for each reform that changes something, in the
- *  order the site saves them. */
+ *  order the site saves them. `options` starts with those of the report's own
+ *  state and year. The others describe what these no longer offer. */
 export function reformLabels(
   ids: string[],
   options: StateReformOptions[],
   values: Record<string, Record<string, number>>,
+  year: number,
+  states: string[],
 ): string[] {
   const all = options.flatMap((o) => optionsByCategory(o).flat());
   return [...ids]
     .sort()
-    .map((id) => reformLabel(id, all.find((o) => o.id === id), values[id]))
-    .filter((label): label is string => label !== null);
+    .map((id) => {
+      const cards = all.filter((o) => o.id === id);
+      if (!cards.length) return id;
+      const sent = valuesSent(id, values[id] ?? {}, year, states);
+      return cards.map((card) => reformLabel(id, card, sent)).find((label) => label !== null);
+    })
+    .filter((label): label is string => label !== undefined);
 }

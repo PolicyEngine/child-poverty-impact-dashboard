@@ -13,7 +13,7 @@ const OLDER_START = 1500;
  *  `additional_amount` the $1,500 one. The summary says which card wrote a
  *  report, but the share store leaves the summary out when it compares
  *  reports, and keeps the last one saved. So a report that sets `amount` now
- *  always says both, and the summary always comes from the values. */
+ *  always saves both, and the summary always comes from the values. */
 export function asSavedToday<T extends {
   states?: string[];
   year?: number | null;
@@ -23,16 +23,17 @@ export function asSavedToday<T extends {
 }>(config: T): T {
   if (!config.selectedReforms?.includes(CARD)) return config;
   // Reports made before #91 could keep the card after a change of state.
-  const states = [...new Set(['IN', ...(config.states ?? [])])];
+  const states = [...(config.states ?? []), 'IN'];
   // The page once offered 2029 and 2030, which have no options of their own.
-  const year = AVAILABLE_YEARS.find((y) => y === config.year);
-  const options = states.map((state) => getReformOptionsForState(state, year));
+  const year = AVAILABLE_YEARS.find((y) => y === config.year) ?? AVAILABLE_YEARS[0];
+  const years = [...new Set([year, ...AVAILABLE_YEARS])];
+  const options = states.flatMap((s) => years.map((y) => getReformOptionsForState(s, y)));
 
   const { [CARD]: saved = {}, ...others } = config.parameterValues ?? {};
   const { amount, ...rest } = saved;
   let values = saved;
   if (amount !== undefined && rest.additional_amount === undefined && !rest.eliminate) {
-    const [card] = options[0].dependent_exemption_options;
+    const [card] = getReformOptionsForState('IN', year).dependent_exemption_options;
     const unchanged = card.adjustable_params!.find((p) => p.name === 'additional_amount')!;
     const both = { ...saved, additional_amount: unchanged.default_value };
     const today = config.reformLabels?.some((l) => l.includes('Exemption per dependent'));
@@ -47,6 +48,8 @@ export function asSavedToday<T extends {
   return {
     ...config,
     parameterValues,
-    reformLabels: reformLabels(config.selectedReforms, options, parameterValues),
+    reformLabels: reformLabels(
+      config.selectedReforms, options, parameterValues, config.year ?? year, config.states ?? ['IN'],
+    ),
   };
 }

@@ -84,8 +84,7 @@ it("saves both of Indiana's exemptions when the $1,000 one changes", async () =>
   const saved = {
     parameterValues: { in_dependent_exemption: { amount: 500, additional_amount: 1500 } },
     reformLabels: [
-      'Indiana Dependent exemption: Exemption per dependent $1,000 → $500, ' +
-        'Additional exemption per child $1,500',
+      'Indiana Dependent exemption: Exemption per dependent $1,000 → $500',
     ],
   };
   expect(decodeReportConfig(vi.mocked(openReport).mock.lastCall![0])).toMatchObject(saved);
